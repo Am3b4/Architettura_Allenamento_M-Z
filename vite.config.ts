@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [preact()],
   build: { target: 'es2022' },
   test: {
-    include: ['src/**/*.test.ts', 'content/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'content/**/*.test.ts', 'scripts/**/*.test.mjs'],
     environment: 'node',
   },
 });
