@@ -20,8 +20,8 @@
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
 - [x] 1. `git init` + primo commit dei file esistenti (verificato: niente PDF/cartelle corso)
-- [ ] 2. Vite + TypeScript + Preact; ESLint + Prettier; Vitest
-- [ ] 3. Struttura cartelle (`src/engine`, `src/generators`, `src/ui`, `src/storage`, `content/theory`, `content/bank`, `content/rubric.ts`)
+- [x] 2. Vite + TypeScript + Preact; ESLint + Prettier; Vitest
+- [x] 3. Struttura cartelle (`src/engine`, `src/generators`, `src/ui`, `src/storage`, `content/theory`, `content/bank`, `content/rubric.ts`)
 - [ ] 4. Router a hash e layout base (Home, Allenamento, Simulazione, Ripasso, Statistiche, Teoria)
 - [ ] 5. GitHub Actions: lint → test → build → controllo copyright → deploy Pages
 - [ ] 6. Repo GitHub pubblico `allenamento-architettura-mz` + Pages (con conferma utente); `base` Vite = `/allenamento-architettura-mz/`
