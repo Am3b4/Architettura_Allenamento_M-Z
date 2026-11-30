@@ -97,6 +97,7 @@ export function pickExercises(sel: Selection, seed = newSeed()): Exercise[] {
       continue;
     }
     used.add(ex.id);
+    misses = 0; // count only consecutive misses: generators never run out
     out.push(ex);
   }
   return out;

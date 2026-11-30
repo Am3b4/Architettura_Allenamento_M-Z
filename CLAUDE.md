@@ -3,6 +3,7 @@
 Sito statico (GitHub Pages, repo pubblico `Architettura_Allenamento_M-Z`) per preparare lo scritto di Architettura degli Elaboratori 1, canale MZ (prof.ssa Massini). Interfaccia e contenuti in **italiano**.
 
 - Specifiche: `docs/PRD.md` (requisiti, rubrica §7), `docs/UAC.md` (criteri di accettazione), `docs/PIANO.md` (fasi).
+- Formato di teoria e banca esercizi: `docs/CONTENUTI.md`. Tassonomia: `content/topics.ts`; modello esercizio: `src/engine/exercise.ts`.
 - Come si lavora a fasi e con i subagent: `PROMPT.md`. Stato corrente: `handoff.md`.
 - Leggi le sezioni dei documenti che ti servono, non per intero se non necessario.
 

@@ -251,6 +251,8 @@ Matrice di correggibilità per tipologia (prima release → fase successiva):
 
 ## 8. Modello dati (sintesi)
 
+> Implementazione effettiva (Fase 2): `src/engine/exercise.ts` (Exercise, ExercisePart con `fields`, `check`, `rubricPart`) e `src/storage/types.ts` (Attempt, ReviewItem, ExportFile). Lo schema qui sotto è quello di partenza.
+
 ```ts
 type TopicId = string;                 // es. "num.ieee754.add"
 type GradingMode = "auto" | "partial" | "self";

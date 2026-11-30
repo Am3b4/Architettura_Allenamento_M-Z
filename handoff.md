@@ -8,9 +8,9 @@
 | Campo | Valore |
 |---|---|
 | Ultimo aggiornamento | 30/11/2026 |
-| Fase completata | **Fase 1 — Motori di dominio** |
-| **Prossima fase** | **Fase 2 — Prima versione usabile** (vedi `docs/PIANO.md`) |
-| Stato della fase in corso | **in corso** — Fase 2 |
+| Fase completata | **Fase 2 — Prima versione usabile** |
+| **Prossima fase** | **Fase 3 — Tipologie sequenziali e figure** (vedi `docs/PIANO.md`) |
+| Stato della fase in corso | non iniziata |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,15 +19,7 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [x] 0. Tassonomia F1 (`content/topics.ts`), modello esercizio/risposte, correttore per parte, formato contenuti (`docs/CONTENUTI.md`)
-- [x] 1. Componenti di input: numero, IEEE (3 campi o hex), espressione con anteprima, tavola di verità, lista mintermini
-- [x] 2. Generatori: conversioni, Ca2 (E6-bis), IEEE (E5), Boole (E6), sintesi da specifica (E2 senza MUX), analisi da espressione
-- [x] 3. Pagina Allenamento + vista esercizio (correzione, soluzione, criteri di valutazione, teoria)
-- [x] 4. Autovalutazione con checklist della rubrica
-- [x] 5. Storage IndexedDB (`schemaVersion`, storico, export/import/azzera)
-- [x] 6. Teoria: renderer + ricerca + schede numeri e Boole
-- [x] 7. Banca curata: 10 esercizi E2 originali + revisione originalità (10/10 OK; teoria: 2 frasi riformulate)
-- [x] 8. Verifica nel browser (desktop + mobile): E5, E2, E6 con autovalutazione, teoria a scomparsa, ricerca, storico, riapertura, azzera
+- [ ] (da compilare all'avvio della fase)
 
 ## Decisioni prese (non ridiscutere)
 
@@ -59,22 +51,27 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente. Fase 1 pushata fino a `43fdf5d`, CI verde e deploy fatto (30/11/2026); i commit successivi sono locali.
+- Push su GitHub: solo con conferma dell'utente. Fase 1 pushata fino a `43fdf5d` (CI verde, deploy fatto); **tutta la Fase 2 è solo locale** (da `c362087` in poi): da pushare con conferma, poi controllare la CI.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
-- Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, da uniformare quando la UI li visualizza, Fase 2).
+- Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, visibile nella soluzione E5).
 - E2 senza MUX: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
 - Le spiegazioni passo-passo della semplificazione E6 sono generiche (forma minima dai motori, non la catena di teoremi): i passaggi si autovalutano.
 - Export/import JSON verificati solo dai test di storage (round-trip), non cliccati nel browser (il download crea un file).
 - UAC-ENG-11 **parziale per piano**: fatta solo la parte motore (simulazione + espressione estratta equivalente); il renderer SVG delle netlist è in Fase 3 (UAC-FIG-*).
 - `circuit.ts` ha un proprio `evalExpr` che duplica `bool.evaluate` (piccolo debito, unificare quando si tocca il modulo).
-- Rilevatori automatici solo per E5, E6-ca2, SOP/POS/canoniche/NAND-NOR; tavola di verità ed E3 (equazioni/tabella) da aggiungere in Fase 2–3 quando servono.
+- Rilevatori automatici per E5, E6-ca2, conversioni, tavola di verità (`detectTruthColumn` in `correct.ts`), SOP/POS/canoniche/NAND-NOR; E3 (equazioni/tabella stati) da aggiungere in Fase 3.
+- Senza test automatici (verificati solo nel browser): anteprima espressioni (COR-2), checklist di autovalutazione (COR-6), pannello Teoria (THE-3). UAC-TRN-3 verificato su dati di test, non su uno storico reale.
+- E4 ("analisi da espressione") non ha ancora la figura né la parte "espressione dal circuito": arrivano con i renderer SVG in Fase 3.
 
 ## Note per la prossima sessione
 
-- Fase 2: il motore è importabile da `src/engine/index.ts` (barrel). Punto d'ingresso per la correzione: `resolveRubric(RUBRICS[id], punti)` → `detect*` (`detect-numbers.ts`, `detect-bool.ts`) → `gradeDetection`; autovalutazione = `gradePart(part, erroriSpuntati, { resultOnly })`. Anteprima espressioni: `parseBool` (errore con `position`) + `toDisplay` (`{ over }` = soprassegno).
+- Fase 3: nuovi esercizi = un generatore in `src/generators/` (interfaccia `Generator`, registrato in `src/generators/index.ts`) o un file di banca in `content/bank/`; se serve un nuovo tipo di controllo aggiungere una variante a `Check` (`src/engine/exercise.ts`) e il caso in `correct.ts` + `validate.ts`. Le parti `grading: 'self'` mostrano da sole la checklist di tutti gli item della parte di rubrica (pronto per E1/E3). Nuove schede di teoria: formato e test come in `docs/CONTENUTI.md` (le ancore richieste sono in `content/topics.ts`; schede `ff`, `fsm`, `seq`, `msi` mancanti).
+- Catalogo di allenamento: `src/ui/catalog.ts` (`KINDS` = voci della pagina; aggiungere E1/E3 lì).
+- Il ricaricamento a caldo di Vite rimonta l'esercizio: tentativi duplicati nello storico durante lo sviluppo sono normali (azzera dalla pagina Statistiche).
+- I subagent `content-writer` lasciano a volte script temporanei (es. `tmp_s/`, `src/engine/_x.test.ts`): controllare `git status` prima del commit.
 - I test vanno in `src/**/*.test.ts` o `content/**/*.test.ts`. Niente `@types/node`: per leggere sorgenti nei test usare l'import `?raw` di Vite, non `node:fs`.
 - Node 22: `Math.f16round` non esiste (il test IEEE usa un riferimento RNE proprio).
-- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~10 s: per iterare lanciare solo il file interessato.
+- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~12 s (313 test): per iterare lanciare solo il file interessato.
 - `gh` non è installato; git usa Git Credential Manager (HTTPS). Esito delle run CI leggibile senza login: `curl -s "https://api.github.com/repos/Am3b4/Architettura_Allenamento_M-Z/actions/runs?per_page=1"`.
 - Preview locale: `.claude/launch.json` (config `dev`, porta 5173); la pagina è sotto `/Architettura_Allenamento_M-Z/`, non `/`.
 - In heredoc bash i backslash nelle regex JS si perdono: per file con `\` usare lo strumento Edit/Write.
@@ -88,3 +85,4 @@
 | Docs | 30/11/2026 | — | PRD, UAC, PIANO, PROMPT, handoff |
 | 0 — Setup | 30/11/2026 | `6ea4734` (ultimo deploy) + chiusura locale | Toolchain, router, CI verde, Pages online; repo rinominato `Architettura_Allenamento_M-Z` |
 | 1 — Motori | 30/11/2026 | `43fdf5d` (pushato, CI verde) | numbers, ieee754, bool, minimize, circuit, fsm, grading + rubrica e rilevatori; 148 test; verifica phase-verifier OK (ENG-11 parziale per piano) |
+| 2 — Prima versione usabile | 30/11/2026 | vedi commit `fase 2: chiusura e handoff` (solo locale) | Tassonomia, modello esercizio e correttore, 6 generatori, banca E2 (10), storage IndexedDB, pagine Allenamento/Teoria/Statistiche, 8 schede di teoria; 313 test; phase-verifier OK (TRN-1/3, THE-5 completati con test in chiusura) |
