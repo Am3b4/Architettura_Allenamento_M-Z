@@ -26,7 +26,7 @@
 - [x] `minimize`: Quine–McCluskey + Petrick ≤ 6 variabili, tutte le soluzioni minime (UAC-ENG-8)
 - [ ] `circuit`: netlist, simulazione, estrazione espressione (UAC-ENG-11, parte motore)
 - [ ] `fsm`: FF, analisi sequenziale → tabella → automa, BFS (UAC-ENG-12)
-- [ ] `grading` base + rubrica in `content/rubric.ts` (PRD §7)
+- [x] `grading` base + rubrica in `content/rubric.ts` (PRD §7)
 - [ ] `src/engine/index.ts` esporta tutto; lint, test, build verdi
 
 ## Decisioni prese (non ridiscutere)
@@ -44,6 +44,9 @@
 - Line ending LF ovunque (`.gitattributes`, `core.autocrlf=false` nel repo, Prettier `endOfLine: lf`). Prettier non formatta i `.md`.
 - ESLint vieta a `src/engine/` e `src/generators/` di importare Preact, `ui/` o `storage/` (motori puri).
 - Controlli CI = script Node in `scripts/` (copyright con test Vitest, dimensione bundle + risorse esterne); il deploy dipende dal job `build`.
+- Rubrica: `content/rubric.ts` (dati, unità 'points' o 'percent' come in PRD §7; E6-bis = id `E6-ca2`); tipi e logica in `src/engine/grading.ts` (il motore non importa da `content/`). Rilevatori di errori tipici in `src/engine/detect-numbers.ts` e `detect-bool.ts` → `Detection` → `gradeDetection`.
+- ID argomenti usati dalla rubrica (`num.ieee754.encode`, `bool.nand`, `seq.shortest`…) sono provvisori: la tassonomia F1 completa va fissata in Fase 2 e allineata alla rubrica.
+- `formatBool` stampa NAND/NOR a un argomento come `NAND(x)` (round-trip con `checkOnly`); convenzione POS: pattern = cubo di zeri (`'10-'` = (a' + b)).
 - Commit locali automatici a ogni checkpoint e in chiusura fase: **autorizzati dall'utente (30/11/2026)**. Push, creazione repo e Pages: sempre con conferma.
 
 ## Problemi aperti / debito tecnico
