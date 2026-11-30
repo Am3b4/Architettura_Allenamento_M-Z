@@ -1,2 +1,30 @@
-// Generatori parametrici di esercizi con seed (Fase 2+). Usano solo src/engine/.
-export {};
+// Generatori parametrici di esercizi con seed (PRD F2). Usano solo src/engine/.
+import type { Difficulty, Exercise } from '../engine/exercise';
+import { BOOL_GENERATORS } from './bool';
+import { NUMBER_GENERATORS } from './numbers';
+import { parseGeneratedId, type Generator } from './types';
+
+export type { Generator } from './types';
+export { generatedId, parseGeneratedId } from './types';
+export { rng, newSeed } from './random';
+export { buildSynthesis } from './synthesis';
+export { validateExercise } from './validate';
+
+/** Tutti i generatori, nell'ordine in cui compaiono nella pagina Allenamento. */
+export const GENERATORS: Generator[] = [...NUMBER_GENERATORS, ...BOOL_GENERATORS];
+
+export function generator(id: string): Generator | undefined {
+  return GENERATORS.find((g) => g.id === id);
+}
+
+/** Rigenera un esercizio dal suo id `gen:…` (UAC-TRN-2); null se l'id non è valido. */
+export function regenerate(id: string): Exercise | null {
+  const p = parseGeneratedId(id);
+  if (!p) return null;
+  const g = generator(p.gen);
+  return g ? g.generate(p.seed, p.difficulty) : null;
+}
+
+export function generate(gen: Generator, seed: number, difficulty: Difficulty): Exercise {
+  return gen.generate(seed, difficulty);
+}
