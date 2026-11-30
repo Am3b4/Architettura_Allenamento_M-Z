@@ -11,8 +11,8 @@
 | Fase completata | — (solo documentazione: PRD, UAC, PIANO, PROMPT) |
 | **Prossima fase** | **Fase 0 — Setup** (vedi `docs/PIANO.md`) |
 | Stato della fase in corso | **in corso** (Fase 0) |
-| Repository git | non ancora inizializzato |
-| URL GitHub Pages | — |
+| Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
+| URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
 ## Checkpoint della fase in corso
 
@@ -24,7 +24,7 @@
 - [x] 3. Struttura cartelle (`src/engine`, `src/generators`, `src/ui`, `src/storage`, `content/theory`, `content/bank`, `content/rubric.ts`)
 - [x] 4. Router a hash e layout base (Home, Allenamento, Simulazione, Ripasso, Statistiche, Teoria) — verificato nel browser (desktop + 375 px)
 - [x] 5. GitHub Actions: lint → test → build → controllo copyright → deploy Pages — locale verde; da verificare su GitHub al primo push
-- [ ] 6. Repo GitHub pubblico `Architettura_Allenamento_M-Z` + Pages (con conferma utente); `base` Vite = `/Architettura_Allenamento_M-Z/`
+- [x] 6. Repo GitHub pubblico `Architettura_Allenamento_M-Z` + Pages (con conferma utente); `base` Vite = `/Architettura_Allenamento_M-Z/` — pipeline verde, Pages attivo
 
 ## Decisioni prese (non ridiscutere)
 
