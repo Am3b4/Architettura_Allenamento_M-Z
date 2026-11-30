@@ -20,8 +20,8 @@
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
 - [x] Tipi condivisi `src/engine/types.ts`
-- [ ] `numbers`: basi, Ca1/Ca2, overflow, virgola fissa (UAC-ENG-1, 2)
-- [ ] `ieee754`: half encode/decode/hex, somma/sottrazione con passaggi, RNE + troncamento, casi speciali (UAC-ENG-3…6)
+- [x] `numbers`: basi, Ca1/Ca2, overflow, virgola fissa (UAC-ENG-1, 2)
+- [x] `ieee754`: half encode/decode/hex, somma/sottrazione con passaggi, RNE + troncamento, casi speciali (UAC-ENG-3…6)
 - [ ] `bool`: parser, pretty-printer, tavola, equivalenza, canoniche, NAND/NOR, costo (UAC-ENG-7, 9, 10)
 - [ ] `minimize`: Quine–McCluskey + Petrick ≤ 6 variabili, tutte le soluzioni minime (UAC-ENG-8)
 - [ ] `circuit`: netlist, simulazione, estrazione espressione (UAC-ENG-11, parte motore)
@@ -50,6 +50,7 @@
 
 - Push su GitHub: solo con conferma dell'utente; i commit di chiusura Fase 0 (solo documenti) sono locali, non ancora pushati.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
+- Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, da uniformare quando la UI li visualizza, Fase 2).
 - `src/engine/index.ts`, `src/generators/index.ts`, `src/storage/index.ts`, `content/rubric.ts` sono stub vuoti.
 
 ## Note per la prossima sessione
