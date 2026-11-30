@@ -1,0 +1,115 @@
+// What can be trained: generators + curated bank, filters for the Training page and the
+// choice of N exercises without repetitions (UAC-TRN-1/3).
+
+import { BANK } from '../../content/bank';
+import { RUBRICS } from '../../content/rubric';
+import { topic } from '../../content/topics';
+import type { Difficulty, Exercise } from '../engine/exercise';
+import type { TopicId } from '../engine/grading';
+import { GENERATORS, newSeed, regenerate, rng } from '../generators';
+
+/** Training "types": the exam types (E6 split into Boole / Ca2) plus non-exam drills. */
+export const KINDS: { rubricId: string; label: string; exam: string | null }[] = [
+  { rubricId: 'E2', label: 'Sintesi combinatoria da specifica', exam: 'E2' },
+  { rubricId: 'E4', label: 'Analisi combinatoria', exam: 'E4' },
+  { rubricId: 'E5', label: 'IEEE 754 half-precision', exam: 'E5' },
+  { rubricId: 'E6', label: 'Algebra di Boole', exam: 'E6' },
+  { rubricId: 'E6-ca2', label: 'Complemento a 2', exam: 'E6' },
+  { rubricId: 'CONV', label: 'Conversioni tra basi', exam: null },
+];
+
+interface Source {
+  /** Generator id or bank exercise id. */
+  key: string;
+  rubricId: string;
+  topics: TopicId[];
+  /** Difficulties available (bank: its own). */
+  difficulties: Difficulty[];
+  make: (difficulty: Difficulty, used: Set<string>) => Exercise | null;
+}
+
+const SOURCES: Source[] = [
+  ...GENERATORS.map<Source>((g) => ({
+    key: g.id,
+    rubricId: g.rubricId,
+    topics: g.topics,
+    difficulties: [1, 2, 3],
+    make: (d, used) => {
+      for (let i = 0; i < 20; i++) {
+        const ex = g.generate(newSeed(), d);
+        if (!used.has(ex.id)) return ex;
+      }
+      return null;
+    },
+  })),
+  ...BANK.map<Source>((b) => ({
+    key: b.id,
+    rubricId: b.rubricId,
+    topics: b.topics,
+    difficulties: [b.difficulty],
+    make: (_d, used) => (used.has(b.id) ? null : b),
+  })),
+];
+
+/** Topics that have at least one source, grouped for the selection form. */
+export function trainableTopics(): TopicId[] {
+  const set = new Set(SOURCES.flatMap((s) => s.topics));
+  return [...set].filter((t) => topic(t)).sort((a, b) => a.localeCompare(b));
+}
+
+export interface Selection {
+  /** By training type (rubric ids) … */
+  kinds?: string[];
+  /** … or by topics. */
+  topics?: TopicId[];
+  difficulty: Difficulty;
+  count: number;
+}
+
+function matching(sel: Selection): Source[] {
+  return SOURCES.filter((s) => {
+    if (sel.kinds?.length) return sel.kinds.includes(s.rubricId);
+    if (sel.topics?.length) return s.topics.some((t) => sel.topics!.includes(t));
+    return true;
+  });
+}
+
+/** Picks `count` distinct exercises (round-robin over the matching sources). */
+export function pickExercises(sel: Selection, seed = newSeed()): Exercise[] {
+  const r = rng(seed);
+  const sources = r.shuffle(matching(sel));
+  const used = new Set<string>();
+  const out: Exercise[] = [];
+  let misses = 0;
+  for (let i = 0; out.length < sel.count && sources.length && misses < sources.length * 3; i++) {
+    const s = sources[i % sources.length]!;
+    // Bank exercises only at their own difficulty, unless nothing else matches.
+    if (
+      !s.difficulties.includes(sel.difficulty) &&
+      sources.some((x) => x.difficulties.includes(sel.difficulty))
+    ) {
+      misses++;
+      continue;
+    }
+    const ex = s.make(sel.difficulty, used);
+    if (!ex) {
+      misses++;
+      continue;
+    }
+    used.add(ex.id);
+    out.push(ex);
+  }
+  return out;
+}
+
+/** Rebuilds an exercise from its id (generated or bank), e.g. from the history. */
+export function loadExercise(id: string): Exercise | null {
+  if (id.startsWith('gen:')) return regenerate(id);
+  return BANK.find((b) => b.id === id) ?? null;
+}
+
+export function rubricOf(ex: Exercise) {
+  const r = (RUBRICS as Record<string, (typeof RUBRICS)[keyof typeof RUBRICS]>)[ex.rubricId];
+  if (!r) throw new Error(`Rubrica ${ex.rubricId} non trovata`);
+  return r;
+}

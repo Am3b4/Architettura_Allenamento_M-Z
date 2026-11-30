@@ -23,7 +23,7 @@ function make(spec: {
   const id = `bank:e2-${String(n).padStart(2, '0')}`;
   return {
     ...buildSynthesis({ id, ...rest }),
-    originality: 'pending',
+    originality: 'ok',
     inspiredBy: INSPIRED,
   };
 }

@@ -1,0 +1,131 @@
+// "Criteri di valutazione" (UAC-RUB-1) and the self-assessment checklist (UAC-COR-6/8).
+
+import type { ResolvedItem, ResolvedPart } from '../../engine/grading';
+import { topicHref, topicLabel } from '../theory';
+
+export function fmtPts(x: number): string {
+  return x.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+}
+
+function penaltyText(i: ResolvedItem): string {
+  let s = `−${fmtPts(i.penalty)} pt`;
+  if (i.perOccurrence) s += ' cad.';
+  if (i.max !== Infinity) s += ` (max −${fmtPts(i.max)})`;
+  return s;
+}
+
+function TheoryLink(props: { id: string; onOpen?: (topic: string) => void }) {
+  return (
+    <a
+      class="theory-link"
+      href={topicHref(props.id)}
+      onClick={
+        props.onOpen
+          ? (e) => {
+              e.preventDefault();
+              props.onOpen!(props.id);
+            }
+          : undefined
+      }
+    >
+      Teoria: {topicLabel(props.id)}
+    </a>
+  );
+}
+
+export function RubricPanel(props: {
+  parts: { label: string; resolved: ResolvedPart }[];
+  onOpenTheory?: (topic: string) => void;
+}) {
+  return (
+    <section class="rubric" aria-label="Criteri di valutazione">
+      <p class="notice">
+        Penalità <strong>stimate</strong> dal progetto: la docente non ha pubblicato criteri
+        ufficiali.
+      </p>
+      {props.parts.map(({ label, resolved }) => (
+        <div class="rubric-part" key={resolved.id}>
+          <h3>
+            {label} — {resolved.label} <span class="muted">({fmtPts(resolved.max)} pt)</span>
+          </h3>
+          <ul>
+            {resolved.items.map((i) => (
+              <li key={i.id}>
+                {i.label}: <strong>{penaltyText(i)}</strong> <span class="badge">stima</span>{' '}
+                <TheoryLink id={i.theory} onOpen={props.onOpenTheory} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export interface SelfState {
+  /** Ticked items → occurrences. */
+  errors: Record<string, number>;
+  resultOnly: boolean;
+}
+
+export function SelfCheck(props: {
+  items: ResolvedItem[];
+  showResultOnly: boolean;
+  value: SelfState;
+  onChange: (v: SelfState) => void;
+  onOpenTheory?: (topic: string) => void;
+}) {
+  const { value, onChange } = props;
+  const set = (id: string, n: number) => {
+    const errors = { ...value.errors };
+    if (n > 0) errors[id] = n;
+    else delete errors[id];
+    onChange({ ...value, errors });
+  };
+  if (!props.items.length && !props.showResultOnly) return null;
+  return (
+    <fieldset class="selfcheck">
+      <legend>Autovalutazione: spunta gli errori che hai commesso</legend>
+      {props.items.map((i) => {
+        const n = value.errors[i.id] ?? 0;
+        return (
+          <div class="self-item" key={i.id}>
+            <label>
+              <input
+                type="checkbox"
+                checked={n > 0}
+                onChange={(e) => set(i.id, e.currentTarget.checked ? 1 : 0)}
+              />{' '}
+              {i.label} <span class="muted">({penaltyText(i)})</span>
+            </label>
+            {i.perOccurrence && n > 0 && (
+              <label class="count">
+                quante volte?{' '}
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={n}
+                  onInput={(e) => set(i.id, Math.max(1, Number(e.currentTarget.value) || 1))}
+                />
+              </label>
+            )}{' '}
+            <TheoryLink id={i.theory} onOpen={props.onOpenTheory} />
+          </div>
+        );
+      })}
+      {props.showResultOnly && (
+        <div class="self-item">
+          <label>
+            <input
+              type="checkbox"
+              checked={value.resultOnly}
+              onChange={(e) => onChange({ ...value, resultOnly: e.currentTarget.checked })}
+            />{' '}
+            Ho scritto solo il risultato, senza i passaggi (massimo 50% della parte)
+          </label>
+        </div>
+      )}
+    </fieldset>
+  );
+}

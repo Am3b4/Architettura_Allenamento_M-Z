@@ -54,3 +54,19 @@ describe('schede di teoria', () => {
     });
   }
 });
+
+describe('schede richieste in Fase 2 (numeri e Boole)', () => {
+  it('esistono tutte', () => {
+    for (const id of [
+      'num.basi',
+      'num.interi',
+      'num.ieee754',
+      'bool.alg',
+      'bool.forme',
+      'bool.universali',
+      'min.kmap',
+      'comb',
+    ])
+      expect(FILES[`./${id}.md`], id).toBeDefined();
+  });
+});

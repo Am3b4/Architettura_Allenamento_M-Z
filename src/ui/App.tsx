@@ -3,15 +3,13 @@ import { href, ROUTES, useLocation, type RouteId } from './router';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
 import { Placeholder } from './pages/Placeholder';
+import { Stats } from './pages/Stats';
+import { Theory } from './pages/Theory';
+import { Training } from './pages/Training';
 
 const PAGES: Record<RouteId, ComponentType<{ params: string[] }>> = {
   home: Home,
-  allenamento: () => (
-    <Placeholder title="Allenamento" phase="Fase 2">
-      Esercizi per tipologia d’esame (E1–E6) con correzione immediata e punteggio secondo la
-      rubrica.
-    </Placeholder>
-  ),
+  allenamento: Training,
   simulazione: () => (
     <Placeholder title="Simulazione d’esame" phase="Fase 4">
       Uno scritto completo a tempo (default 2 h 30 m) con correzione finale e voto in trentesimi.
@@ -22,16 +20,8 @@ const PAGES: Record<RouteId, ComponentType<{ params: string[] }>> = {
       Gli esercizi sbagliati tornano a intervalli crescenti finché non li risolvi senza errori.
     </Placeholder>
   ),
-  statistiche: () => (
-    <Placeholder title="Statistiche" phase="Fase 4">
-      Andamento per tipologia, errori più frequenti e punti persi, salvati solo nel tuo browser.
-    </Placeholder>
-  ),
-  teoria: () => (
-    <Placeholder title="Teoria" phase="Fase 2">
-      Schede sintetiche per argomento, con esempi verificati e collegamenti agli esercizi.
-    </Placeholder>
-  ),
+  statistiche: Stats,
+  teoria: Theory,
 };
 
 export function App() {

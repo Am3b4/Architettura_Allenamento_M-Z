@@ -147,11 +147,11 @@ function IeeeField(props: FieldProps<Extract<AnswerField, { kind: 'ieee' }>>) {
         <Md src={field.label} inline /> <Verdict verdict={props.verdict} />
       </legend>
       <div class="ieee-row">
-        {sub('sign', 'Segno', 2, '0')}
-        {sub('exp', 'Esponente (5 bit)', 7, '10011')}
-        {sub('man', 'Mantissa (10 bit)', 12, '0011000000')}
+        {sub('sign', 'Segno', 2, '1 bit')}
+        {sub('exp', 'Esponente (5 bit)', 7, '5 bit')}
+        {sub('man', 'Mantissa (10 bit)', 12, '10 bit')}
       </div>
-      <div class="ieee-row">{sub('hex', 'Esadecimale', 8, '0x4CC0')}</div>
+      <div class="ieee-row">{sub('hex', 'Esadecimale', 8, '4 cifre')}</div>
       <p class="hint">Compila i tre campi, l’esadecimale o entrambi.</p>
       <FormatError id={id} error={err?.error} />
     </fieldset>

@@ -20,14 +20,14 @@
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
 - [x] 0. Tassonomia F1 (`content/topics.ts`), modello esercizio/risposte, correttore per parte, formato contenuti (`docs/CONTENUTI.md`)
-- [ ] 1. Componenti di input: numero, IEEE (3 campi o hex), espressione con anteprima, tavola di verità, lista mintermini
-- [ ] 2. Generatori: conversioni, Ca2 (E6-bis), IEEE (E5), Boole (E6), sintesi da specifica (E2 senza MUX), analisi da espressione
-- [ ] 3. Pagina Allenamento + vista esercizio (correzione, soluzione, criteri di valutazione, teoria)
-- [ ] 4. Autovalutazione con checklist della rubrica
-- [ ] 5. Storage IndexedDB (`schemaVersion`, storico, export/import/azzera)
-- [ ] 6. Teoria: renderer + ricerca + schede numeri e Boole
-- [ ] 7. Banca curata: ~10 esercizi E2 originali + revisione originalità
-- [ ] 8. Verifica nel browser (desktop + mobile)
+- [x] 1. Componenti di input: numero, IEEE (3 campi o hex), espressione con anteprima, tavola di verità, lista mintermini
+- [x] 2. Generatori: conversioni, Ca2 (E6-bis), IEEE (E5), Boole (E6), sintesi da specifica (E2 senza MUX), analisi da espressione
+- [x] 3. Pagina Allenamento + vista esercizio (correzione, soluzione, criteri di valutazione, teoria)
+- [x] 4. Autovalutazione con checklist della rubrica
+- [x] 5. Storage IndexedDB (`schemaVersion`, storico, export/import/azzera)
+- [x] 6. Teoria: renderer + ricerca + schede numeri e Boole
+- [x] 7. Banca curata: 10 esercizi E2 originali + revisione originalità (10/10 OK; teoria: 2 frasi riformulate)
+- [x] 8. Verifica nel browser (desktop + mobile): E5, E2, E6 con autovalutazione, teoria a scomparsa, ricerca, storico, riapertura, azzera
 
 ## Decisioni prese (non ridiscutere)
 
@@ -45,7 +45,15 @@
 - ESLint vieta a `src/engine/` e `src/generators/` di importare Preact, `ui/` o `storage/` (motori puri).
 - Controlli CI = script Node in `scripts/` (copyright con test Vitest, dimensione bundle + risorse esterne); il deploy dipende dal job `build`.
 - Rubrica: `content/rubric.ts` (dati, unità 'points' o 'percent' come in PRD §7; E6-bis = id `E6-ca2`); tipi e logica in `src/engine/grading.ts` (il motore non importa da `content/`). Rilevatori di errori tipici in `src/engine/detect-numbers.ts` e `detect-bool.ts` → `Detection` → `gradeDetection`.
-- ID argomenti usati dalla rubrica (`num.ieee754.encode`, `bool.nand`, `seq.shortest`…) sono provvisori: la tassonomia F1 completa va fissata in Fase 2 e allineata alla rubrica.
+- Tassonomia F1 fissata in `content/topics.ts` (ID stabili, scheda + ancora per argomento); un test verifica che ogni `theory` della rubrica esista.
+- Modello esercizio in `src/engine/exercise.ts` (dati serializzabili, `Check` = quale rilevatore usare); correttore `src/engine/correct.ts`: parte d'esercizio ↔ una o più parti di rubrica, parti usate riscalate ai punti dell'esercizio; id d'errore mappati per ultimo segmento (`tt.row` → `e2.tt.row`) con fallback; errore non previsto o risposta mancante = quota `wrongShare` della parte persa.
+- Risposte = `Record<string,string>` (sotto-chiavi `X.hex`, `T.f`); `expected` di ogni parte automatica deve prendere pieni punti (`validateExercise`, usato nei test di generatori e banca).
+- Id esercizi: `gen:<generatore>:<difficoltà>:<seed>` (rigenerabile) o `bank:<id>`; banca in `content/bank/*.ts` costruita con i builder dei generatori (`buildSynthesis`).
+- Link alla teoria: `#/teoria/<scheda>/<ancora>` (segmento di percorso, non `#ancora`); in un esercizio la teoria si apre in un `<dialog>` laterale (l'esercizio resta montato, UAC-THE-3), e i link tra schede restano nel pannello.
+- Markdown con `marked` (~12 KB gzip); `` `b:expr` `` = espressione con soprassegni, `{#ancora}` nei titoli; formato in `docs/CONTENUTI.md`.
+- Rubrica `CONV` (conversioni tra basi, fuori dalle tipologie d'esame) aggiunta in `content/rubric.ts`.
+- Selezione per tipologia in Allenamento: E6 separato in "Algebra di Boole" (`E6`) e "Complemento a 2" (`E6-ca2`); E4 per ora = "analisi da espressione" (figura in Fase 3).
+- `testTimeout` Vitest = 20 s (i test di proprietà superano i 5 s su macchina carica).
 - `formatBool` stampa NAND/NOR a un argomento come `NAND(x)` (round-trip con `checkOnly`); convenzione POS: pattern = cubo di zeri (`'10-'` = (a' + b)).
 - Commit locali automatici a ogni checkpoint e in chiusura fase: **autorizzati dall'utente (30/11/2026)**. Push, creazione repo e Pages: sempre con conferma.
 
@@ -54,7 +62,9 @@
 - Push su GitHub: solo con conferma dell'utente. Fase 1 pushata fino a `43fdf5d`, CI verde e deploy fatto (30/11/2026); i commit successivi sono locali.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, da uniformare quando la UI li visualizza, Fase 2).
-- `src/generators/index.ts`, `src/storage/index.ts` sono stub vuoti.
+- E2 senza MUX: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
+- Le spiegazioni passo-passo della semplificazione E6 sono generiche (forma minima dai motori, non la catena di teoremi): i passaggi si autovalutano.
+- Export/import JSON verificati solo dai test di storage (round-trip), non cliccati nel browser (il download crea un file).
 - UAC-ENG-11 **parziale per piano**: fatta solo la parte motore (simulazione + espressione estratta equivalente); il renderer SVG delle netlist è in Fase 3 (UAC-FIG-*).
 - `circuit.ts` ha un proprio `evalExpr` che duplica `bool.evaluate` (piccolo debito, unificare quando si tocca il modulo).
 - Rilevatori automatici solo per E5, E6-ca2, SOP/POS/canoniche/NAND-NOR; tavola di verità ed E3 (equazioni/tabella) da aggiungere in Fase 2–3 quando servono.

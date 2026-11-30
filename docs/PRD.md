@@ -161,13 +161,13 @@ Matrice di correggibilità per tipologia (prima release → fase successiva):
 ### F8 — Studio della teoria
 - **Schede compatte** per argomento: definizioni, formule, procedure passo-passo, tabelle di riferimento (es. tabelle di eccitazione FF, intervalli Ca2, formato IEEE half), un esempio svolto **originale**, "errori tipici" collegati alla rubrica.
 - Formato Markdown nel repo, rendering con supporto a notazione booleana (soprassegno) e formule.
-- Indice, ricerca testuale, navigazione per area; ogni sezione ha un'ancora stabile (`#/teoria/num.ieee754#arrotondamento`).
+- Indice, ricerca testuale, navigazione per area; ogni sezione ha un'ancora stabile (`#/teoria/num.ieee754/arrotondamento`).
 - Riferimento alla fonte originale (es. "Slide: Lez. 11"; "Morris Mano, cap. 2") senza riprodurne il contenuto.
 - **Strumenti interattivi** (opzionali, P2): convertitore IEEE half passo-passo, mappa di Karnaugh interattiva, generatore di tavola di verità.
 
 ### F9 — Accesso rapido teoria ↔ errori/domande
 - In ogni esercizio: pulsante "Teoria" verso le schede dei suoi argomenti.
-- In ogni criterio di penalità: link alla sezione di teoria che spiega quel punto (es. penalità "bit nascosto incluso" → `#/teoria/num.ieee754#bit-nascosto`).
+- In ogni criterio di penalità: link alla sezione di teoria che spiega quel punto (es. penalità "bit nascosto incluso" → `#/teoria/num.ieee754/codifica`).
 - Nella pagina statistiche e in quella errori: per ogni argomento debole, link diretto alla teoria e a "Allenati su questo".
 
 ### F10 — Figure dei circuiti
