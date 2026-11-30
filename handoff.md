@@ -27,7 +27,7 @@
 - [x] `circuit`: netlist, simulazione, estrazione espressione (UAC-ENG-11, parte motore)
 - [x] `fsm`: FF, analisi sequenziale → tabella → automa, BFS (UAC-ENG-12)
 - [x] `grading` base + rubrica in `content/rubric.ts` (PRD §7)
-- [ ] `src/engine/index.ts` esporta tutto; lint, test, build verdi
+- [x] `src/engine/index.ts` esporta tutto; lint, test (148), build verdi
 
 ## Decisioni prese (non ridiscutere)
 
@@ -54,7 +54,10 @@
 - Push su GitHub: solo con conferma dell'utente; i commit di chiusura Fase 0 (solo documenti) sono locali, non ancora pushati.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, da uniformare quando la UI li visualizza, Fase 2).
-- `src/engine/index.ts`, `src/generators/index.ts`, `src/storage/index.ts`, `content/rubric.ts` sono stub vuoti.
+- `src/generators/index.ts`, `src/storage/index.ts` sono stub vuoti.
+- UAC-ENG-11: fatta solo la parte motore (simulazione + espressione estratta equivalente); il renderer SVG delle netlist è in Fase 3 (UAC-FIG-*).
+- `circuit.ts` ha un proprio `evalExpr` che duplica `bool.evaluate` (piccolo debito, unificare quando si tocca il modulo).
+- Rilevatori automatici solo per E5, E6-ca2, SOP/POS/canoniche/NAND-NOR; tavola di verità ed E3 (equazioni/tabella) da aggiungere in Fase 2–3 quando servono.
 
 ## Note per la prossima sessione
 
