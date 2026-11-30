@@ -24,8 +24,8 @@
 - [x] `ieee754`: half encode/decode/hex, somma/sottrazione con passaggi, RNE + troncamento, casi speciali (UAC-ENG-3…6)
 - [x] `bool`: parser, pretty-printer, tavola, equivalenza, canoniche, NAND/NOR, costo (UAC-ENG-7, 9, 10)
 - [x] `minimize`: Quine–McCluskey + Petrick ≤ 6 variabili, tutte le soluzioni minime (UAC-ENG-8)
-- [ ] `circuit`: netlist, simulazione, estrazione espressione (UAC-ENG-11, parte motore)
-- [ ] `fsm`: FF, analisi sequenziale → tabella → automa, BFS (UAC-ENG-12)
+- [x] `circuit`: netlist, simulazione, estrazione espressione (UAC-ENG-11, parte motore)
+- [x] `fsm`: FF, analisi sequenziale → tabella → automa, BFS (UAC-ENG-12)
 - [x] `grading` base + rubrica in `content/rubric.ts` (PRD §7)
 - [ ] `src/engine/index.ts` esporta tutto; lint, test, build verdi
 
