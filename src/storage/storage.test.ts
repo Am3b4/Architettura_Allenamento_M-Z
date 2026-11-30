@@ -1,0 +1,204 @@
+import { IDBFactory } from 'fake-indexeddb';
+import { describe, expect, it } from 'vitest';
+import { memoryStore, openStore } from './db';
+import type { Store } from './db';
+import { migrateExport } from './migrations';
+import { errorCounts, examTypeStats, topicStats, weakTopics } from './stats';
+import { SCHEMA_VERSION } from './types';
+import type { Attempt, ReviewItem } from './types';
+
+function att(i: number, over: Partial<Attempt> = {}): Attempt {
+  return {
+    id: `a${i}`,
+    exerciseId: `gen:E1:${i}`,
+    title: `Es ${i}`,
+    examType: 'E1',
+    rubricId: 'E1',
+    topics: ['numeri'],
+    mode: 'training',
+    startedAt: new Date(2026, 0, 1 + i).toISOString(),
+    durationSec: 60,
+    status: 'done',
+    answers: { x: '1' },
+    result: [{ partId: 'p', score: 1, max: 2, errors: ['err1'] }],
+    score: 1,
+    max: 2,
+    ...over,
+  };
+}
+const rev: ReviewItem[] = [
+  {
+    exerciseRef: 'gen:E1:1',
+    topic: 'numeri',
+    errorId: 'err1',
+    box: 2,
+    dueAt: '2026-02-01T00:00:00.000Z',
+  },
+  {
+    exerciseRef: 'gen:E1:2',
+    topic: 'boole',
+    errorId: 'err2',
+    box: 1,
+    dueAt: '2026-02-02T00:00:00.000Z',
+  },
+];
+
+const stores: Array<[string, () => Promise<Store>]> = [
+  ['indexeddb', () => openStore(new IDBFactory())],
+  ['memory', async () => memoryStore()],
+];
+
+describe.each(stores)('store (%s)', (_name, make) => {
+  it('stores and lists attempts, most recent first', async () => {
+    const s = await make();
+    await s.putAttempt(att(1));
+    await s.putAttempt(att(3));
+    await s.putAttempt(att(2));
+    expect((await s.listAttempts()).map((a) => a.id)).toEqual(['a3', 'a2', 'a1']);
+    expect((await s.getAttempt('a2'))?.title).toBe('Es 2');
+    expect(await s.getAttempt('zz')).toBeUndefined();
+  });
+
+  it('round-trips export -> import -> export', async () => {
+    const s = await make();
+    for (let i = 0; i < 4; i++) await s.putAttempt(att(i));
+    await s.putReview(rev);
+    const e1 = await s.exportData();
+    const json = JSON.parse(JSON.stringify(e1));
+    const other = await make();
+    expect(await other.importData(json)).toEqual({ ok: true, attempts: 4 });
+    const e2 = await other.exportData();
+    expect(e2.attempts).toEqual(e1.attempts);
+    expect(e2.review).toEqual(e1.review);
+    expect(e2.schemaVersion).toBe(SCHEMA_VERSION);
+  });
+
+  it('clearAll empties everything', async () => {
+    const s = await make();
+    await s.putAttempt(att(1));
+    await s.putReview(rev);
+    await s.clearAll();
+    expect(await s.listAttempts()).toEqual([]);
+    expect(await s.listReview()).toEqual([]);
+  });
+
+  it('invalid import leaves data untouched', async () => {
+    const s = await make();
+    await s.putAttempt(att(1));
+    await s.putReview(rev);
+    const bad = [
+      null,
+      { app: 'other' },
+      { app: 'allenamento-architettura-mz', schemaVersion: 1, attempts: [{ id: 'x' }], review: [] },
+      {
+        app: 'allenamento-architettura-mz',
+        schemaVersion: SCHEMA_VERSION + 1,
+        attempts: [],
+        review: [],
+      },
+    ];
+    for (const b of bad) {
+      const r = await s.importData(b);
+      expect(r.ok).toBe(false);
+    }
+    expect((await s.listAttempts()).map((a) => a.id)).toEqual(['a1']);
+    expect(await s.listReview()).toEqual(rev);
+  });
+
+  it('import replaces existing data', async () => {
+    const s = await make();
+    await s.putAttempt(att(9));
+    const src = await make();
+    await src.putAttempt(att(1));
+    expect((await s.importData(await src.exportData())).ok).toBe(true);
+    expect((await s.listAttempts()).map((a) => a.id)).toEqual(['a1']);
+  });
+});
+
+describe('persistence', () => {
+  it('data survives reopening (UAC-STA-1)', async () => {
+    const f = new IDBFactory();
+    const s1 = await openStore(f);
+    expect(s1.persistent).toBe(true);
+    await s1.putAttempt(att(1));
+    const s2 = await openStore(f);
+    expect((await s2.listAttempts()).length).toBe(1);
+  });
+
+  it('falls back to memory when IndexedDB fails', async () => {
+    const broken = {
+      open() {
+        throw new Error('denied');
+      },
+    } as unknown as IDBFactory;
+    const s = await openStore(broken);
+    expect(s.persistent).toBe(false);
+    await s.putAttempt(att(1));
+    expect((await s.listAttempts()).length).toBe(1);
+  });
+
+  it('migrates existing IndexedDB records on upgrade (v0 -> v1)', async () => {
+    const f = new IDBFactory();
+    // Simulate a legacy database at IndexedDB version 1 is not possible (current is 1),
+    // so just check the record migration through import of a v0 export instead.
+    const s = await openStore(f);
+    const legacy = att(1) as unknown as Record<string, unknown>;
+    delete legacy['status'];
+    const r = await s.importData({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 0,
+      attempts: [legacy],
+      review: [],
+    });
+    expect(r).toEqual({ ok: true, attempts: 1 });
+    expect((await s.getAttempt('a1'))?.status).toBe('done');
+  });
+});
+
+describe('migrateExport', () => {
+  it('rejects future versions with an Italian message', () => {
+    const r = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 99,
+      attempts: [],
+      review: [],
+    });
+    expect(r).toEqual({ error: expect.stringContaining('versione più recente') });
+  });
+  it('rejects duplicate ids', () => {
+    const r = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 1,
+      attempts: [att(1), att(1)],
+      review: [],
+    });
+    expect('error' in r).toBe(true);
+  });
+});
+
+describe('stats', () => {
+  const data: Attempt[] = [
+    att(1, { topics: ['a'], score: 2, max: 2 }),
+    att(2, { topics: ['a'], score: 0, max: 2 }),
+    att(3, { topics: ['a', 'b'], score: 1, max: 2 }),
+    att(4, { topics: ['b'], score: 2, max: 2, status: 'seen', examType: 'E2' }),
+    att(5, { topics: ['b'], score: 2, max: 2, examType: 'E2' }),
+    att(6, { topics: ['c'], score: 0, max: 2 }),
+  ];
+  it('computes topic stats, counting seen as 0%', () => {
+    const t = Object.fromEntries(topicStats(data).map((s) => [s.topic, s]));
+    expect(t['a']).toEqual({ topic: 'a', attempts: 3, avgPct: 0.5 });
+    expect(t['b']?.attempts).toBe(3);
+    expect(t['b']?.avgPct).toBeCloseTo((0.5 + 0 + 1) / 3);
+  });
+  it('weakTopics needs minAttempts and orders by average', () => {
+    expect(weakTopics(data).map((s) => s.topic)).toEqual(['a', 'b']);
+    expect(weakTopics(data, 1).map((s) => s.topic)).toEqual(['a']);
+    expect(weakTopics(data, 3, 1).map((s) => s.topic)).toEqual(['c', 'a', 'b']);
+  });
+  it('computes exam type stats and error counts', () => {
+    const e = examTypeStats(data);
+    expect(e.find((x) => x.key === 'E2')).toEqual({ key: 'E2', attempts: 2, avgPct: 0.5 });
+    expect(errorCounts(data)).toEqual({ err1: 6 });
+  });
+});

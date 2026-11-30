@@ -60,12 +60,18 @@ export type Check =
    */
   | { kind: 'ca2Represent'; value: number; n: number; field: string; outOfRange?: string }
   /**
-   * Ca2: a ± b on a.length bits. `bFrom` = the field where the student wrote b in an
-   * earlier part, so an error there is not counted twice (UAC-COR-7).
+   * Ca2: a ± b on a.length bits, one 'bits' field per operation. `bFrom` = the field where
+   * the student wrote b in an earlier part, so an error there is not counted twice (UAC-COR-7).
    */
-  | { kind: 'ca2Operation'; op: 'add' | 'sub'; a: string; b: string; field: string; bFrom?: string }
-  /** Ca2: overflow of a ± b; `field` is a 'choice' field with values 'yes' / 'no'. */
-  | { kind: 'ca2Overflow'; op: 'add' | 'sub'; a: string; b: string; field: string }
+  | {
+      kind: 'ca2Operation';
+      a: string;
+      b: string;
+      bFrom?: string;
+      items: { op: 'add' | 'sub'; field: string }[];
+    }
+  /** Ca2: overflow of each a ± b; 'choice' fields with values 'yes' / 'no'. */
+  | { kind: 'ca2Overflow'; a: string; b: string; items: { op: 'add' | 'sub'; field: string }[] }
   /** IEEE half encoding (E5 "codifica"): each 'ieee' field must encode its value. */
   | { kind: 'halfEncode'; items: { value: number; field: string }[] }
   /** IEEE half decoding (E5 "decodifica"): each 'real' field must equal the decoded value. */

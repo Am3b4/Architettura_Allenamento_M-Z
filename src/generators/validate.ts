@@ -23,7 +23,9 @@ function checkFields(check: NonNullable<Exercise['parts'][number]['check']>): st
     case 'ca2Represent':
       return [check.field, check.outOfRange].filter((x): x is string => !!x);
     case 'ca2Operation':
-      return [check.field, check.bFrom].filter((x): x is string => !!x);
+      return [...check.items.map((i) => i.field), check.bFrom].filter((x): x is string => !!x);
+    case 'ca2Overflow':
+      return check.items.map((i) => i.field);
     default:
       return [check.field];
   }

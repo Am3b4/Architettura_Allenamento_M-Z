@@ -19,7 +19,7 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [ ] 0. Tassonomia F1 (`content/topics.ts`), modello esercizio/risposte, correttore per parte, formato contenuti (`docs/CONTENUTI.md`)
+- [x] 0. Tassonomia F1 (`content/topics.ts`), modello esercizio/risposte, correttore per parte, formato contenuti (`docs/CONTENUTI.md`)
 - [ ] 1. Componenti di input: numero, IEEE (3 campi o hex), espressione con anteprima, tavola di verità, lista mintermini
 - [ ] 2. Generatori: conversioni, Ca2 (E6-bis), IEEE (E5), Boole (E6), sintesi da specifica (E2 senza MUX), analisi da espressione
 - [ ] 3. Pagina Allenamento + vista esercizio (correzione, soluzione, criteri di valutazione, teoria)

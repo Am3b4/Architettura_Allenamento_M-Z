@@ -221,42 +221,39 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
         },
       ];
     }
-    case 'ca2Operation':
-      return [
-        {
-          fields: [check.field],
-          detect: (v) => {
-            const a = v(check.field);
-            let studentB: string | undefined;
-            if (check.bFrom) {
-              const p = parseField(findField(ex, check.bFrom), answers);
-              if (p.status === 'ok' && p.value.kind === 'bits') studentB = p.value.value;
-            }
-            return detectTwosOperation(
-              check.op,
-              check.a,
-              check.b,
-              a.kind === 'bits' ? a.value : '',
-              studentB,
-            );
-          },
+    case 'ca2Operation': {
+      let studentB: string | undefined;
+      if (check.bFrom) {
+        const p = parseField(findField(ex, check.bFrom), answers);
+        if (p.status === 'ok' && p.value.kind === 'bits') studentB = p.value.value;
+      }
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => {
+          const a = v(it.field);
+          return detectTwosOperation(
+            it.op,
+            check.a,
+            check.b,
+            a.kind === 'bits' ? a.value : '',
+            studentB,
+          );
         },
-      ];
+      }));
+    }
     case 'ca2Overflow':
-      return [
-        {
-          fields: [check.field],
-          detect: (v) => {
-            const a = v(check.field);
-            return detectTwosOverflow(
-              check.op,
-              check.a,
-              check.b,
-              a.kind === 'choice' && a.value === 'yes',
-            );
-          },
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => {
+          const a = v(it.field);
+          return detectTwosOverflow(
+            it.op,
+            check.a,
+            check.b,
+            a.kind === 'choice' && a.value === 'yes',
+          );
         },
-      ];
+      }));
     case 'halfEncode':
       return check.items.map((it) => ({
         fields: [it.field],
@@ -396,12 +393,20 @@ function findField(ex: Exercise, id: string) {
   throw new Error(`Field '${id}' not found in ${ex.id}`);
 }
 
-const NOT_MINIMAL = new Set(['literals', 'cover', 'nonprime', 'notmin']);
+/** Fallback rubric items by last id segment, when the part has no item with that name. */
+const FALLBACK: Record<string, string[]> = {
+  literals: ['notmin'],
+  cover: ['notmin'],
+  nonprime: ['notmin'],
+  notmin: ['cover'],
+  term: ['form'],
+  confused: ['form'],
+};
 
 /**
  * Maps detector item ids onto the items of the rubric part: exact id, else the item with
  * the same last segment ('e2.sop.notequiv' → 'e4.min.notequiv', 'tt.row' → 'e2.tt.row'),
- * else a "not minimal" item for minimality errors. Unmapped errors become notes.
+ * else a FALLBACK item ('e6.can.term' → 'e4.alg.form'). Unmapped errors are returned apart.
  */
 export function adaptErrors(
   errors: FoundError[],
@@ -413,8 +418,7 @@ export function adaptErrors(
   for (const err of errors) {
     let id: string | undefined = itemIds.includes(err.itemId) ? err.itemId : undefined;
     id ??= itemIds.find((x) => last(x) === last(err.itemId));
-    if (!id && NOT_MINIMAL.has(last(err.itemId)))
-      id = itemIds.find((x) => NOT_MINIMAL.has(last(x)));
+    for (const alt of FALLBACK[last(err.itemId)] ?? []) id ??= itemIds.find((x) => last(x) === alt);
     if (!id) {
       unmapped.push(err.itemId);
       continue;
@@ -475,14 +479,14 @@ export function correctPart(
       });
     }
     for (const id of item.fields) result.fieldOk[id] = (result.fieldOk[id] ?? true) && d.correct;
-    if (d.wrong) wrongCount++;
+    // An error the rubric of this part does not foresee makes the item count as wrong.
+    const unforeseen = adaptErrors(d.errors, itemIds).unmapped.length > 0;
+    if (d.wrong || unforeseen) wrongCount++;
     found.push(...d.errors);
     result.notes.push(...d.notes);
   }
   const adapted = adaptErrors(found, itemIds);
   result.errors = adapted.errors;
-  if (adapted.unmapped.length)
-    result.notes.push('Altri errori rilevati, non previsti dalla rubrica di questa parte.');
   result.wrongShare = items.length ? wrongCount / items.length : 0;
   result.correct = wrongCount === 0 && found.length === 0;
   return result;
