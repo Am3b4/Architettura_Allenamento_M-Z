@@ -8,9 +8,9 @@
 | Campo | Valore |
 |---|---|
 | Ultimo aggiornamento | 30/11/2026 |
-| Fase completata | **Fase 0 — Setup** |
-| **Prossima fase** | **Fase 1 — Motori di dominio** (vedi `docs/PIANO.md`) |
-| Stato della fase in corso | **Fase 1 in corso** |
+| Fase completata | **Fase 1 — Motori di dominio** |
+| **Prossima fase** | **Fase 2 — Prima versione usabile** (vedi `docs/PIANO.md`) |
+| Stato della fase in corso | non iniziata |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,15 +19,7 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [x] Tipi condivisi `src/engine/types.ts`
-- [x] `numbers`: basi, Ca1/Ca2, overflow, virgola fissa (UAC-ENG-1, 2)
-- [x] `ieee754`: half encode/decode/hex, somma/sottrazione con passaggi, RNE + troncamento, casi speciali (UAC-ENG-3…6)
-- [x] `bool`: parser, pretty-printer, tavola, equivalenza, canoniche, NAND/NOR, costo (UAC-ENG-7, 9, 10)
-- [x] `minimize`: Quine–McCluskey + Petrick ≤ 6 variabili, tutte le soluzioni minime (UAC-ENG-8)
-- [x] `circuit`: netlist, simulazione, estrazione espressione (UAC-ENG-11, parte motore)
-- [x] `fsm`: FF, analisi sequenziale → tabella → automa, BFS (UAC-ENG-12)
-- [x] `grading` base + rubrica in `content/rubric.ts` (PRD §7)
-- [x] `src/engine/index.ts` esporta tutto; lint, test (148), build verdi
+- [ ] (da compilare all'avvio della fase)
 
 ## Decisioni prese (non ridiscutere)
 
@@ -51,17 +43,20 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente; i commit di chiusura Fase 0 (solo documenti) sono locali, non ancora pushati.
+- Push su GitHub: solo con conferma dell'utente; i commit di chiusura Fase 0 e tutti quelli della Fase 1 sono locali, non ancora pushati (CI e Pages non li hanno ancora visti).
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, da uniformare quando la UI li visualizza, Fase 2).
 - `src/generators/index.ts`, `src/storage/index.ts` sono stub vuoti.
-- UAC-ENG-11: fatta solo la parte motore (simulazione + espressione estratta equivalente); il renderer SVG delle netlist è in Fase 3 (UAC-FIG-*).
+- UAC-ENG-11 **parziale per piano**: fatta solo la parte motore (simulazione + espressione estratta equivalente); il renderer SVG delle netlist è in Fase 3 (UAC-FIG-*).
 - `circuit.ts` ha un proprio `evalExpr` che duplica `bool.evaluate` (piccolo debito, unificare quando si tocca il modulo).
 - Rilevatori automatici solo per E5, E6-ca2, SOP/POS/canoniche/NAND-NOR; tavola di verità ed E3 (equazioni/tabella) da aggiungere in Fase 2–3 quando servono.
 
 ## Note per la prossima sessione
 
-- Fase 1: prima fissare i tipi condivisi in `src/engine/types.ts`, poi subagent `engine-dev` in parallelo (vedi PIANO). I test vanno in `src/**/*.test.ts` (include di Vitest in `vite.config.ts`).
+- Fase 2: il motore è importabile da `src/engine/index.ts` (barrel). Punto d'ingresso per la correzione: `resolveRubric(RUBRICS[id], punti)` → `detect*` (`detect-numbers.ts`, `detect-bool.ts`) → `gradeDetection`; autovalutazione = `gradePart(part, erroriSpuntati, { resultOnly })`. Anteprima espressioni: `parseBool` (errore con `position`) + `toDisplay` (`{ over }` = soprassegno).
+- I test vanno in `src/**/*.test.ts` o `content/**/*.test.ts`. Niente `@types/node`: per leggere sorgenti nei test usare l'import `?raw` di Vite, non `node:fs`.
+- Node 22: `Math.f16round` non esiste (il test IEEE usa un riferimento RNE proprio).
+- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~10 s: per iterare lanciare solo il file interessato.
 - `gh` non è installato; git usa Git Credential Manager (HTTPS). Esito delle run CI leggibile senza login: `curl -s "https://api.github.com/repos/Am3b4/Architettura_Allenamento_M-Z/actions/runs?per_page=1"`.
 - Preview locale: `.claude/launch.json` (config `dev`, porta 5173); la pagina è sotto `/Architettura_Allenamento_M-Z/`, non `/`.
 - In heredoc bash i backslash nelle regex JS si perdono: per file con `\` usare lo strumento Edit/Write.
@@ -74,3 +69,4 @@
 |---|---|---|---|
 | Docs | 30/11/2026 | — | PRD, UAC, PIANO, PROMPT, handoff |
 | 0 — Setup | 30/11/2026 | `6ea4734` (ultimo deploy) + chiusura locale | Toolchain, router, CI verde, Pages online; repo rinominato `Architettura_Allenamento_M-Z` |
+| 1 — Motori | 30/11/2026 | `7549c8b` + chiusura (locali) | numbers, ieee754, bool, minimize, circuit, fsm, grading + rubrica e rilevatori; 148 test; verifica phase-verifier OK (ENG-11 parziale per piano) |
