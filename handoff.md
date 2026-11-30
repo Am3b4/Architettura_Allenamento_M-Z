@@ -43,7 +43,7 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente; i commit di chiusura Fase 0 e tutti quelli della Fase 1 sono locali, non ancora pushati (CI e Pages non li hanno ancora visti).
+- Push su GitHub: solo con conferma dell'utente. Fase 1 pushata fino a `43fdf5d`, CI verde e deploy fatto (30/11/2026); i commit successivi sono locali.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, da uniformare quando la UI li visualizza, Fase 2).
 - `src/generators/index.ts`, `src/storage/index.ts` sono stub vuoti.
@@ -69,4 +69,4 @@
 |---|---|---|---|
 | Docs | 30/11/2026 | — | PRD, UAC, PIANO, PROMPT, handoff |
 | 0 — Setup | 30/11/2026 | `6ea4734` (ultimo deploy) + chiusura locale | Toolchain, router, CI verde, Pages online; repo rinominato `Architettura_Allenamento_M-Z` |
-| 1 — Motori | 30/11/2026 | `7549c8b` + chiusura (locali) | numbers, ieee754, bool, minimize, circuit, fsm, grading + rubrica e rilevatori; 148 test; verifica phase-verifier OK (ENG-11 parziale per piano) |
+| 1 — Motori | 30/11/2026 | `43fdf5d` (pushato, CI verde) | numbers, ieee754, bool, minimize, circuit, fsm, grading + rubrica e rilevatori; 148 test; verifica phase-verifier OK (ENG-11 parziale per piano) |
