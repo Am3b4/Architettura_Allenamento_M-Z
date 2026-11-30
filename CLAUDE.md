@@ -16,5 +16,6 @@ Sito statico (GitHub Pages, repo pubblico `Architettura_Allenamento_M-Z`) per pr
 
 ## Comandi
 
-<!-- Aggiornare in Fase 0 quando esistono -->
-- `npm run dev` · `npm test` · `npm run build` · `npm run lint`
+- `npm run dev` (sito su `http://localhost:5173/Architettura_Allenamento_M-Z/`) · `npm test` · `npm run build` · `npm run lint` (ESLint + Prettier; `npm run format` corregge)
+- `npm run check:copyright` (file vietati tracciati) · `npm run check:size` (bundle < 300 KB gzip, dopo `build`)
+- CI: `.github/workflows/deploy.yml` — ogni push su `main` esegue tutti i controlli e pubblica su https://am3b4.github.io/Architettura_Allenamento_M-Z/

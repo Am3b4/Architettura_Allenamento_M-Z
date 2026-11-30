@@ -8,9 +8,9 @@
 | Campo | Valore |
 |---|---|
 | Ultimo aggiornamento | 30/11/2026 |
-| Fase completata | — (solo documentazione: PRD, UAC, PIANO, PROMPT) |
-| **Prossima fase** | **Fase 0 — Setup** (vedi `docs/PIANO.md`) |
-| Stato della fase in corso | **in corso** (Fase 0) |
+| Fase completata | **Fase 0 — Setup** |
+| **Prossima fase** | **Fase 1 — Motori di dominio** (vedi `docs/PIANO.md`) |
+| Stato della fase in corso | non iniziata |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,12 +19,7 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [x] 1. `git init` + primo commit dei file esistenti (verificato: niente PDF/cartelle corso)
-- [x] 2. Vite + TypeScript + Preact; ESLint + Prettier; Vitest
-- [x] 3. Struttura cartelle (`src/engine`, `src/generators`, `src/ui`, `src/storage`, `content/theory`, `content/bank`, `content/rubric.ts`)
-- [x] 4. Router a hash e layout base (Home, Allenamento, Simulazione, Ripasso, Statistiche, Teoria) — verificato nel browser (desktop + 375 px)
-- [x] 5. GitHub Actions: lint → test → build → controllo copyright → deploy Pages — locale verde; da verificare su GitHub al primo push
-- [x] 6. Repo GitHub pubblico `Architettura_Allenamento_M-Z` + Pages (con conferma utente); `base` Vite = `/Architettura_Allenamento_M-Z/` — pipeline verde, Pages attivo
+- [ ] (da compilare all'avvio della fase)
 
 ## Decisioni prese (non ridiscutere)
 
@@ -37,15 +32,24 @@
 - Esercizi con circuiti/sequenziali (E1, MUX/ROM/PLA, automi): autovalutazione nell'MVP, input strutturato in Fase 5.
 - Penalità = stime (PRD §7), nessuna indicazione dalla docente.
 - Lavoro a fasi: `/fase` → `PROMPT.md` → `/handoff` → `/clear`. Subagent di progetto in `.claude/agents/`.
+- `base` Vite = `/Architettura_Allenamento_M-Z/` (nome repo, case-sensitive su Pages). Router a hash: niente `href="#id"` per ancore interne (cambierebbe pagina), usare focus/scroll via JS.
+- Line ending LF ovunque (`.gitattributes`, `core.autocrlf=false` nel repo, Prettier `endOfLine: lf`). Prettier non formatta i `.md`.
+- ESLint vieta a `src/engine/` e `src/generators/` di importare Preact, `ui/` o `storage/` (motori puri).
+- Controlli CI = script Node in `scripts/` (copyright con test Vitest, dimensione bundle + risorse esterne); il deploy dipende dal job `build`.
 - Commit locali automatici a ogni checkpoint e in chiusura fase: **autorizzati dall'utente (30/11/2026)**. Push, creazione repo e Pages: sempre con conferma.
 
 ## Problemi aperti / debito tecnico
 
-- (nessuno)
+- Push su GitHub: solo con conferma dell'utente; i commit di chiusura Fase 0 (solo documenti) sono locali, non ancora pushati.
+- Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
+- `src/engine/index.ts`, `src/generators/index.ts`, `src/storage/index.ts`, `content/rubric.ts` sono stub vuoti.
 
 ## Note per la prossima sessione
 
-- Fase 0: il primo commit deve includere i file già presenti (`docs/`, `CLAUDE.md`, `PROMPT.md`, `handoff.md`, `.gitignore`, `.claude/agents/`, `.claude/skills/`). Prima del primo commit verificare con `git status` che non compaiano PDF né le cartelle del corso.
+- Fase 1: prima fissare i tipi condivisi in `src/engine/types.ts`, poi subagent `engine-dev` in parallelo (vedi PIANO). I test vanno in `src/**/*.test.ts` (include di Vitest in `vite.config.ts`).
+- `gh` non è installato; git usa Git Credential Manager (HTTPS). Esito delle run CI leggibile senza login: `curl -s "https://api.github.com/repos/Am3b4/Architettura_Allenamento_M-Z/actions/runs?per_page=1"`.
+- Preview locale: `.claude/launch.json` (config `dev`, porta 5173); la pagina è sotto `/Architettura_Allenamento_M-Z/`, non `/`.
+- In heredoc bash i backslash nelle regex JS si perdono: per file con `\` usare lo strumento Edit/Write.
 - I testi estratti dai PDF sono in `.local/testi/` e il digest compatto degli esami in `.local/esami-digest.md` (cartella ignorata da git). Le figure degli esami non sono nel testo: per vederle renderizzare la pagina del PDF con PyMuPDF (`fitz`).
 - Nei testi estratti le espressioni booleane con soprassegno sono illeggibili: guardare il PDF se servono.
 
@@ -54,3 +58,4 @@
 | Fase | Data fine | Commit | Note |
 |---|---|---|---|
 | Docs | 30/11/2026 | — | PRD, UAC, PIANO, PROMPT, handoff |
+| 0 — Setup | 30/11/2026 | `6ea4734` (ultimo deploy) + chiusura locale | Toolchain, router, CI verde, Pages online; repo rinominato `Architettura_Allenamento_M-Z` |
