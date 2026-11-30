@@ -10,7 +10,7 @@
 | Ultimo aggiornamento | 30/11/2026 |
 | Fase completata | **Fase 0 — Setup** |
 | **Prossima fase** | **Fase 1 — Motori di dominio** (vedi `docs/PIANO.md`) |
-| Stato della fase in corso | non iniziata |
+| Stato della fase in corso | **Fase 1 in corso** |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,7 +19,15 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [ ] (da compilare all'avvio della fase)
+- [x] Tipi condivisi `src/engine/types.ts`
+- [ ] `numbers`: basi, Ca1/Ca2, overflow, virgola fissa (UAC-ENG-1, 2)
+- [ ] `ieee754`: half encode/decode/hex, somma/sottrazione con passaggi, RNE + troncamento, casi speciali (UAC-ENG-3…6)
+- [ ] `bool`: parser, pretty-printer, tavola, equivalenza, canoniche, NAND/NOR, costo (UAC-ENG-7, 9, 10)
+- [ ] `minimize`: Quine–McCluskey + Petrick ≤ 6 variabili, tutte le soluzioni minime (UAC-ENG-8)
+- [ ] `circuit`: netlist, simulazione, estrazione espressione (UAC-ENG-11, parte motore)
+- [ ] `fsm`: FF, analisi sequenziale → tabella → automa, BFS (UAC-ENG-12)
+- [ ] `grading` base + rubrica in `content/rubric.ts` (PRD §7)
+- [ ] `src/engine/index.ts` esporta tutto; lint, test, build verdi
 
 ## Decisioni prese (non ridiscutere)
 
