@@ -688,8 +688,44 @@ const E6_CA2: ExamRubric = {
   ],
 };
 
-/** Rubriche per tipologia d'esame (E6-ca2 = variante "Complemento a 2" di E6). */
-export const RUBRICS = { E1, E2, E3, E4, E5, E6, 'E6-ca2': E6_CA2 } satisfies Record<
+/** Esercizi di allenamento fuori dalle tipologie d'esame: conversioni tra basi. */
+const CONV: ExamRubric = {
+  id: 'CONV',
+  title: 'Conversioni tra basi',
+  unit: 'percent',
+  points: 2,
+  parts: [
+    {
+      id: 'conversione',
+      label: 'Conversioni',
+      weight: 100,
+      items: [
+        {
+          id: 'conv.order',
+          label: 'Cifre in ordine inverso (resti letti dal primo all’ultimo)',
+          penalty: 50,
+          theory: 'num.base.convert',
+        },
+        {
+          id: 'conv.calc',
+          label: 'Errore di calcolo in una cifra',
+          penalty: 25,
+          perOccurrence: true,
+          theory: 'num.base.convert',
+        },
+        {
+          id: 'conv.group',
+          label: 'Raggruppamento dei bit errato (4 per esadecimale, 3 per ottale)',
+          penalty: 25,
+          theory: 'num.base.convert',
+        },
+      ],
+    },
+  ],
+};
+
+/** Rubriche per tipologia d'esame (E6-ca2 = variante "Complemento a 2" di E6) e di allenamento. */
+export const RUBRICS = { E1, E2, E3, E4, E5, E6, 'E6-ca2': E6_CA2, CONV } satisfies Record<
   string,
   ExamRubric
 >;

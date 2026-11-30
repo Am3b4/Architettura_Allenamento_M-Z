@@ -1,0 +1,502 @@
+// Automatic correction of an exercise part (PRD F4): parses the answers, runs the
+// detector matching the part's Check and maps the found errors onto the rubric items of
+// that part. Grading (points) is then done by grading.ts.
+
+import { parseField, type FieldParse, type FieldValue } from './answers';
+import { cost as exprCost, matchesFunction } from './bool';
+import { detectCanonical, detectMinimalPos, detectMinimalSop, detectOnly } from './detect-bool';
+import {
+  detectHalfDecoding,
+  detectHalfEncoding,
+  detectHalfOperation,
+  detectTwosInterpretation,
+  detectTwosOperation,
+  detectTwosOverflow,
+  detectTwosRepresentation,
+} from './detect-numbers';
+import type { Answers, Check, Exercise, ExercisePart } from './exercise';
+import {
+  gradePart,
+  resolveRubric,
+  roundScore,
+  type Detection,
+  type ExamRubric,
+  type FoundError,
+  type PartGrade,
+  type ResolvedPart,
+} from './grading';
+import { minimizePos, minimizeSop } from './minimize';
+import { toBase } from './numbers';
+import type { BoolExpr, BoolFunction, Tri } from './types';
+
+// ---------------------------------------------------------------- rubric of an exercise
+
+const asList = (x: string | string[]) => (Array.isArray(x) ? x : [x]);
+
+/**
+ * Resolved rubric part for each exercise part (keyed by exercise part id). Rubric parts
+ * listed together are merged; the parts used are rescaled so that they add up to the
+ * exercise points (an E2 without the MUX question still gives full marks).
+ */
+export function resolveExercise(rubric: ExamRubric, ex: Exercise): Record<string, ResolvedPart> {
+  const all = resolveRubric(rubric, ex.points);
+  const used = new Set<string>();
+  const merged: Record<string, ResolvedPart> = {};
+  for (const part of ex.parts) {
+    const ids = asList(part.rubricPart);
+    const parts = ids.map((id) => {
+      const p = all.find((x) => x.id === id);
+      if (!p) throw new Error(`Rubric part '${id}' not found in rubric '${rubric.id}' (${ex.id})`);
+      if (used.has(id)) throw new Error(`Rubric part '${id}' used twice in ${ex.id}`);
+      used.add(id);
+      return p;
+    });
+    merged[part.id] = {
+      id: ids.join('+'),
+      label: parts.map((p) => p.label).join(' + '),
+      max: parts.reduce((s, p) => s + p.max, 0),
+      items: parts.flatMap((p) => p.items),
+    };
+  }
+  const total = Object.values(merged).reduce((s, p) => s + p.max, 0);
+  const scale = total > 0 ? ex.points / total : 1;
+  if (Math.abs(scale - 1) < 1e-9) {
+    for (const p of Object.values(merged)) p.max = roundScore(p.max);
+    return merged;
+  }
+  for (const p of Object.values(merged)) {
+    p.max = roundScore(p.max * scale);
+    p.items = p.items.map((i) => ({
+      ...i,
+      penalty: roundScore(i.penalty * scale),
+      max: i.max === Infinity ? Infinity : roundScore(i.max * scale),
+    }));
+  }
+  return merged;
+}
+
+// ---------------------------------------------------------------- correction
+
+export interface PartCorrection {
+  partId: string;
+  /** Fields with an invalid format (UAC-COR-1): the part is not graded until fixed. */
+  invalid: Record<string, string>;
+  /** Per checked field: correct or not. */
+  fieldOk: Record<string, boolean>;
+  /** Errors mapped onto the rubric items of the part. */
+  errors: FoundError[];
+  /** Fraction (0..1) of the part lost to missing answers or errors no rubric item explains. */
+  wrongShare: number;
+  notes: string[];
+  correct: boolean;
+}
+
+interface Item {
+  fields: string[];
+  detect: (v: (id: string) => FieldValue) => Detection;
+}
+
+const ok = (): Detection => ({ correct: true, wrong: false, errors: [], notes: [] });
+const wrong = (note?: string): Detection => ({
+  correct: false,
+  wrong: true,
+  errors: [],
+  notes: note ? [note] : [],
+});
+
+function ieeeBits(v: FieldValue): number | undefined {
+  return v.kind === 'ieee' ? (v.bits ?? v.hex) : undefined;
+}
+
+function expr(v: FieldValue): BoolExpr {
+  if (v.kind !== 'boolExpr') throw new Error('Expected a boolExpr field');
+  return v.value;
+}
+
+function triOf(f: BoolFunction, i: number): Tri {
+  if (f.dc.includes(i)) return '-';
+  return f.on.includes(i) ? 1 : 0;
+}
+
+/** Truth table column vs function: wrong rows and missed don't cares (generic ids). */
+export function detectTruthColumn(f: BoolFunction, answer: Tri[], name: string): Detection {
+  const rows: number[] = [];
+  const missedDc: number[] = [];
+  answer.forEach((a, i) => {
+    const e = triOf(f, i);
+    if (e === '-') {
+      if (a !== '-') missedDc.push(i);
+    } else if (a !== e) rows.push(i);
+  });
+  const errors: FoundError[] = [];
+  const notes: string[] = [];
+  if (rows.length) {
+    errors.push({ itemId: 'tt.row', count: rows.length });
+    notes.push(`Colonna ${name}: righe errate ${rows.join(', ')}.`);
+  }
+  if (missedDc.length) {
+    errors.push({ itemId: 'tt.dc' });
+    notes.push(`Colonna ${name}: le righe ${missedDc.join(', ')} sono don’t care (–).`);
+  }
+  const care = answer.length - f.dc.length;
+  return { correct: errors.length === 0, wrong: rows.length > care / 2, errors, notes };
+}
+
+function convertItem(field: string, value: number, raw: string, base: number): Item {
+  return {
+    fields: [field],
+    detect: (v) => {
+      const a = v(field);
+      const got = a.kind === 'integer' ? a.value : a.kind === 'bits' ? parseInt(a.value, 2) : NaN;
+      if (got === value) return ok();
+      const want = toBase(Math.abs(value), base);
+      const digits = raw
+        .replace(/^[+-]|^0x|^0b|h$/gi, '')
+        .replace(/[\s_]/g, '')
+        .toUpperCase()
+        .replace(/^0+(?=.)/, '');
+      if (
+        want.length > 1 &&
+        digits ===
+          [...want]
+            .reverse()
+            .join('')
+            .replace(/^0+(?=.)/, '')
+      ) {
+        return {
+          correct: false,
+          wrong: false,
+          errors: [{ itemId: 'conv.order' }],
+          notes: [`Cifre in ordine inverso: il risultato è ${want}.`],
+        };
+      }
+      return wrong(`Il valore corretto è ${want}.`);
+    },
+  };
+}
+
+function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
+  const fieldBase = (id: string) => {
+    for (const p of ex.parts) {
+      const f = p.fields.find((x) => x.id === id);
+      if (f?.kind === 'integer') return f.base;
+      if (f) return 2;
+    }
+    return 10;
+  };
+  switch (check.kind) {
+    case 'convert':
+      return check.items.map((it) =>
+        convertItem(it.field, it.value, answers[it.field] ?? '', fieldBase(it.field)),
+      );
+    case 'ca2Interpret': {
+      const fields = [check.unsigned, check.signed].filter((x): x is string => !!x);
+      return [
+        {
+          fields,
+          detect: (v) => {
+            const num = (id?: string) => {
+              if (!id) return undefined;
+              const x = v(id);
+              return x.kind === 'integer' ? x.value : undefined;
+            };
+            return detectTwosInterpretation(check.bits, {
+              ...(check.unsigned ? { unsigned: num(check.unsigned) } : {}),
+              ...(check.signed ? { signed: num(check.signed) } : {}),
+            });
+          },
+        },
+      ];
+    }
+    case 'ca2Represent': {
+      const declaredOut = !!check.outOfRange && answers[check.outOfRange] === 'yes';
+      return [
+        {
+          fields: declaredOut ? [check.outOfRange!] : [check.field],
+          detect: (v) => {
+            if (declaredOut) return detectTwosRepresentation(check.value, check.n, 'outOfRange');
+            const a = v(check.field);
+            return detectTwosRepresentation(check.value, check.n, a.kind === 'bits' ? a.value : '');
+          },
+        },
+      ];
+    }
+    case 'ca2Operation':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            let studentB: string | undefined;
+            if (check.bFrom) {
+              const p = parseField(findField(ex, check.bFrom), answers);
+              if (p.status === 'ok' && p.value.kind === 'bits') studentB = p.value.value;
+            }
+            return detectTwosOperation(
+              check.op,
+              check.a,
+              check.b,
+              a.kind === 'bits' ? a.value : '',
+              studentB,
+            );
+          },
+        },
+      ];
+    case 'ca2Overflow':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            return detectTwosOverflow(
+              check.op,
+              check.a,
+              check.b,
+              a.kind === 'choice' && a.value === 'yes',
+            );
+          },
+        },
+      ];
+    case 'halfEncode':
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => {
+          const a = v(it.field);
+          if (a.kind !== 'ieee') return wrong();
+          return detectHalfEncoding(it.value, {
+            ...(a.bits !== undefined ? { bits: a.bits } : {}),
+            ...(a.hex !== undefined ? { hex: a.hex } : {}),
+          });
+        },
+      }));
+    case 'halfDecode':
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => {
+          const a = v(it.field);
+          return a.kind === 'real' ? detectHalfDecoding(it.bits, a.value) : wrong();
+        },
+      }));
+    case 'halfOperation':
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => {
+          const answer = ieeeBits(v(it.field));
+          if (answer === undefined) return wrong();
+          const student = (id?: string) => {
+            if (!id) return undefined;
+            const p = parseField(findField(ex, id), answers);
+            return p.status === 'ok' ? ieeeBits(p.value) : undefined;
+          };
+          const sx = student(it.xFrom);
+          const sy = student(it.yFrom);
+          return detectHalfOperation(
+            {
+              op: it.op,
+              x: it.x,
+              y: it.y,
+              ...(sx !== undefined ? { studentX: sx } : {}),
+              ...(sy !== undefined ? { studentY: sy } : {}),
+            },
+            answer,
+          );
+        },
+      }));
+    case 'truthTable':
+      return Object.entries(check.functions).map(([name, f]) => ({
+        fields: [check.field],
+        detect: (v) => {
+          const a = v(check.field);
+          if (a.kind !== 'truthTable') return wrong();
+          return detectTruthColumn(f, a.values[name] ?? [], name);
+        },
+      }));
+    case 'minimalSop':
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => detectMinimalSop(expr(v(it.field)), it.f, 'e2.sop'),
+      }));
+    case 'minimalPos':
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => detectMinimalPos(expr(v(it.field)), it.f),
+      }));
+    case 'canonical':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            if (a.kind !== 'indexList') return wrong();
+            return detectCanonical(check.f, check.form, { kind: a.form, indices: a.indices });
+          },
+        },
+      ];
+    case 'onlyGates':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => detectOnly(expr(v(check.field)), check.f, check.op),
+        },
+      ];
+    case 'simplified':
+      return [
+        { fields: [check.field], detect: (v) => detectSimplified(expr(v(check.field)), check) },
+      ];
+    case 'equivalent':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const m = matchesFunction(expr(v(check.field)), check.f);
+            return m.equivalent
+              ? ok()
+              : wrong(
+                  `Non equivalente: differisce sui mintermini ${m.differences.slice(0, 8).join(', ')}.`,
+                );
+          },
+        },
+      ];
+  }
+}
+
+function detectSimplified(e: BoolExpr, check: Extract<Check, { kind: 'simplified' }>): Detection {
+  const m = matchesFunction(e, check.f);
+  if (!m.equivalent) {
+    return {
+      correct: false,
+      wrong: false,
+      errors: [{ itemId: 'simp.notequiv' }],
+      notes: [
+        `Non equivalente: differisce sui mintermini ${m.differences.slice(0, 8).join(', ')}.`,
+      ],
+    };
+  }
+  const forms = check.form ? [check.form] : (['sop', 'pos'] as const);
+  const best = Math.min(
+    ...forms.map((form) => (form === 'sop' ? minimizeSop : minimizePos)(check.f).cost.literals),
+  );
+  const lits = exprCost(e).literals;
+  if (lits > best) {
+    return {
+      correct: false,
+      wrong: false,
+      errors: [{ itemId: 'simp.notmin' }],
+      notes: [`Equivalente ma non minima: ${lits} letterali, ne bastano ${best}.`],
+    };
+  }
+  return ok();
+}
+
+function findField(ex: Exercise, id: string) {
+  for (const p of ex.parts) {
+    const f = p.fields.find((x) => x.id === id);
+    if (f) return f;
+  }
+  throw new Error(`Field '${id}' not found in ${ex.id}`);
+}
+
+const NOT_MINIMAL = new Set(['literals', 'cover', 'nonprime', 'notmin']);
+
+/**
+ * Maps detector item ids onto the items of the rubric part: exact id, else the item with
+ * the same last segment ('e2.sop.notequiv' → 'e4.min.notequiv', 'tt.row' → 'e2.tt.row'),
+ * else a "not minimal" item for minimality errors. Unmapped errors become notes.
+ */
+export function adaptErrors(
+  errors: FoundError[],
+  itemIds: string[],
+): { errors: FoundError[]; unmapped: string[] } {
+  const out = new Map<string, FoundError>();
+  const unmapped: string[] = [];
+  const last = (id: string) => id.slice(id.lastIndexOf('.') + 1);
+  for (const err of errors) {
+    let id: string | undefined = itemIds.includes(err.itemId) ? err.itemId : undefined;
+    id ??= itemIds.find((x) => last(x) === last(err.itemId));
+    if (!id && NOT_MINIMAL.has(last(err.itemId)))
+      id = itemIds.find((x) => NOT_MINIMAL.has(last(x)));
+    if (!id) {
+      unmapped.push(err.itemId);
+      continue;
+    }
+    const prev = out.get(id);
+    if (!prev) {
+      out.set(id, { ...err, itemId: id });
+    } else {
+      prev.count = (prev.count ?? 1) + (err.count ?? 1);
+      if (prev.propagated && !err.propagated) delete prev.propagated;
+      if (err.detail) prev.detail = prev.detail ? `${prev.detail} ${err.detail}` : err.detail;
+    }
+  }
+  return { errors: [...out.values()], unmapped };
+}
+
+/**
+ * Corrects one automatic or partial part. `itemIds` = ids of the items of the resolved
+ * rubric part (see resolveExercise). Self-assessed parts have no correction.
+ */
+export function correctPart(
+  ex: Exercise,
+  part: ExercisePart,
+  answers: Answers,
+  itemIds: string[],
+): PartCorrection {
+  const result: PartCorrection = {
+    partId: part.id,
+    invalid: {},
+    fieldOk: {},
+    errors: [],
+    wrongShare: 0,
+    notes: [],
+    correct: false,
+  };
+  if (!part.check) return result;
+  const parsed = new Map<string, FieldParse>();
+  for (const f of part.fields) {
+    const p = parseField(f, answers);
+    parsed.set(f.id, p);
+    if (p.status === 'invalid') result.invalid[f.id] = p.error;
+  }
+  if (Object.keys(result.invalid).length) return result;
+
+  const items = itemsOf(part.check, ex, answers);
+  const found: FoundError[] = [];
+  let wrongCount = 0;
+  for (const item of items) {
+    const missing = item.fields.filter((id) => parsed.get(id)?.status !== 'ok');
+    let d: Detection;
+    if (missing.length) {
+      d = wrong('Risposta mancante.');
+    } else {
+      d = item.detect((id) => {
+        const p = parsed.get(id);
+        if (p?.status !== 'ok') throw new Error(`Field '${id}' not parsed`);
+        return p.value;
+      });
+    }
+    for (const id of item.fields) result.fieldOk[id] = (result.fieldOk[id] ?? true) && d.correct;
+    if (d.wrong) wrongCount++;
+    found.push(...d.errors);
+    result.notes.push(...d.notes);
+  }
+  const adapted = adaptErrors(found, itemIds);
+  result.errors = adapted.errors;
+  if (adapted.unmapped.length)
+    result.notes.push('Altri errori rilevati, non previsti dalla rubrica di questa parte.');
+  result.wrongShare = items.length ? wrongCount / items.length : 0;
+  result.correct = wrongCount === 0 && found.length === 0;
+  return result;
+}
+
+/** Grade of a part from its correction (if any) plus the errors ticked in the checklist. */
+export function gradeAnswer(
+  part: ResolvedPart,
+  correction: PartCorrection | null,
+  self: { errors?: FoundError[]; resultOnly?: boolean } = {},
+): PartGrade {
+  const errors = [...(correction?.errors ?? []), ...(self.errors ?? [])];
+  return gradePart(part, errors, {
+    ...(self.resultOnly ? { resultOnly: true } : {}),
+    ...(correction ? { wrongShare: correction.wrongShare } : {}),
+  });
+}

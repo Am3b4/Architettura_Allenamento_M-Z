@@ -114,6 +114,11 @@ export interface GradeOptions {
   resultOnly?: boolean;
   /** Answer missing or not recognisable as any typical error: part scores 0. */
   wrong?: boolean;
+  /**
+   * Fraction (0..1) of the part lost because some of its answers (e.g. one of two
+   * encodings) are missing or not explained by a typical error.
+   */
+  wrongShare?: number;
 }
 
 /** Rounds to 2 decimals to avoid floating point noise in displayed scores. */
@@ -171,12 +176,19 @@ export function gradePart(
   const totalPenalty = applied.reduce((s, e) => s + e.penalty, 0);
   let score = Math.max(0, part.max - totalPenalty);
   let cap: PartGrade['cap'];
-  if (options.wrong) {
+  const share = Math.min(1, Math.max(0, options.wrongShare ?? 0));
+  if (options.wrong || share >= 1) {
     score = 0;
     cap = 'wrong';
-  } else if (options.resultOnly && score > part.max / 2) {
-    score = part.max / 2;
-    cap = 'noSteps';
+  } else {
+    if (share > 0) {
+      score = Math.max(0, score - part.max * share);
+      cap = 'wrong';
+    }
+    if (options.resultOnly && score > part.max / 2) {
+      score = part.max / 2;
+      cap = 'noSteps';
+    }
   }
   return {
     partId: part.id,

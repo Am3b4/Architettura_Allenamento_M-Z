@@ -9,3 +9,6 @@ export * from './fsm';
 export * from './grading';
 export * from './detect-numbers';
 export * from './detect-bool';
+export * from './exercise';
+export * from './answers';
+export * from './correct';

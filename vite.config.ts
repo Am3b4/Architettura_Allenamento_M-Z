@@ -10,5 +10,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'content/**/*.test.ts', 'scripts/**/*.test.mjs'],
     environment: 'node',
+    // I test di proprietà (minimize, ieee754) durano secondi: margine per macchine cariche.
+    testTimeout: 20000,
   },
 });

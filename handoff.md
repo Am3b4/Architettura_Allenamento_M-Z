@@ -10,7 +10,7 @@
 | Ultimo aggiornamento | 30/11/2026 |
 | Fase completata | **Fase 1 — Motori di dominio** |
 | **Prossima fase** | **Fase 2 — Prima versione usabile** (vedi `docs/PIANO.md`) |
-| Stato della fase in corso | non iniziata |
+| Stato della fase in corso | **in corso** — Fase 2 |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,7 +19,15 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [ ] (da compilare all'avvio della fase)
+- [ ] 0. Tassonomia F1 (`content/topics.ts`), modello esercizio/risposte, correttore per parte, formato contenuti (`docs/CONTENUTI.md`)
+- [ ] 1. Componenti di input: numero, IEEE (3 campi o hex), espressione con anteprima, tavola di verità, lista mintermini
+- [ ] 2. Generatori: conversioni, Ca2 (E6-bis), IEEE (E5), Boole (E6), sintesi da specifica (E2 senza MUX), analisi da espressione
+- [ ] 3. Pagina Allenamento + vista esercizio (correzione, soluzione, criteri di valutazione, teoria)
+- [ ] 4. Autovalutazione con checklist della rubrica
+- [ ] 5. Storage IndexedDB (`schemaVersion`, storico, export/import/azzera)
+- [ ] 6. Teoria: renderer + ricerca + schede numeri e Boole
+- [ ] 7. Banca curata: ~10 esercizi E2 originali + revisione originalità
+- [ ] 8. Verifica nel browser (desktop + mobile)
 
 ## Decisioni prese (non ridiscutere)
 
