@@ -1,0 +1,21 @@
+# Materiale del corso: NON di proprietà dell'autore, non deve mai finire nel repository
+/Lezioni/
+/Libro/
+/Pagine/
+/Esami/
+/Esercizi/
+*.pdf
+
+# Build e dipendenze
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Ambiente locale
+.env
+.env.*
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+/.local/
