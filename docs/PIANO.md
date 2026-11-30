@@ -39,7 +39,7 @@ Ogni fase si chiude solo quando i suoi UAC sono verificati (test automatici dove
    ```
 4. Router a hash e layout base (Home, Allenamento, Simulazione, Ripasso, Statistiche, Teoria).
 5. GitHub Actions: lint → test → build → **controllo copyright** (fallisce se nel repo compaiono `.pdf` o le cartelle escluse) → deploy su Pages.
-6. Creazione repo GitHub pubblico `allenamento-architettura-mz` e attivazione Pages (con conferma dell'utente prima di creare/pushare); `base` di Vite = `/allenamento-architettura-mz/`.
+6. Creazione repo GitHub pubblico `Architettura_Allenamento_M-Z` e attivazione Pages (con conferma dell'utente prima di creare/pushare); `base` di Vite = `/Architettura_Allenamento_M-Z/`.
 
 **Uscita**: URL Pages attivo con pagine segnaposto; pipeline verde.
 
@@ -115,7 +115,7 @@ PWA offline (UAC-PLT-8), strumenti interattivi (convertitore IEEE passo-passo, K
 |---|---|---|
 | Q1 | Arrotondamento IEEE | Round-to-nearest-even corretto; troncamento = errore tipico "arrotondamento non applicato". Gli esami Massini sono la fonte principale. |
 | Q2 | Durata scritto | Timer configurabile, default 2 h 30 m. |
-| Q3 | Repository | "Allenamento Architettura M-Z", repo `allenamento-architettura-mz`, **pubblico**. |
+| Q3 | Repository | "Allenamento Architettura M-Z", repo `Architettura_Allenamento_M-Z`, **pubblico**. |
 | Q4 | Criteri della docente | Nessuna informazione: penalità stimate (PRD §7). |
 | Q5 | Simulazione vs allenamento | La simulazione usa **solo** le tipologie E1–E6; gli argomenti P2 (Fase 6) solo in allenamento. |
 

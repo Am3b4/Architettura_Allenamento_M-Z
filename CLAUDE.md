@@ -1,6 +1,6 @@
 # Allenamento Architettura M-Z
 
-Sito statico (GitHub Pages, repo pubblico `allenamento-architettura-mz`) per preparare lo scritto di Architettura degli Elaboratori 1, canale MZ (prof.ssa Massini). Interfaccia e contenuti in **italiano**.
+Sito statico (GitHub Pages, repo pubblico `Architettura_Allenamento_M-Z`) per preparare lo scritto di Architettura degli Elaboratori 1, canale MZ (prof.ssa Massini). Interfaccia e contenuti in **italiano**.
 
 - Specifiche: `docs/PRD.md` (requisiti, rubrica §7), `docs/UAC.md` (criteri di accettazione), `docs/PIANO.md` (fasi).
 - Come si lavora a fasi e con i subagent: `PROMPT.md`. Stato corrente: `handoff.md`.

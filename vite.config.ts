@@ -2,9 +2,9 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 
-// `base` = nome del repo GitHub Pages (https://<utente>.github.io/allenamento-architettura-mz/)
+// `base` = nome del repo GitHub Pages (https://am3b4.github.io/Architettura_Allenamento_M-Z/)
 export default defineConfig({
-  base: '/allenamento-architettura-mz/',
+  base: '/Architettura_Allenamento_M-Z/',
   plugins: [preact()],
   build: { target: 'es2022' },
   test: {

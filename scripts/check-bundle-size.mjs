@@ -14,7 +14,7 @@ const assets = refs.filter((r) => /\.(js|css)$/.test(r) && !external.includes(r)
 
 let total = 0;
 for (const ref of assets) {
-  const rel = ref.replace(/^\/allenamento-architettura-mz\//, '').replace(/^\.?\//, '');
+  const rel = ref.replace(/^\/[^/]+\/(?=assets\/)/, '').replace(/^\.?\//, '');
   const size = gzipSync(readFileSync(join(dist, rel))).length;
   total += size;
   console.log(`  ${rel}: ${(size / 1024).toFixed(1)} KB gzip`);

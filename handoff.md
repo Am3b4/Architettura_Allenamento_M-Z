@@ -24,13 +24,13 @@
 - [x] 3. Struttura cartelle (`src/engine`, `src/generators`, `src/ui`, `src/storage`, `content/theory`, `content/bank`, `content/rubric.ts`)
 - [x] 4. Router a hash e layout base (Home, Allenamento, Simulazione, Ripasso, Statistiche, Teoria) — verificato nel browser (desktop + 375 px)
 - [x] 5. GitHub Actions: lint → test → build → controllo copyright → deploy Pages — locale verde; da verificare su GitHub al primo push
-- [ ] 6. Repo GitHub pubblico `allenamento-architettura-mz` + Pages (con conferma utente); `base` Vite = `/allenamento-architettura-mz/`
+- [ ] 6. Repo GitHub pubblico `Architettura_Allenamento_M-Z` + Pages (con conferma utente); `base` Vite = `/Architettura_Allenamento_M-Z/`
 
 ## Decisioni prese (non ridiscutere)
 
 - Fonte principale: **esami della prof.ssa Massini** (2025–2026). Slide (Gorla 2014) e esercizi solo secondari.
 - Stack: Vite + TypeScript + Preact, Vitest, GitHub Actions → Pages, router a hash.
-- Repo pubblico `allenamento-architettura-mz`, nome sito "Allenamento Architettura M-Z".
+- Repo pubblico `Am3b4/Architettura_Allenamento_M-Z` (nome scelto dall'utente al passo 6, sostituisce `allenamento-architettura-mz`), nome sito "Allenamento Architettura M-Z".
 - IEEE 754 half: round-to-nearest-even corretto; troncamento = errore tipico (−0.25).
 - Timer simulazione default 2 h 30 m, configurabile.
 - Simulazione: solo tipologie d'esame E1–E6. Argomenti P2 solo in allenamento (Fase 6).

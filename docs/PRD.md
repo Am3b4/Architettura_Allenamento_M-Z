@@ -6,7 +6,7 @@
 | Data | 30/11/2026 |
 | Corso target | Architettura degli Elaboratori 1 — canale MZ (prof.ssa Massini), ex "Progettazione di Sistemi Digitali" |
 | Scadenza di riferimento | Sessione d'esame gennaio/febbraio 2027 |
-| Nome del sito | **Allenamento Architettura M-Z** — repository GitHub `allenamento-architettura-mz`, **pubblico** |
+| Nome del sito | **Allenamento Architettura M-Z** — repository GitHub `Architettura_Allenamento_M-Z`, **pubblico** |
 | Documenti collegati | [UAC.md](UAC.md) · [PIANO.md](PIANO.md) |
 
 ---
