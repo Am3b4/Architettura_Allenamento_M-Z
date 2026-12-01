@@ -10,7 +10,7 @@
 | Ultimo aggiornamento | 01/12/2026 |
 | Fase completata | **Fase 3 — Tipologie sequenziali e figure** |
 | **Prossima fase** | **Fase 4 — MVP completo** (simulazione d'esame, ripasso errori, statistiche; vedi `docs/PIANO.md`) |
-| Stato della fase in corso | non iniziata |
+| Stato della fase in corso | **Fase 4 in corso** (avviata 01/12/2026) |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,7 +19,12 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [ ] (da compilare all'avvio della fase)
+- [x] 1a. Simulazione — composizione E1…E6 con distribuzioni reali, DSA, niente banca delle ultime 3 (EXM-1/2/5); sessione persistita (schema v2, store `exams`)
+- [ ] 1b. Simulazione — pagina: timer, navigazione, salvataggio automatico, Teoria disabilitata (EXM-3, THE-3); consegna, autovalutazione, voto/30 ed esito (EXM-4)
+- [ ] 2. Ripasso errori — coda Leitner pura e idempotente (REV-1/2), esercizio simile con nuovo seed (REV-3), pagina Ripasso con "Teoria" (REV-4), contatore in home (REV-5)
+- [ ] 3. Statistiche — medie per tipologia/argomento, andamento voti, top 5 errori, tempi (STA-2); argomento debole → teoria / allenati (STA-3); promemoria backup (STA-7)
+- [ ] 4. Teoria — ricerca (THE-5) e ancora esistente per ogni criterio di rubrica (THE-4), con test
+- [ ] 5. Collaudo — passata UAC MVP, viewport smartphone, 1 simulazione completa di prova
 
 ## Decisioni prese (non ridiscutere)
 

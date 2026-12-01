@@ -1,7 +1,7 @@
 // Local persistence on IndexedDB with in-memory fallback. No data leaves the browser.
 import { migrateExport, migrateRecord } from './migrations';
 import { SCHEMA_VERSION } from './types';
-import type { Attempt, ExportFile, ReviewItem } from './types';
+import type { Attempt, ExamSession, ExportFile, ReviewItem } from './types';
 
 export type ImportResult = { ok: true; attempts: number } | { ok: false; error: string };
 
@@ -15,6 +15,13 @@ export interface Store {
   listReview(): Promise<ReviewItem[]>;
   /** Replaces the whole review queue. */
   putReview(items: ReviewItem[]): Promise<void>;
+  putExam(e: ExamSession): Promise<void>;
+  getExam(id: string): Promise<ExamSession | undefined>;
+  /** Most recent first. */
+  listExams(): Promise<ExamSession[]>;
+  /** Small local settings (e.g. 'lastExportAt'); not exported. */
+  getMeta(key: string): Promise<unknown>;
+  setMeta(key: string, value: unknown): Promise<void>;
   exportData(): Promise<ExportFile>;
   /** Validates, migrates and replaces ALL data; on error nothing changes. */
   importData(data: unknown): Promise<ImportResult>;
@@ -29,19 +36,28 @@ function byRecent(list: Attempt[]): Attempt[] {
   );
 }
 
-function buildExport(attempts: Attempt[], review: ReviewItem[]): ExportFile {
+function examsByRecent(list: ExamSession[]): ExamSession[] {
+  return [...list].sort((a, b) =>
+    a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0,
+  );
+}
+
+function buildExport(attempts: Attempt[], review: ReviewItem[], exams: ExamSession[]): ExportFile {
   return {
     app: 'allenamento-architettura-mz',
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     attempts: byRecent(attempts),
     review,
+    exams: examsByRecent(exams),
   };
 }
 
 export function memoryStore(): Store {
   let attempts = new Map<string, Attempt>();
   let review: ReviewItem[] = [];
+  let exams = new Map<string, ExamSession>();
+  let meta = new Map<string, unknown>();
   const clone = <T>(x: T): T => structuredClone(x);
   return {
     persistent: false,
@@ -61,19 +77,38 @@ export function memoryStore(): Store {
     async putReview(items) {
       review = clone(items);
     },
+    async putExam(e) {
+      exams.set(e.id, clone(e));
+    },
+    async getExam(id) {
+      const e = exams.get(id);
+      return e ? clone(e) : undefined;
+    },
+    async listExams() {
+      return examsByRecent([...exams.values()]).map(clone);
+    },
+    async getMeta(key) {
+      return clone(meta.get(key));
+    },
+    async setMeta(key, value) {
+      meta.set(key, clone(value));
+    },
     async exportData() {
-      return clone(buildExport([...attempts.values()], review));
+      return clone(buildExport([...attempts.values()], review, [...exams.values()]));
     },
     async importData(data) {
       const m = migrateExport(data);
       if ('error' in m) return { ok: false, error: m.error };
       attempts = new Map(m.attempts.map((a) => [a.id, clone(a)]));
       review = clone(m.review);
+      exams = new Map(m.exams.map((e) => [e.id, clone(e)]));
       return { ok: true, attempts: m.attempts.length };
     },
     async clearAll() {
       attempts = new Map();
       review = [];
+      exams = new Map();
+      meta = new Map();
     },
   };
 }
@@ -132,18 +167,45 @@ function idbStore(db: IDBDatabase): Store {
       writeReview(tx.objectStore('review'), items);
       await done(tx);
     },
+    async putExam(e) {
+      const tx = db.transaction('exams', 'readwrite');
+      tx.objectStore('exams').put(e);
+      await done(tx);
+    },
+    async getExam(id) {
+      const r = await req(db.transaction('exams').objectStore('exams').get(id));
+      return r as ExamSession | undefined;
+    },
+    async listExams() {
+      return examsByRecent(await readAll<ExamSession>('exams'));
+    },
+    async getMeta(key) {
+      return req(db.transaction('meta').objectStore('meta').get(key));
+    },
+    async setMeta(key, value) {
+      const tx = db.transaction('meta', 'readwrite');
+      tx.objectStore('meta').put(value, key);
+      await done(tx);
+    },
     async exportData() {
-      return buildExport(await readAll<Attempt>('attempts'), await listReview());
+      return buildExport(
+        await readAll<Attempt>('attempts'),
+        await listReview(),
+        await readAll<ExamSession>('exams'),
+      );
     },
     async importData(data) {
       const m = migrateExport(data);
       if ('error' in m) return { ok: false, error: m.error };
       try {
-        const tx = db.transaction(['attempts', 'review'], 'readwrite');
+        const tx = db.transaction(['attempts', 'review', 'exams'], 'readwrite');
         const as = tx.objectStore('attempts');
         as.clear();
         m.attempts.forEach((a) => as.put(a));
         writeReview(tx.objectStore('review'), m.review);
+        const es = tx.objectStore('exams');
+        es.clear();
+        m.exams.forEach((e) => es.put(e));
         await done(tx);
       } catch {
         return {
@@ -154,10 +216,11 @@ function idbStore(db: IDBDatabase): Store {
       return { ok: true, attempts: m.attempts.length };
     },
     async clearAll() {
-      const tx = db.transaction(['attempts', 'review', 'meta'], 'readwrite');
+      const tx = db.transaction(['attempts', 'review', 'meta', 'exams'], 'readwrite');
       tx.objectStore('attempts').clear();
       tx.objectStore('review').clear();
       tx.objectStore('meta').clear();
+      tx.objectStore('exams').clear();
       await done(tx);
     },
   };
@@ -170,6 +233,7 @@ function openDb(factory: IDBFactory): Promise<IDBDatabase> {
       const db = r.result;
       const tx = r.transaction!;
       const old = ev.oldVersion;
+      if (old < 2) db.createObjectStore('exams', { keyPath: 'id' });
       if (old < 1) {
         const a = db.createObjectStore('attempts', { keyPath: 'id' });
         a.createIndex('startedAt', 'startedAt');

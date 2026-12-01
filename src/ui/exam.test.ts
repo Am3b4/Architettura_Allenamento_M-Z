@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { BANK } from '../../content/bank';
+import { EXAM_DISTRIBUTIONS, EXAM_TYPES } from '../../content/exam';
+import { RUBRICS } from '../../content/rubric';
+import { resolveExercise } from '../engine/correct';
+import { roundScore } from '../engine/grading';
+import type { ExamSession } from '../storage';
+import {
+  composeExam,
+  DEFAULT_CONFIG,
+  elapsedSec,
+  examExercise,
+  examVote,
+  newExamSession,
+  recentBankIds,
+  remainingSec,
+  stopClock,
+} from './exam';
+
+const P2 = ['CONV'];
+
+describe('composizione della simulazione (UAC-EXM-1)', () => {
+  it('le distribuzioni osservate sommano a 30', () => {
+    for (const d of EXAM_DISTRIBUTIONS) {
+      expect(d.points).toHaveLength(6);
+      expect(d.points.reduce((a, b) => a + b, 0)).toBe(30);
+    }
+  });
+
+  it('6 esercizi E1…E6, 30 punti, distribuzione reale, niente argomenti fuori esame', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { items } = composeExam(DEFAULT_CONFIG, new Set(), seed);
+      expect(items.map((i) => i.examType)).toEqual(EXAM_TYPES);
+      const pts = items.map((i) => i.points);
+      expect(EXAM_DISTRIBUTIONS.some((d) => d.points.join() === pts.join())).toBe(true);
+      for (const it of items) {
+        expect(P2).not.toContain(it.rubricId);
+        const ex = examExercise(it);
+        expect(ex, it.exerciseId).not.toBeNull();
+        expect(ex!.examType).toBe(it.examType);
+        expect(ex!.points).toBe(it.points);
+        // The rubric rescales to the points of the simulation.
+        const parts = Object.values(resolveExercise(RUBRICS[ex!.rubricId as 'E1'], ex!));
+        expect(roundScore(parts.reduce((s, p) => s + p.max, 0))).toBeCloseTo(it.points, 1);
+      }
+    }
+  });
+
+  it('usa sia la banca sia i generatori', () => {
+    const ids = Array.from({ length: 30 }, (_, s) => composeExam(DEFAULT_CONFIG, new Set(), s))
+      .flatMap((c) => c.items)
+      .map((i) => i.exerciseId);
+    expect(ids.some((id) => id.startsWith('bank:e2'))).toBe(true);
+    expect(ids.some((id) => id.startsWith('gen:comb-synth'))).toBe(true);
+    expect(ids.some((id) => id.startsWith('gen:ca2'))).toBe(true);
+    expect(ids.some((id) => id.startsWith('gen:bool-e6'))).toBe(true);
+  });
+});
+
+describe('opzione DSA (UAC-EXM-2)', () => {
+  it('solo i primi 3 o 4 esercizi, voto riscalato su 30', () => {
+    for (const n of [3, 4] as const) {
+      const { items } = composeExam({ ...DEFAULT_CONFIG, dsa: true, dsaCount: n }, new Set(), 9);
+      expect(items.map((i) => i.examType)).toEqual(EXAM_TYPES.slice(0, n));
+      const full = items.map((i) => i.points);
+      expect(examVote(items, full).vote).toBe(30);
+      const half = examVote(
+        items,
+        full.map((p) => p / 2),
+      );
+      expect(half.vote).toBe(15);
+      expect(half.passed).toBe(false);
+    }
+  });
+});
+
+describe('niente banca delle ultime 3 simulazioni (UAC-EXM-5)', () => {
+  it('E1 (solo banca) non ripete gli esercizi recenti', () => {
+    const history: ExamSession[] = [];
+    for (let k = 0; k < 8; k++) {
+      const recent = recentBankIds(history);
+      const { items } = composeExam(DEFAULT_CONFIG, recent, 100 + k);
+      for (const it of items)
+        if (it.exerciseId.startsWith('bank:')) expect(recent.has(it.exerciseId)).toBe(false);
+      history.unshift(newExamSession(`s${k}`, DEFAULT_CONFIG, items));
+    }
+  });
+
+  it('se la banca è esaurita riusa comunque un esercizio', () => {
+    const all = new Set(BANK.map((b) => b.id));
+    const { items } = composeExam(DEFAULT_CONFIG, all, 5);
+    expect(items[0]!.exerciseId.startsWith('bank:e1')).toBe(true);
+  });
+
+  it('considera solo le ultime 3', () => {
+    const mk = (id: string) =>
+      newExamSession(id, DEFAULT_CONFIG, [
+        { exerciseId: `bank:${id}`, examType: 'E1', rubricId: 'E1', title: '', points: 7 },
+      ]);
+    const ids = recentBankIds([mk('a'), mk('b'), mk('c'), mk('d')]);
+    expect([...ids]).toEqual(['bank:a', 'bank:b', 'bank:c']);
+  });
+});
+
+describe('timer e voto', () => {
+  it('il tempo continua a scorrere anche a pagina chiusa e si ferma in pausa', () => {
+    const t0 = Date.parse('2026-01-01T10:00:00Z');
+    const s = newExamSession('x', { ...DEFAULT_CONFIG, durationMin: 10 }, [], new Date(t0));
+    expect(remainingSec(s, t0 + 60_000)).toBe(540);
+    const paused = stopClock(s, t0 + 120_000);
+    expect(elapsedSec(paused, t0 + 999_000)).toBe(120);
+    expect(remainingSec(s, t0 + 3_600_000)).toBe(0);
+  });
+
+  it('voto e sufficienza', () => {
+    const { items } = composeExam(DEFAULT_CONFIG, new Set(), 3);
+    const v = examVote(
+      items,
+      items.map((i) => i.points * 0.6),
+    );
+    expect(v).toEqual({ score: 18, max: 30, vote: 18, passed: true });
+  });
+});

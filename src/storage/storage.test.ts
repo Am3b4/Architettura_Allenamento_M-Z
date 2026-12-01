@@ -5,7 +5,7 @@ import type { Store } from './db';
 import { migrateExport } from './migrations';
 import { errorCounts, examTypeStats, topicStats, weakTopics } from './stats';
 import { SCHEMA_VERSION } from './types';
-import type { Attempt, ReviewItem } from './types';
+import type { Attempt, ExamSession, ReviewItem } from './types';
 
 function att(i: number, over: Partial<Attempt> = {}): Attempt {
   return {
@@ -200,5 +200,89 @@ describe('stats', () => {
     const e = examTypeStats(data);
     expect(e.find((x) => x.key === 'E2')).toEqual({ key: 'E2', attempts: 2, avgPct: 0.5 });
     expect(errorCounts(data)).toEqual({ err1: 6 });
+  });
+});
+
+function exam(id: string, createdAt: string): ExamSession {
+  return {
+    id,
+    createdAt,
+    config: { durationMin: 150, dsa: false, dsaCount: 4, allowPause: false },
+    items: [{ exerciseId: 'bank:e1-01', examType: 'E1', rubricId: 'E1', title: 'x', points: 7 }],
+    answers: [{ a: '1' }],
+    elapsedSec: 10,
+    runningSince: null,
+    status: 'running',
+  };
+}
+
+describe('schema v2: simulazioni e metadati', () => {
+  it('aggiorna un database v1 esistente senza perdere i tentativi', async () => {
+    const f = new IDBFactory();
+    await new Promise<void>((res, rej) => {
+      const r = f.open('allenamento-mz', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        db.createObjectStore('attempts', { keyPath: 'id' }).createIndex('startedAt', 'startedAt');
+        db.createObjectStore('review', { autoIncrement: true });
+        db.createObjectStore('meta');
+        r.transaction!.objectStore('attempts').put(att(1, { status: 'seen' }));
+      };
+      r.onsuccess = () => {
+        r.result.close();
+        res();
+      };
+      r.onerror = () => rej(r.error);
+    });
+    const s = await openStore(f);
+    expect(s.persistent).toBe(true);
+    expect((await s.getAttempt('a1'))?.status).toBe('seen');
+    await s.putExam(exam('x1', '2026-01-01T10:00:00Z'));
+    expect((await s.listExams()).map((e) => e.id)).toEqual(['x1']);
+  });
+
+  for (const [name, make] of [
+    ['memoria', async () => memoryStore()],
+    ['IndexedDB', async () => openStore(new IDBFactory())],
+  ] as const) {
+    it(`${name}: simulazioni in ordine recente, export/import e azzeramento`, async () => {
+      const s = await make();
+      await s.putExam(exam('old', '2026-01-01T10:00:00Z'));
+      await s.putExam(exam('new', '2026-02-01T10:00:00Z'));
+      await s.setMeta('lastExportAt', '2026-02-02T00:00:00Z');
+      expect(await s.getMeta('lastExportAt')).toBe('2026-02-02T00:00:00Z');
+      expect((await s.listExams()).map((e) => e.id)).toEqual(['new', 'old']);
+      const data = await s.exportData();
+      expect(data.exams).toHaveLength(2);
+      await s.clearAll();
+      expect(await s.listExams()).toEqual([]);
+      expect(await s.getMeta('lastExportAt')).toBeUndefined();
+      expect(await s.importData(JSON.parse(JSON.stringify(data)))).toEqual({
+        ok: true,
+        attempts: 0,
+      });
+      expect((await s.getExam('old'))?.answers).toEqual([{ a: '1' }]);
+    });
+  }
+
+  it('un export v1 (senza simulazioni) si importa con elenco vuoto', () => {
+    const r = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 1,
+      attempts: [att(1)],
+      review: [],
+    });
+    expect('error' in r ? r.error : r.exams).toEqual([]);
+  });
+
+  it('rifiuta una simulazione malformata', () => {
+    const r = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 2,
+      attempts: [],
+      review: [],
+      exams: [{ id: 1 }],
+    });
+    expect(r).toEqual({ error: expect.stringContaining('simulazione') });
   });
 });

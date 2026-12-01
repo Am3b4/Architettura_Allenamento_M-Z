@@ -1,10 +1,10 @@
 // Persistent data model (PRD §8). Changing it requires bumping SCHEMA_VERSION and adding
 // a migration (UAC-STA-6).
 
-import type { ExamType } from '../engine/exercise';
+import type { Answers, ExamType } from '../engine/exercise';
 import type { TopicId } from '../engine/grading';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export type AttemptMode = 'training' | 'exam' | 'review';
 
@@ -42,12 +42,68 @@ export interface Attempt {
 }
 
 export interface ReviewItem {
+  /** Exercise id of the attempt that created/last updated the item. */
   exerciseRef: string;
   topic: TopicId;
+  /** Rubric item id, or `part:<partId>` when the part lost points without a known error. */
   errorId: string;
   box: 1 | 2 | 3 | 4;
   /** ISO 8601. */
   dueAt: string;
+  /** Set when the item left the queue (solved at box 4). */
+  archivedAt?: string;
+  /**
+   * Last attempt applied to the item and the item before it (null = created by it), so that
+   * re-saving the same attempt (self-assessment changed) is idempotent (see review.ts).
+   */
+  lastAttempt?: string;
+  before?: { box: 1 | 2 | 3 | 4; dueAt: string; archivedAt?: string } | null;
+}
+
+/** Self-assessment of one exercise part (checklist state). */
+export interface SelfAssessment {
+  errors: Record<string, number>;
+  resultOnly: boolean;
+}
+
+export interface ExamConfig {
+  durationMin: number;
+  /** DSA: only the first `dsaCount` exercises, vote rescaled to 30 (UAC-EXM-2). */
+  dsa: boolean;
+  dsaCount: 3 | 4;
+  allowPause: boolean;
+}
+
+export interface ExamItem {
+  exerciseId: string;
+  examType: ExamType;
+  rubricId: string;
+  title: string;
+  /** Points in this simulation (from the exam distribution, may differ from the exercise's). */
+  points: number;
+}
+
+/** A simulated exam (PRD F5), saved at every change so that a reload loses nothing. */
+export interface ExamSession {
+  id: string;
+  /** ISO 8601. */
+  createdAt: string;
+  config: ExamConfig;
+  items: ExamItem[];
+  /** Answers per item (same index as items). */
+  answers: Answers[];
+  /** Seconds counted before `runningSince`. */
+  elapsedSec: number;
+  /** ISO 8601 of the last (re)start of the timer; null when paused or finished. */
+  runningSince: string | null;
+  status: 'running' | 'submitted' | 'graded';
+  submittedAt?: string;
+  /** After submission: attempt id per item (history), score and self-assessment. */
+  attemptIds?: string[];
+  scores?: number[];
+  self?: Record<string, SelfAssessment>[];
+  /** Vote out of 30 (DSA: rescaled), set when graded. */
+  vote?: number;
 }
 
 /** Export file (UAC-STA-4): everything needed to restore history, statistics and review. */
@@ -57,4 +113,5 @@ export interface ExportFile {
   exportedAt: string;
   attempts: Attempt[];
   review: ReviewItem[];
+  exams: ExamSession[];
 }

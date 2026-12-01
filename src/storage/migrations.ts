@@ -1,6 +1,6 @@
 // Pure migration functions for stored data and export files (UAC-STA-6).
 import { SCHEMA_VERSION } from './types';
-import type { Attempt, ExportFile, ReviewItem } from './types';
+import type { Attempt, ExamSession, ExportFile, ReviewItem } from './types';
 
 type RawRecord = Record<string, unknown>;
 
@@ -13,6 +13,8 @@ type RawRecord = Record<string, unknown>;
 export const MIGRATIONS: Record<number, (record: RawRecord) => RawRecord> = {
   // v0 -> v1: the `status` field did not exist; every stored attempt was corrected.
   1: (r) => ({ ...r, status: r['status'] ?? 'done' }),
+  // v1 -> v2: attempts unchanged (v2 adds the exam sessions store and export field).
+  2: (r) => r,
 };
 
 function isObj(x: unknown): x is RawRecord {
@@ -66,6 +68,20 @@ export function isValidReview(r: unknown): r is ReviewItem {
   );
 }
 
+export function isValidExam(e: unknown): e is ExamSession {
+  return (
+    isObj(e) &&
+    typeof e['id'] === 'string' &&
+    typeof e['createdAt'] === 'string' &&
+    isObj(e['config']) &&
+    Array.isArray(e['items']) &&
+    e['items'].every((i) => isObj(i) && typeof i['exerciseId'] === 'string') &&
+    Array.isArray(e['answers']) &&
+    typeof e['elapsedSec'] === 'number' &&
+    (e['status'] === 'running' || e['status'] === 'submitted' || e['status'] === 'graded')
+  );
+}
+
 /** Brings an export of any version <= SCHEMA_VERSION to the current one, validating it. */
 export function migrateExport(data: unknown): ExportFile | { error: string } {
   if (!isObj(data) || data['app'] !== 'allenamento-architettura-mz') {
@@ -80,7 +96,8 @@ export function migrateExport(data: unknown): ExportFile | { error: string } {
   }
   const rawAttempts = data['attempts'];
   const rawReview = data['review'] ?? [];
-  if (!Array.isArray(rawAttempts) || !Array.isArray(rawReview)) {
+  const rawExams = data['exams'] ?? [];
+  if (!Array.isArray(rawAttempts) || !Array.isArray(rawReview) || !Array.isArray(rawExams)) {
     return { error: 'File non valido: mancano storico o coda di ripasso.' };
   }
   const attempts: Attempt[] = [];
@@ -98,6 +115,9 @@ export function migrateExport(data: unknown): ExportFile | { error: string } {
   if (!rawReview.every(isValidReview)) {
     return { error: 'File non valido: voce di ripasso malformata.' };
   }
+  if (!rawExams.every(isValidExam)) {
+    return { error: 'File non valido: simulazione d’esame malformata.' };
+  }
   return {
     app: 'allenamento-architettura-mz',
     schemaVersion: SCHEMA_VERSION,
@@ -105,5 +125,6 @@ export function migrateExport(data: unknown): ExportFile | { error: string } {
       typeof data['exportedAt'] === 'string' ? data['exportedAt'] : new Date(0).toISOString(),
     attempts,
     review: rawReview as ReviewItem[],
+    exams: rawExams as ExamSession[],
   };
 }
