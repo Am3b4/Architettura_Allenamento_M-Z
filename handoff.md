@@ -59,7 +59,7 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente. Pushato fino a `8aef54e` (Fase 2, CI verde); **i commit successivi (handoff Fase 2, Fasi 3 e 4) sono solo locali**: il sito online è ancora quello della Fase 2.
+- Push su GitHub: solo con conferma dell'utente. Pushato fino alla chiusura della Fase 4 (`5215319`, CI verde e deploy su Pages, 01/12/2026); questo aggiornamento del handoff è solo locale.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, visibile nella soluzione E5).
 - E2 senza MUX: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
@@ -102,5 +102,5 @@
 | 0 — Setup | 30/11/2026 | `6ea4734` (ultimo deploy) + chiusura locale | Toolchain, router, CI verde, Pages online; repo rinominato `Architettura_Allenamento_M-Z` |
 | 1 — Motori | 30/11/2026 | `43fdf5d` (pushato, CI verde) | numbers, ieee754, bool, minimize, circuit, fsm, grading + rubrica e rilevatori; 148 test; verifica phase-verifier OK (ENG-11 parziale per piano) |
 | 2 — Prima versione usabile | 30/11/2026 | `8aef54e` (pushato, CI verde) | Tassonomia, modello esercizio e correttore, 6 generatori, banca E2 (10), storage IndexedDB, pagine Allenamento/Teoria/Statistiche, 8 schede di teoria; 313 test; phase-verifier OK (TRN-1/3, THE-5 completati con test in chiusura) |
-| 3 — Tipologie sequenziali e figure | 01/12/2026 | `be49664` + chiusura (solo locali, non pushati) | Renderer SVG netlist/automi, figure con zoom, E4 da figura, E3 generato, banca E1 (12) ed E2 MSI (6), teoria msi/ff/fsm/seq; 463 test; phase-verifier OK (FIG-1 verificato a mano nel browser, PLT-3 allineato in UAC.md) |
-| 4 — MVP completo | 01/12/2026 | `4aff255` + chiusura (solo locali, non pushati) | Simulazione E1–E6 (distribuzioni reali, DSA, timer, autosave, voto), schema v2, ripasso Leitner, statistiche con andamento voti e backup, test ancore teoria; 496 test; phase-verifier OK (REV-4 segnato parziale per errore: il `topic` della voce è già la teoria del criterio) |
+| 3 — Tipologie sequenziali e figure | 01/12/2026 | `9e21d8b` (pushato) | Renderer SVG netlist/automi, figure con zoom, E4 da figura, E3 generato, banca E1 (12) ed E2 MSI (6), teoria msi/ff/fsm/seq; 463 test; phase-verifier OK (FIG-1 verificato a mano nel browser, PLT-3 allineato in UAC.md) |
+| 4 — MVP completo | 01/12/2026 | `5215319` (pushato, CI verde) | Simulazione E1–E6 (distribuzioni reali, DSA, timer, autosave, voto), schema v2, ripasso Leitner, statistiche con andamento voti e backup, test ancore teoria; 496 test; phase-verifier OK (REV-4 segnato parziale per errore: il `topic` della voce è già la teoria del criterio) |
