@@ -3,6 +3,7 @@
 // stored, regenerated from its id and corrected without functions attached.
 
 import type { TopicId } from './grading';
+import type { RegisterOp, UniversalCode } from './registers';
 import type { BoolFunction, Figure, FlipFlopType, Fsm, Step } from './types';
 
 export type ExamType = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6';
@@ -35,6 +36,8 @@ export type AnswerField =
   | (FieldBase & { kind: 'ieee' })
   /** Boolean expression over `vars` (tolerant syntax, preview with overlines). */
   | (FieldBase & { kind: 'boolExpr'; vars: string[] })
+  /** Optional chain of intermediate algebraic simplification steps (E6). */
+  | (FieldBase & { kind: 'stepChain'; vars: string[]; startExpr: string; optional?: boolean })
   /** Truth table grid; `allowDc` enables '-' in the outputs. */
   | (FieldBase & { kind: 'truthTable'; vars: string[]; outputs: string[]; allowDc: boolean })
   /** Index list for canonical forms: "Σm(1,3,5)", "ΠM(0,2)", "1, 3, 5". */
@@ -93,6 +96,20 @@ export type Check =
    * bit/symbol with `perDiff`), or counts as plain wrong.
    */
   | { kind: 'values'; items: ValueItem[] }
+  /**
+   * Shift/universal register chain: detects propagated errors from a wrong earlier clock.
+   */
+  | {
+      kind: 'registerChain';
+      initial: string;
+      ops: {
+        field: string;
+        op: RegisterOp;
+        universal?: { code: UniversalCode; serialIn: 0 | 1; parallel: string };
+        value: string;
+        typical?: { value: string; itemId: string; note: string }[];
+      }[];
+    }
   /** Base conversions (rubric 'CONV'): integer/bits fields that must equal `value`. */
   | { kind: 'convert'; items: { field: string; value: number }[] }
   /** Ca2: unsigned and/or two's complement reading of `bits` (rubric E6-ca2 "interpretazione"). */
@@ -135,7 +152,12 @@ export type Check =
       }[];
     }
   /** Truth table ('truthTable' field): one function per output name. */
-  | { kind: 'truthTable'; field: string; functions: Record<string, BoolFunction> }
+  | {
+      kind: 'truthTable';
+      field: string;
+      functions: Record<string, BoolFunction>;
+      charFfAlt?: Record<string, { label: string; f: BoolFunction }[]>;
+    }
   /** Minimal SOP / POS ('boolExpr' fields), one per function. */
   | { kind: 'minimalSop'; items: { field: string; f: BoolFunction }[] }
   | { kind: 'minimalPos'; items: { field: string; f: BoolFunction }[] }
@@ -147,7 +169,14 @@ export type Check =
    * Algebraic simplification result (E6 "semplificazione"): equivalent to `f` and with
    * no more literals than the minimal `form` (or the better of SOP/POS if omitted).
    */
-  | { kind: 'simplified'; f: BoolFunction; form?: 'sop' | 'pos'; field: string }
+  | {
+      kind: 'simplified';
+      f: BoolFunction;
+      form?: 'sop' | 'pos';
+      field: string;
+      startExpr?: string;
+      stepsField?: string;
+    }
   /** Any expression equivalent to `f` (e.g. E4 "espressione di f"). */
   | { kind: 'equivalent'; f: BoolFunction; field: string }
   /** Several 'boolExpr' fields, each equivalent to its function (e.g. PLA outputs Y, Z). */
@@ -231,6 +260,8 @@ export interface ValueItem {
   errorId?: string;
   /** Count `errorId` once per differing bit/symbol (same length only; capped by the item max). */
   perDiff?: boolean;
+  /** Expected deterministic state transition map for propagated-error sequence grading. */
+  nextMap?: Record<string, string>;
 }
 
 /**
@@ -271,7 +302,7 @@ export interface ExercisePart {
   /** Worked solution, step by step (values computed by the engines). */
   solution: Step[];
   /**
-   * A model answer in the Answers format (e.g. { 'A.hex': '0x4FC0' }), shown with the
+   * A model answer in the Answers format (e.g. { 'A.hex': '0x4EC0' }), shown with the
    * solution. Required for 'auto'/'partial' parts: correcting it must give full marks
    * (checked by the generator tests).
    */

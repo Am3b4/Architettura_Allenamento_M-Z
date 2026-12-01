@@ -1,6 +1,6 @@
 # Basi di numerazione e conversioni
 
-> Fonti: Slide Lez. 2, 3 e 5 (Gorla 2014); esami Massini 2025–2026, tipologie E5 (frazioni binarie) e E6 (conversioni iniziali).
+> Fonti: Slide del corso (Lez. 2, 3 e 5); appelli recenti, tipologie E5 (frazioni binarie) e E6 (conversioni iniziali).
 
 Sintesi: un numero in base *b* è una somma di cifre per potenze di *b*. Per lo scritto servono quattro abilità: passare da una base qualsiasi al decimale (somma dei pesi), dal decimale a una base qualsiasi (divisioni successive per la parte intera, moltiplicazioni successive per la parte frazionaria), tra binario, ottale ed esadecimale con il raggruppamento di bit, e le operazioni in colonna sui naturali. La parte frazionaria è il punto in cui si perdono più punti, perché è la base della codifica [IEEE 754](#/teoria/num.ieee754/codifica).
 

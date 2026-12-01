@@ -42,7 +42,12 @@ export function patternCovers(p: Pattern, m: number): boolean {
   return true;
 }
 
+const MAX_MINIMIZE_VARS = 12;
+
 function coveredMinterms(p: Pattern): number[] {
+  if (p.length > MAX_MINIMIZE_VARS) {
+    throw new RangeError(`Troppi ingressi per la minimizzazione (massimo ${MAX_MINIMIZE_VARS}).`);
+  }
   const out: number[] = [];
   for (let m = 0; m < 1 << p.length; m++) if (patternCovers(p, m)) out.push(m);
   return out;
@@ -86,6 +91,9 @@ function popcount(x: bigint): number {
 }
 
 function minimizeCore(n: number, on: number[], dc: number[], zeroLabel: string): MinimizeResult {
+  if (n > MAX_MINIMIZE_VARS) {
+    throw new RangeError(`Troppi ingressi per la minimizzazione (massimo ${MAX_MINIMIZE_VARS}).`);
+  }
   const dcSet = new Set(dc);
   const care = [...new Set(on)].filter((m) => !dcSet.has(m)).sort((a, b) => a - b);
   // `on` wins over `dc` only if not listed as don't care; canonical callers keep them disjoint.
@@ -223,6 +231,9 @@ export function minimizeSop(f: BoolFunction): MinimizeResult {
 /** Minimize the zeros: patterns use the POS convention (cube of zeros of each sum term). */
 export function minimizePos(f: BoolFunction): MinimizeResult {
   const n = f.vars.length;
+  if (n > MAX_MINIMIZE_VARS) {
+    throw new RangeError(`Troppi ingressi per la minimizzazione (massimo ${MAX_MINIMIZE_VARS}).`);
+  }
   const on = new Set(f.on);
   const dc = new Set(f.dc);
   const zeros: number[] = [];
@@ -262,11 +273,18 @@ export function checkMinimal(e: BoolExpr, f: BoolFunction, form: 'sop' | 'pos'):
       if (dc.has(i)) continue;
       if ((form === 'sop') === on.has(i)) targets.push(i);
     }
-    redundant = patterns.filter((p, idx) =>
-      targets.every(
-        (t) => !patternCovers(p, t) || patterns.some((q, j) => j !== idx && patternCovers(q, t)),
-      ),
-    );
+    const coverCount = new Int32Array(targets.length);
+    for (const p of patterns) {
+      for (let ti = 0; ti < targets.length; ti++) {
+        if (patternCovers(p, targets[ti]!)) coverCount[ti]!++;
+      }
+    }
+    redundant = patterns.filter((p) => {
+      for (let ti = 0; ti < targets.length; ti++) {
+        if (patternCovers(p, targets[ti]!) && coverCount[ti]! <= 1) return false;
+      }
+      return true;
+    });
     // A term covering no target at all is redundant too (covered above: vacuously true).
   }
   const minimal = m.equivalent && isForm && compareCost(studentCost, min.cost) <= 0;

@@ -1,7 +1,7 @@
 // One exercise: statement, answer fields, "Correggi" / "Mostra soluzione", automatic
 // correction + self-assessment, rubric, theory (UAC-TRN-4/5, COR-*, RUB-1, THE-3).
 
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseField, stateNamesOf } from '../../engine/answers';
 import {
   correctExercise,
@@ -11,13 +11,15 @@ import {
 } from '../../engine/correct';
 import type { AnswerField, Answers, Exercise, ExercisePart } from '../../engine/exercise';
 import type { PartGrade, ResolvedPart } from '../../engine/grading';
+import { progressiveHints } from '../../engine/hints';
 import { formatBool, parseBool, toDisplay } from '../../engine/bool';
 import type { Attempt, AttemptMode } from '../../storage';
 import { rubricOf } from '../catalog';
 import { buildAttempt, recordAttempt } from '../attempt';
+import { href } from '../router';
 import { newId } from '../store';
-import { topicHref, topicLabel } from '../theory';
-import { FieldInput } from './fields';
+import { topicHref, topicLabel } from '../topics-ui';
+import { fid, FieldInput } from './fields';
 import { FigureView } from './FigureView';
 import { BoolView, Md } from './Md';
 import { RubricPanel, SelfCheck, fmtPts, type SelfState } from './rubric';
@@ -26,6 +28,16 @@ import { TheoryDrawer } from './TheoryDrawer';
 type Phase = 'answering' | 'corrected' | 'seen';
 
 const DIFF = ['', 'facile', 'media', 'difficile'];
+
+const GUIDE_BY_RUBRIC: Record<string, string> = {
+  E1: 'guida.e1',
+  E2: 'guida.e2',
+  E3: 'guida.e3',
+  E4: 'guida.e4',
+  E5: 'guida.e5',
+  E6: 'guida.e6',
+  'E6-ca2': 'guida.ca2',
+};
 
 function selfItemsOf(part: ExercisePart, resolved: ResolvedPart) {
   const ids = part.selfItems ?? (part.grading === 'self' ? resolved.items.map((i) => i.id) : []);
@@ -129,6 +141,8 @@ function ExpectedValue(props: { field: AnswerField; expected: Answers }) {
             .join(' · ')}
         </span>
       );
+    case 'stepChain':
+      return <span class="muted">(passaggi intermedi opzionali)</span>;
     default:
       return <span class="mono">{expected[field.id] ?? '—'}</span>;
   }
@@ -183,9 +197,7 @@ function PartFeedback(props: {
       {correction && correction.notes.length > 0 && (
         <ul class="notes">
           {correction.notes.map((n, i) => (
-            <li key={i}>
-              <Md src={n} inline />
-            </li>
+            <li key={i}>{n}</li>
           ))}
         </ul>
       )}
@@ -263,6 +275,7 @@ export function ExerciseView(props: {
   const rubric = rubricOf(ex);
   const resolved = useMemo(() => resolveExercise(rubric, ex), [ex, rubric]);
   const [ownAnswers, setOwnAnswers] = useState<Answers>(props.initial?.answers ?? {});
+  const [frozenAnswers, setFrozenAnswers] = useState<Answers | null>(null);
   const [ownPhase, setPhase] = useState<Phase>('answering');
   const [ownSelf, setOwnSelf] = useState<Record<string, SelfState>>({});
   const answers = exam ? exam.answers : ownAnswers;
@@ -272,7 +285,10 @@ export function ExerciseView(props: {
   const phase: Phase = exam ? exam.phase : ownPhase;
   const [showRubric, setShowRubric] = useState(false);
   const [theory, setTheory] = useState<string | null>(null);
+  const [hintsShown, setHintsShown] = useState<Record<string, number>>({});
+  const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState('');
+  const [attempted, setAttempted] = useState(false);
   // State, not refs: identity of the attempt survives re-renders (and hot reloads in dev).
   const [started] = useState(() => (exam ? new Date(exam.startedAt) : new Date()));
   const [ownAttemptId] = useState(() => newId());
@@ -281,8 +297,9 @@ export function ExerciseView(props: {
 
   // Answers are frozen once corrected; in the exam, invalid formats count as missing.
   const checked = useMemo(
-    () => (phase === 'corrected' ? (exam ? dropInvalid(ex, answers) : answers) : null),
-    [phase, ex],
+    () =>
+      phase === 'corrected' ? (exam ? dropInvalid(ex, answers) : (frozenAnswers ?? answers)) : null,
+    [phase, exam, ex, answers, frozenAnswers],
   );
   const corrected = useMemo(
     () => (checked ? correctExercise(rubric, ex, checked, self) : null),
@@ -292,31 +309,28 @@ export function ExerciseView(props: {
   const grades = corrected?.grades ?? null;
   const total = corrected?.total ?? null;
 
-  const save = (status: Attempt['status']) => {
-    const attempt = buildAttempt(ex, status === 'seen' ? null : corrected, {
+  const saveAttempt = (
+    status: Attempt['status'],
+    nextAnswers: Answers,
+    nextSelf: Record<string, SelfState>,
+  ) => {
+    const evalAnswers =
+      status === 'seen' ? nextAnswers : exam ? dropInvalid(ex, nextAnswers) : nextAnswers;
+    const corr = status === 'seen' ? null : correctExercise(rubric, ex, evalAnswers, nextSelf);
+    const attempt = buildAttempt(ex, corr, {
       id: attemptId,
       mode,
       ...(exam ? { examSessionId: exam.sessionId } : {}),
       startedAt: started.toISOString(),
       durationSec: duration.current,
       status,
-      answers,
-      self,
+      answers: nextAnswers,
+      self: nextSelf,
     });
     void recordAttempt(attempt)
       .then(() => props.onSaved?.(attempt))
       .catch(() => setMessage('Non è stato possibile salvare il tentativo nello storico.'));
   };
-
-  // Self-assessment changes after the correction update the saved attempt (UAC-COR-6).
-  const lastSaved = useRef<string>('');
-  if (phase === 'corrected' && grades) {
-    const key = JSON.stringify(grades.map((g) => [g.score, g.errors.map((e) => e.itemId)]));
-    if (key !== lastSaved.current) {
-      lastSaved.current = key;
-      queueMicrotask(() => save('done'));
-    }
-  }
 
   const invalidFields = () => {
     const out: string[] = [];
@@ -329,21 +343,51 @@ export function ExerciseView(props: {
   );
 
   const onCorrect = () => {
+    setAttempted(true);
     const bad = invalidFields();
     if (bad.length) {
       setMessage('Correggi prima il formato dei campi segnalati (non conta come errore).');
-      document.getElementById(`fld-${bad[0]}`)?.focus();
+      document.getElementById(fid(bad[0]!))?.focus();
       return;
     }
     duration.current = Math.round((Date.now() - started.getTime()) / 1000);
+    setFrozenAnswers(answers);
     setMessage('');
     setPhase('corrected');
+    saveAttempt('done', answers, self);
   };
 
   const onShowSolution = () => {
     duration.current = Math.round((Date.now() - started.getTime()) / 1000);
+    setMessage('');
     setPhase('seen');
-    save('seen');
+    saveAttempt('seen', answers, self);
+  };
+
+  const correctRef = useRef(onCorrect);
+  correctRef.current = onCorrect;
+  useEffect(() => {
+    if (exam) return;
+    const onShortcut = () => {
+      if (phase === 'answering' && anyAnswer) correctRef.current();
+    };
+    window.addEventListener('mz:correct', onShortcut);
+    return () => window.removeEventListener('mz:correct', onShortcut);
+  }, [exam, phase, anyAnswer]);
+
+  const copyLink = () => {
+    const url = `${window.location.origin}${window.location.pathname}${href('allenamento', 'esercizio', ex.id)}`;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard
+        .writeText(url)
+        .then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        })
+        .catch(() => window.prompt('Copia questo link:', url));
+    } else {
+      window.prompt('Copia questo link:', url);
+    }
   };
 
   const done = phase !== 'answering';
@@ -367,6 +411,15 @@ export function ExerciseView(props: {
           >
             Teoria
           </button>
+          {!(exam && phase === 'answering') && GUIDE_BY_RUBRIC[ex.rubricId] && (
+            <button
+              type="button"
+              class="btn"
+              onClick={() => setTheory(`card:${GUIDE_BY_RUBRIC[ex.rubricId]!}`)}
+            >
+              Guida passo-passo
+            </button>
+          )}
           {!(exam && phase === 'answering') && (
             <button
               type="button"
@@ -376,6 +429,16 @@ export function ExerciseView(props: {
             >
               Criteri di valutazione
             </button>
+          )}
+          {!exam && (
+            <>
+              <button type="button" class="btn share-btn" onClick={copyLink}>
+                {copied ? 'Link copiato ✓' : 'Copia link'}
+              </button>
+              <button type="button" class="btn share-btn" onClick={() => window.print()}>
+                Stampa
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -389,7 +452,7 @@ export function ExerciseView(props: {
         />
       )}
       <Md src={ex.statement} class="statement" />
-      {ex.figure && <FigureView figure={ex.figure} />}
+      {ex.figure && <FigureView figure={ex.figure} interactive={done} />}
       {ex.parts.map((p, i) => {
         const grade = grades?.[i];
         const corr = corrections?.[p.id] ?? null;
@@ -407,10 +470,44 @@ export function ExerciseView(props: {
                 field={f}
                 answers={answers}
                 disabled={done}
+                showIncomplete={attempted}
                 verdict={corr && f.id in corr.fieldOk ? corr.fieldOk[f.id] : undefined}
+                expected={phase === 'corrected' && corr ? p.expected : undefined}
                 onChange={(k, v) => setAnswers((a) => ({ ...a, [k]: v }))}
+                onPatch={(patch) => setAnswers((a) => ({ ...a, ...patch }))}
               />
             ))}
+            {!exam &&
+              phase === 'answering' &&
+              (() => {
+                const hints = progressiveHints(ex, p);
+                const nHints = hintsShown[p.id] ?? 0;
+                return (
+                  <div class="hint-box">
+                    {nHints < hints.length && (
+                      <button
+                        type="button"
+                        class="btn small"
+                        onClick={() =>
+                          setHintsShown((h) => ({
+                            ...h,
+                            [p.id]: Math.min(hints.length, nHints + 1),
+                          }))
+                        }
+                      >
+                        Aiuto ({nHints}/{hints.length})
+                      </button>
+                    )}
+                    {nHints > 0 && (
+                      <ol class="hint-list">
+                        {hints.slice(0, nHints).map((txt, hi) => (
+                          <li key={hi}>{txt}</li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                );
+              })()}
             {phase === 'corrected' && grade && (
               <>
                 <PartFeedback part={p} grade={grade} correction={corr} onOpenTheory={setTheory} />
@@ -419,7 +516,11 @@ export function ExerciseView(props: {
                   showResultOnly={!!p.stepsRequired}
                   showNotDone={p.grading === 'self'}
                   value={self[p.id] ?? { errors: {}, resultOnly: false }}
-                  onChange={(v) => setSelf((s) => ({ ...s, [p.id]: v }))}
+                  onChange={(v) => {
+                    const nextSelf = { ...self, [p.id]: v };
+                    setSelf(() => nextSelf);
+                    saveAttempt('done', checked ?? answers, nextSelf);
+                  }}
                   onOpenTheory={setTheory}
                 />
               </>

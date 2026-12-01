@@ -1,6 +1,6 @@
 # Algebra di Boole: assiomi e teoremi
 
-> Fonti: Slide Lez. 6–7 (Gorla 2014); esami Massini 2025–2026, tipologia E6 (e passaggi algebrici in E4).
+> Fonti: Slide del corso (Lez. 8–9); appelli recenti, tipologia E6 (e passaggi algebrici in E4).
 
 Sintesi: negli esercizi E6 si chiede di semplificare un'espressione **usando assiomi e teoremi**, non la mappa di Karnaugh: ogni passaggio deve avere un teorema che lo giustifica, e l'ultimo deve essere la forma minima. Servono quindi pochi teoremi imparati bene (assorbimento, combinazione, De Morgan, consenso) e un metodo ordinato. Ogni identità ha una forma **duale**, ottenuta scambiando AND con OR e 0 con 1: conoscerne una significa conoscere anche l'altra.
 
@@ -91,9 +91,9 @@ Un errore tipico è fermarsi a `b:(a + b')' + c'`, dimenticando di complementare
 
 ## Errori tipici {#errori-tipici}
 
-- **Teorema applicato in modo scorretto (es. De Morgan)** (E6, stima −10 per occorrenza; E4 "Teorema applicato male", stima −10): scrivere `b:(a + b)'` uguale a `b:a' + b'` è falso, perché De Morgan scambia anche l'operatore (il risultato giusto è `b:a'b'`). Controlla ogni passaggio provando due o tre valori delle variabili.
-- **Risultato non equivalente** (E6, stima −20): dopo ogni passo riscrivi l'espressione senza saltare termini; spesso si perde un fattore nel raccoglimento.
-- **Non semplificato fino alla forma minima** (E6, stima −10): fermarsi dopo un solo assorbimento. Dopo ogni passo riguarda se si possono applicare combinazione o consenso.
-- **Uso della K-map quando sono richiesti i teoremi** (E6, stima −15): se il testo dice "usando i teoremi", ogni riga deve essere una trasformazione algebrica. Vedi comunque la [mappa di Karnaugh](#/teoria/min.kmap/mappe) per verificare il risultato.
-- **Passaggi saltati senza giustificazione** (E4, stima −5): scrivi il teorema a lato di ogni riga.
+- **Teorema applicato in modo scorretto (es. De Morgan)** (E6, stima −10% per occorrenza; E4 "Teorema applicato male", stima −10%): scrivere `b:(a + b)'` uguale a `b:a' + b'` è falso, perché De Morgan scambia anche l'operatore (il risultato giusto è `b:a'b'`). Controlla ogni passaggio provando due o tre valori delle variabili.
+- **Risultato non equivalente** (E6, stima −20%): dopo ogni passo riscrivi l'espressione senza saltare termini; spesso si perde un fattore nel raccoglimento.
+- **Non semplificato fino alla forma minima** (E6, stima −10%): fermarsi dopo un solo assorbimento. Dopo ogni passo riguarda se si possono applicare combinazione o consenso.
+- **Uso della K-map quando sono richiesti i teoremi** (E6, stima −15%): se il testo dice "usando i teoremi", ogni riga deve essere una trasformazione algebrica. Vedi comunque la [mappa di Karnaugh](#/teoria/min.kmap/mappe) per verificare il risultato.
+- **Passaggi saltati senza giustificazione** (E4, stima −5%): scrivi il teorema a lato di ogni riga.
 - Confondere **dualità e complemento**: la dualità non complementa i letterali.

@@ -66,7 +66,8 @@ describe('generatori CNT', () => {
       const ex = g.generate(5, 2);
       const syms = all(ex).S!.split(', ');
       const bad = [...syms];
-      bad[1] = bad[1]!.replace(/./, (c) => (c === '0' ? '1' : '0'));
+      const last = bad.length - 1;
+      bad[last] = bad[last]!.replace(/./, (c) => (c === '0' ? '1' : '0'));
       const typical =
         ex.parts[0]!.check?.kind === 'values'
           ? ex.parts[0]!.check.items[0]!.typical!.map((t) => toAnswer(t.value))
@@ -74,6 +75,22 @@ describe('generatori CNT', () => {
       if (!typical.includes(bad.join(', ')))
         expect(errs(ex, { ...all(ex), S: bad.join(', ') }, 0)).toEqual(['cnt.state×1']);
     }
+  });
+
+  it('sequenza: errore propagato penalizzato una sola volta (nextMap)', () => {
+    const ex = sync.generate(5, 2);
+    const check = ex.parts[0]!.check;
+    if (check?.kind !== 'values') throw new Error('values expected');
+    const nextMap = check.items[0]!.nextMap!;
+    expect(nextMap).toBeDefined();
+    const syms = all(ex).S!.split(', ');
+    const wrongS1 = Object.keys(nextMap).find((k) => k !== syms[1])!;
+    const prop = [...syms];
+    prop[1] = wrongS1;
+    for (let i = 2; i < prop.length; i++) prop[i] = nextMap[prop[i - 1]!]!;
+    const res = correctExercise(RUBRICS.CNT, ex, { ...all(ex), S: prop.join(', ') });
+    expect(res.corrections['a']!.errors).toEqual([{ itemId: 'cnt.state' }]);
+    expect(res.corrections['a']!.notes[0]).toMatch(/errore propagato/);
   });
 
   it('sequenza attesa coerente con il modulo e il verso (sync mod-k)', () => {

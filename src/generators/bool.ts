@@ -134,19 +134,36 @@ function generateE6(seed: number, difficulty: Difficulty): Exercise {
     const id = letter(i);
     if (kind === 'simp') {
       const best = bestForm(f);
+      const startText = formatBool(expr);
       const text = formatBool(best.expr);
       parts.push({
         id,
         rubricPart: 'semplificazione',
         prompt:
           'Semplifica `f` fino alla forma minima usando **assiomi e teoremi** dell’algebra di Boole (De Morgan, assorbimento, …), senza mappe di Karnaugh. Scrivi i passaggi.',
-        fields: [{ id: 'simp', label: '`b:f`', kind: 'boolExpr', vars }],
+        fields: [
+          {
+            id: 'simp_steps',
+            label: 'Passaggi intermedi (opzionali, verificati uno per uno)',
+            kind: 'stepChain',
+            vars,
+            startExpr: startText,
+            optional: true,
+          },
+          { id: 'simp', label: '`b:f` (risultato finale)', kind: 'boolExpr', vars },
+        ],
         grading: 'partial',
-        check: { kind: 'simplified', f, field: 'simp' },
+        check: {
+          kind: 'simplified',
+          f,
+          field: 'simp',
+          startExpr: startText,
+          stepsField: 'simp_steps',
+        },
         selfItems: ['e6.simp.theorem', 'e6.simp.kmap'],
         stepsRequired: true,
         solution: [
-          { label: 'Espressione di partenza', value: formatBool(expr) },
+          { label: 'Espressione di partenza', value: startText },
           {
             label: `Forma minima (${best.form === 'sop' ? 'SOP' : 'POS'})`,
             value: text,

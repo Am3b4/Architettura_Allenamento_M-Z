@@ -317,7 +317,7 @@ interface ReviewItem { exerciseRef: string; topic: TopicId; errorId: string; box
 
 | # | Tema | Dettaglio | Proposta |
 |---|---|---|---|
-| Q1 | **Arrotondamento IEEE** | Gli esami (fonte principale) chiedono di arrotondare "se necessario" (es. 04/02/2026). Arrotondamento al pari più vicino e troncamento danno risultati diversi (es. −18,76 → `0xCCB1` vs `0xCCB0`). | **Deciso**: round-to-nearest-even come risposta corretta; il troncamento è riconosciuto come errore tipico "arrotondamento non applicato" (−0.25). Nessuna informazione ulteriore dalla docente. |
+| Q1 | **Arrotondamento IEEE** | Gli appelli richiedono l'arrotondamento. Arrotondamento al pari più vicino e troncamento danno risultati diversi (es. −21,76 → `0xCD71` vs `0xCD70`). | **Deciso**: round-to-nearest-even come risposta corretta; il troncamento è riconosciuto come errore tipico "arrotondamento non applicato" (−0.25). Nessuna informazione ulteriore dalla docente. |
 | Q2 | Durata dell'esame | Non indicata nei PDF. | **Deciso**: timer configurabile, default 2 h 30 m. |
 | Q8 | Convenzione ordine dei bit / nomi variabili nelle tavole | Diverse tra slide ed esami. | Mostrare sempre l'ordine delle variabili nell'intestazione; accettare espressioni equivalenti indipendentemente dai nomi. |
 | Q4 | Penalità stimate | Possono divergere dalla correzione reale; per ora nessuna indicazione dalla docente. | Etichetta "stima" ben visibile; valori centralizzati e aggiornabili. |

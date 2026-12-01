@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { parseBool } from './bool';
+import { fromPatterns, parseBool, toNand, toNor } from './bool';
 import {
   detectCanonical,
   detectMinimalPos,
   detectMinimalSop,
   detectOnly,
+  detectStepChain,
   gateCount,
   referenceOnly,
 } from './detect-bool';
+import { minimizePos, minimizeSop } from './minimize';
 import type { BoolExpr, BoolFunction } from './types';
 
 const P = (s: string): BoolExpr => {
@@ -101,5 +103,52 @@ describe('all-NAND / all-NOR (UAC-ENG-9)', () => {
       expect(detectOnly(r, f, op).correct).toBe(true);
       expect(gateCount(r, op)).toBeGreaterThan(0);
     }
+  });
+  it('accepts all minimal SOP/POS solutions converted to NAND/NOR', () => {
+    const g: BoolFunction = { vars: ['a', 'b', 'c'], on: [0, 1, 2, 5, 6, 7], dc: [] };
+    const sops = minimizeSop(g).solutions;
+    expect(sops.length).toBeGreaterThan(1);
+    for (const sol of sops) {
+      expect(detectOnly(toNand(fromPatterns(sol, g.vars, 'sop')), g, 'nand').correct).toBe(true);
+    }
+    const gPos: BoolFunction = { vars: ['a', 'b', 'c'], on: [3, 4], dc: [] };
+    const poss = minimizePos(gPos).solutions;
+    expect(poss.length).toBeGreaterThan(1);
+    for (const sol of poss) {
+      expect(detectOnly(toNor(fromPatterns(sol, gPos.vars, 'pos')), gPos, 'nor').correct).toBe(
+        true,
+      );
+    }
+  });
+});
+
+describe('detectStepChain (passaggi E6)', () => {
+  it('accetta una catena di semplificazione valida passo per passo', () => {
+    const res = detectStepChain(
+      P("(a + b)' + ab'"),
+      [
+        { expr: P("a'b' + ab'"), rule: 'De Morgan' },
+        { expr: P("(a' + a)b'"), rule: 'distributiva' },
+      ],
+      P("b'"),
+      ['a', 'b'],
+    );
+    expect(res.allOk).toBe(true);
+    expect(res.firstBadStep).toBeNull();
+  });
+
+  it('segnala il primo passaggio intermedio non equivalente (es. De Morgan errato)', () => {
+    const res = detectStepChain(
+      P("(a + b)' + ab'"),
+      [
+        { expr: P("a' + b' + ab'"), rule: 'De Morgan' },
+        { expr: P("b'"), rule: 'assorbimento' },
+      ],
+      P("b'"),
+      ['a', 'b'],
+    );
+    expect(res.allOk).toBe(false);
+    expect(res.firstBadStep).toBe(1);
+    expect(res.notes[0]).toMatch(/^Passaggio 1 \(De Morgan\): non equivalente/);
   });
 });

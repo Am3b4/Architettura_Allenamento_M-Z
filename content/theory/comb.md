@@ -1,6 +1,6 @@
 # Analisi e sintesi di reti combinatorie
 
-> Fonti: Slide Lez. 9–11 (Gorla 2014); esami Massini 2025–2026, tipologie E2 (sintesi da specifica testuale) ed E4 (analisi di un circuito).
+> Fonti: Slide del corso (Lez. 12–13); appelli recenti, tipologie E2 (sintesi da specifica testuale) ed E4 (analisi di un circuito).
 
 Sintesi: una rete combinatoria non ha memoria, l'uscita dipende solo dagli ingressi del momento. Gli esercizi sono di due tipi opposti. **Analisi (E4)**: dato il circuito, ricavare l'espressione, la tavola di verità e una forma minima. **Sintesi (E2)**: data una specifica a parole, fissare la codifica degli ingressi, costruire la tavola (con i don't care), minimizzare in SOP e POS e, se richiesto, realizzare con porte specifiche. Moduli come sommatori e comparatori sono esempi ricorrenti di sintesi.
 
@@ -125,9 +125,9 @@ Lo stesso schema si realizza anche **in cascata**: un blocco per ogni bit (o gru
 
 ## Errori tipici {#errori-tipici}
 
-- **Porta letta male** (E4, stima −10 per occorrenza): NAND e NOR scambiati con AND e OR, oppure ingressi con pallino non complementati. Verifica con la tavola colonna per colonna.
-- **Riga errata** (E2 e E4, stima −5 per riga): più spesso per ordine delle variabili scambiato o una riga saltata.
-- **Codifica degli ingressi errata** (E2, stima −20): modulo e segno trattato come complemento a 2, oppure bit nell'ordine opposto.
-- **Don't care non individuati** (E2, stima −5): combinazioni escluse dalla specifica che restano 0 o 1 e fanno perdere raggruppamenti.
-- **Passaggi saltati senza giustificazione** (E4, stima −5) e **Forma richiesta non raggiunta** (E4, stima −10): nell'analisi indica ogni teorema usato e arriva alla forma chiesta (SOP, POS, canonica).
-- **Non equivalente** (E4, stima −15) / **Non minima** (E4, stima −5): controlla il risultato sulla tavola e minimizza per davvero.
+- **Porta letta male** (E4, stima −10% per occorrenza): NAND e NOR scambiati con AND e OR, oppure ingressi con pallino non complementati. Verifica con la tavola colonna per colonna.
+- **Riga errata** (E2 e E4, stima −5% per riga): più spesso per ordine delle variabili scambiato o una riga saltata.
+- **Codifica degli ingressi errata** (E2, stima −20%): modulo e segno trattato come complemento a 2, oppure bit nell'ordine opposto.
+- **Don't care non individuati** (E2, stima −5%): combinazioni escluse dalla specifica che restano 0 o 1 e fanno perdere raggruppamenti.
+- **Passaggi saltati senza giustificazione** (E4, stima −5%) e **Forma richiesta non raggiunta** (E4, stima −10%): nell'analisi indica ogni teorema usato e arriva alla forma chiesta (SOP, POS, canonica).
+- **Non equivalente** (E4, stima −15%) / **Non minima** (E4, stima −5%): controlla il risultato sulla tavola e minimizza per davvero.

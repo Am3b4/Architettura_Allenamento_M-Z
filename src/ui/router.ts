@@ -8,6 +8,7 @@ export const ROUTES = [
   { id: 'ripasso', path: '/ripasso', label: 'Ripasso' },
   { id: 'statistiche', path: '/statistiche', label: 'Statistiche' },
   { id: 'teoria', path: '/teoria', label: 'Teoria' },
+  { id: 'laboratorio', path: '/laboratorio', label: 'Laboratorio' },
 ] as const;
 
 export type RouteId = (typeof ROUTES)[number]['id'];
@@ -26,9 +27,12 @@ export function parseHash(hash: string): Location {
   const [first, ...rest] = segments;
   if (first === undefined) return { route: 'home', params: [] };
   const found = ROUTES.find((r) => r.path === `/${first.toLowerCase()}`);
-  return found
-    ? { route: found.id, params: rest.map(decodeURIComponent) }
-    : { route: null, params: segments };
+  if (!found) return { route: null, params: segments };
+  try {
+    return { route: found.id, params: rest.map(decodeURIComponent) };
+  } catch {
+    return { route: null, params: [] };
+  }
 }
 
 /** Costruisce l'href a hash per una pagina (funziona sotto qualsiasi `base` di Pages). */

@@ -1,6 +1,6 @@
 # Analisi e sintesi di reti sequenziali
 
-> Fonti: Slide Lez. 14–17 (Gorla 2014); esami Massini 2025–2026, tipologie E1 (sintesi di un riconoscitore con flip-flop imposti) ed E3 (analisi di un circuito sequenziale dato in figura).
+> Fonti: Slide del corso (Lez. 20–21); appelli recenti, tipologie E1 (sintesi di un riconoscitore con flip-flop imposti) ed E3 (analisi di un circuito sequenziale dato in figura).
 
 Sintesi: una rete sequenziale ha memoria (i flip-flop) e il suo comportamento si descrive con un automa. **Analisi (E3)**: dal circuito si ricavano le equazioni di eccitazione, si passa allo stato futuro con l'equazione caratteristica dei FF, si compila la tabella degli stati futuri, si disegna l'automa (Mealy o Moore) e si risponde a una domanda finale (stato dopo reset/set, sequenza di ingresso più breve). **Sintesi (E1)**: da una specifica a parole si disegna l'automa, si codificano gli stati, si compila la tabella degli stati futuri e quella delle eccitazioni del FF imposto, si minimizza con le mappe e si disegna il circuito (a porte o con ROM). Le due procedure sono una l'inverso dell'altra.
 

@@ -1,0 +1,67 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+function hexToRgb(hex) {
+  const h = hex.trim().replace(/^#/, '');
+  if (h.length !== 6) throw new Error(`Colore hex atteso a 6 cifre: ${hex}`);
+  return [
+    parseInt(h.slice(0, 2), 16) / 255,
+    parseInt(h.slice(2, 4), 16) / 255,
+    parseInt(h.slice(4, 6), 16) / 255,
+  ];
+}
+
+function luminance([r, g, b]) {
+  const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(a, b) {
+  const l1 = luminance(hexToRgb(a));
+  const l2 = luminance(hexToRgb(b));
+  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function extractVars(block) {
+  const vars = {};
+  for (const m of block.matchAll(/--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+    vars[`--${m[1]}`] = m[2];
+  }
+  return vars;
+}
+
+describe('contrasto WCAG 2.1 AA (NF4)', () => {
+  const stylesCss = readFileSync('src/ui/styles.css', 'utf8');
+  const rootMatch = /:root\s*\{([\s\S]*?)\}/.exec(stylesCss);
+  const darkMatch = /:root\[data-theme='dark'\]\s*\{([\s\S]*?)\}/.exec(stylesCss);
+
+  const pairs = [
+    ['--text', '--bg'],
+    ['--text', '--surface'],
+    ['--muted', '--surface'],
+    ['--accent', '--surface'],
+    ['--accent-text', '--accent'],
+    ['--notice-text', '--notice-bg'],
+    ['--ok', '--ok-bg'],
+    ['--ko', '--ko-bg'],
+  ];
+
+  it('tema chiaro raggiunge >= 4.5:1 su tutte le coppie testo/sfondo', () => {
+    expect(rootMatch).not.toBeNull();
+    const vars = extractVars(rootMatch[1]);
+    for (const [fg, bg] of pairs) {
+      const ratio = contrastRatio(vars[fg], vars[bg]);
+      expect(ratio, `chiaro ${fg} su ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('tema scuro raggiunge >= 4.5:1 su tutte le coppie testo/sfondo', () => {
+    expect(darkMatch).not.toBeNull();
+    const vars = extractVars(darkMatch[1]);
+    for (const [fg, bg] of pairs) {
+      const ratio = contrastRatio(vars[fg], vars[bg]);
+      expect(ratio, `scuro ${fg} su ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

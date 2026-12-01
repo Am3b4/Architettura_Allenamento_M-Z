@@ -1,12 +1,14 @@
 // What can be trained: generators + curated bank, filters for the Training page and the
 // choice of N exercises without repetitions (UAC-TRN-1/3).
 
-import { BANK } from '../../content/bank';
+import { BANK_ENTRIES, getBankExercise } from '../../content/bank/lazy';
 import { RUBRICS } from '../../content/rubric';
 import { topic } from '../../content/topics';
 import type { Difficulty, Exercise } from '../engine/exercise';
 import type { TopicId } from '../engine/grading';
 import { GENERATORS, newSeed, regenerate, rng } from '../generators';
+
+type Rng = ReturnType<typeof rng>;
 
 /** Training "types": the exam types (E6 split into Boole / Ca2) plus non-exam drills. */
 export const KINDS: { rubricId: string; label: string; exam: string | null }[] = [
@@ -33,7 +35,7 @@ interface Source {
   topics: TopicId[];
   /** Difficulties available (bank: its own). */
   difficulties: Difficulty[];
-  make: (difficulty: Difficulty, used: Set<string>) => Exercise | null;
+  make: (difficulty: Difficulty, used: Set<string>, r: Rng) => Exercise | null;
 }
 
 const SOURCES: Source[] = [
@@ -42,20 +44,20 @@ const SOURCES: Source[] = [
     rubricId: g.rubricId,
     topics: g.topics,
     difficulties: [1, 2, 3],
-    make: (d, used) => {
+    make: (d, used, r) => {
       for (let i = 0; i < 20; i++) {
-        const ex = g.generate(newSeed(), d);
+        const ex = g.generate(r.int(0, 0xffffffff), d);
         if (!used.has(ex.id)) return ex;
       }
       return null;
     },
   })),
-  ...BANK.map<Source>((b) => ({
+  ...BANK_ENTRIES.map<Source>((b) => ({
     key: b.id,
     rubricId: b.rubricId,
     topics: b.topics,
     difficulties: [b.difficulty],
-    make: (_d, used) => (used.has(b.id) ? null : b),
+    make: (_d, used) => (used.has(b.id) ? null : b.get()),
   })),
 ];
 
@@ -115,7 +117,7 @@ export function pickExercises(sel: Selection, seed = newSeed()): Exercise[] {
       misses++;
       continue;
     }
-    const ex = s.make(sel.difficulty, used);
+    const ex = s.make(sel.difficulty, used, r);
     if (!ex) {
       misses++;
       continue;
@@ -130,7 +132,7 @@ export function pickExercises(sel: Selection, seed = newSeed()): Exercise[] {
 /** Rebuilds an exercise from its id (generated or bank), e.g. from the history. */
 export function loadExercise(id: string): Exercise | null {
   if (id.startsWith('gen:')) return regenerate(id);
-  return BANK.find((b) => b.id === id) ?? null;
+  return getBankExercise(id) ?? null;
 }
 
 export function rubricOf(ex: Exercise) {

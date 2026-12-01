@@ -6,19 +6,20 @@ import {
   encodeHalfWith,
   formatHex,
   halfFromBits,
+  halfRoundingDetail,
   parseHalf,
   subHalf,
 } from './ieee754';
 
 describe('encodeHalf reference cases', () => {
   const cases: [number, string][] = [
-    [31, '0x4FC0'],
-    [-1 / 16, '0xAC00'],
-    [31 + 1 / 16, '0x4FC4'],
-    [31 - 1 / 16, '0x4FBC'],
-    [-304, '0xDCC0'],
-    [15, '0x4B80'],
-    [-1 / 32, '0xA800'],
+    [27, '0x4EC0'],
+    [-1 / 8, '0xB000'],
+    [27 + 1 / 8, '0x4EC8'],
+    [27 - 1 / 8, '0x4EB8'],
+    [-224, '0xDB00'],
+    [19, '0x4CC0'],
+    [-1 / 64, '0xA400'],
     [0, '0x0000'],
     [-0, '0x8000'],
     [65504, '0x7BFF'],
@@ -41,48 +42,72 @@ describe('encodeHalf reference cases', () => {
     expect(r.fields.exponent).toBe('11111');
   });
 
-  it('-18.76 rounding modes', () => {
-    const a = encodeHalf(-18.76);
-    expect(a.hex).toBe('0xCCB1');
-    expect(a.value).toBe(-18.765625);
+  it('-21.76 rounding modes', () => {
+    const a = encodeHalf(-21.76);
+    expect(a.hex).toBe('0xCD71');
+    expect(a.value).toBe(-21.765625);
     expect(a.inexact).toBe(true);
-    expect(encodeHalf(-18.76, 'truncate').hex).toBe('0xCCB0');
+    expect(encodeHalf(-21.76, 'truncate').hex).toBe('0xCD70');
     expect(a.steps.length).toBeGreaterThan(5);
   });
 
   it('typical errors', () => {
-    // 31 = 1.1111 x 2^4: wrong bias 16 gives exponent 20 = 10100
-    expect(encodeHalfWith(31, { bias: 16 }).fields.exponent).toBe('10100');
-    // hidden bit written into the mantissa: 1.1111 -> 1111100000 (fraction shifted right)
-    expect(encodeHalfWith(31, { hiddenBitInMantissa: true }).fields.mantissa).toBe('1111100000');
-    expect(encodeHalfWith(31, {}).hex).toBe('0x4FC0');
+    // 27 = 1.1011 x 2^4: wrong bias 16 gives exponent 20 = 10100
+    expect(encodeHalfWith(27, { bias: 16 }).fields.exponent).toBe('10100');
+    // hidden bit written into the mantissa: 1.1011 -> 1101100000 (fraction shifted right)
+    expect(encodeHalfWith(27, { hiddenBitInMantissa: true }).fields.mantissa).toBe('1101100000');
+    expect(encodeHalfWith(27, {}).hex).toBe('0x4EC0');
+  });
+
+  it('shows pre-rounding exponent in Forma normalizzata and handles subnormal rounding', () => {
+    const up = encodeHalf(1.9999);
+    const norm = up.steps.find((s) => s.label === 'Forma normalizzata');
+    expect(norm?.value).toMatch(/\^0$/);
+    const exp = up.steps.find((s) => s.label === 'Esponente con bias');
+    expect(exp?.note).toMatch(/riporto/);
+    const subUp = encodeHalf(2 ** -14 - 2 ** -26);
+    expect(subUp.hex).toBe('0x0400');
+    expect(subUp.steps.find((s) => s.label === 'Arrotondamento')?.value).toMatch(/normalizzato/);
+  });
+
+  it('halfRoundingDetail exposes G/R/S and RNE vs truncate', () => {
+    const d = halfRoundingDetail(-21.76);
+    expect(formatHex(d.rneBits)).toBe('0xCD71');
+    expect(formatHex(d.truncBits)).toBe('0xCD70');
+    expect(d.exact).toBe(false);
+    expect(d.differs).toBe(true);
+    expect(d.guard).toBe(1);
+    const exact = halfRoundingDetail(27);
+    expect(exact.exact).toBe(true);
+    expect(exact.differs).toBe(false);
+    expect([exact.guard, exact.round, exact.sticky]).toEqual([0, 0, 0]);
   });
 });
 
 describe('decode/parse', () => {
   it('decodes references', () => {
-    expect(decodeHalf(0xc180).value).toBe(-2.75);
-    expect(decodeHalf(0x5a00).value).toBe(192);
-    expect(decodeHalf(0xc180).steps.length).toBeGreaterThan(4);
+    expect(decodeHalf(0xc300).value).toBe(-3.5);
+    expect(decodeHalf(0x5800).value).toBe(128);
+    expect(decodeHalf(0xc300).steps.length).toBeGreaterThan(4);
     expect(halfFromBits(0x0001).class).toBe('subnormal');
     expect(halfFromBits(0x7c00).class).toBe('infinity');
     expect(halfFromBits(0x7e00).class).toBe('nan');
     expect(halfFromBits(0x8000).class).toBe('zero');
-    expect(formatHex(0x4fc0)).toBe('0x4FC0');
+    expect(formatHex(0x4ec0)).toBe('0x4EC0');
     expect(formatHex(5)).toBe('0x0005');
   });
 
   it('parses inputs', () => {
     for (const s of [
-      '0xC180',
-      'C180',
-      'c180h',
-      '1100000110000000',
-      '1 10000 0110000000',
-      '0xc180',
+      '0xC300',
+      'C300',
+      'c300h',
+      '1100001100000000',
+      '1 10000 1100000000',
+      '0xc300',
     ]) {
       const r = parseHalf(s);
-      expect(r.ok && r.value).toBe(0xc180);
+      expect(r.ok && r.value).toBe(0xc300);
     }
     expect(parseHalf('').ok).toBe(false);
     expect(parseHalf('0x12345').ok).toBe(false);
@@ -132,11 +157,11 @@ function refRound(s: number): number {
 
 describe('addHalf / subHalf', () => {
   it('reference cases', () => {
-    expect(addHalf(0xdcc0, 0x5a00).result.hex).toBe('0xD700');
-    expect(addHalf(0xdcc0, 0x5a00).result.value).toBe(-112);
-    expect(addHalf(0x4fc0, 0x2c00).result.hex).toBe('0x4FC4');
-    expect(subHalf(0x4fc0, 0x2c00).result.hex).toBe('0x4FBC');
-    expect(addHalf(0x4fc0, 0x2c00).steps.length).toBeGreaterThan(6);
+    expect(addHalf(0xdb00, 0x5800).result.hex).toBe('0xD600');
+    expect(addHalf(0xdb00, 0x5800).result.value).toBe(-96);
+    expect(addHalf(0x4ec0, 0x3000).result.hex).toBe('0x4EC8');
+    expect(subHalf(0x4ec0, 0x3000).result.hex).toBe('0x4EB8');
+    expect(addHalf(0x4ec0, 0x3000).steps.length).toBeGreaterThan(6);
   });
 
   it('special cases', () => {

@@ -47,7 +47,7 @@ function interesting(f: BoolFunction): boolean {
 
 // ---------------------------------------------------------------- random circuits
 
-type Variant = 'gates' | 'mux' | 'pla';
+type Variant = 'gates' | 'mux' | 'mux2' | 'pla';
 
 interface Built {
   netlist: Netlist;
@@ -121,6 +121,57 @@ function randomMux(r: Rng, vars: string[]): Netlist {
   return { inputs: [...vars], outputs: ['f'], components: comps };
 }
 
+/** Two-level tree of 2-to-1 multiplexers: M1 and M2 feed M3 (selectTop). */
+function randomMux2(r: Rng, vars: string[]): Netlist {
+  const shuffled = r.shuffle(vars);
+  const sTop = shuffled[0]!;
+  const sLeft = shuffled[1]!;
+  const sRight = shuffled[2]!;
+  const rest = vars.slice(3).length > 0 ? shuffled.slice(3) : [sLeft, sRight];
+  const comps: Component[] = [];
+  let k = 0;
+  const inv = new Map<string, string>();
+  const not = (v: string): string => {
+    const hit = inv.get(v);
+    if (hit) return hit;
+    k++;
+    const out = `n${k}`;
+    comps.push({ kind: 'gate', id: `g${k}`, type: 'not', inputs: [v], output: out });
+    inv.set(v, out);
+    return out;
+  };
+  const pickData = (forbid: string): string => {
+    const pool = vars.filter((v) => v !== forbid);
+    const v = r.pick(pool.length ? pool : rest);
+    const c = r.int(0, 5);
+    if (c <= 1) return v;
+    if (c <= 3) return not(v);
+    return r.pick(['0', '1']);
+  };
+  comps.push({
+    kind: 'mux',
+    id: 'M1',
+    select: [sLeft],
+    data: [pickData(sLeft), pickData(sLeft)],
+    output: 'w1',
+  });
+  comps.push({
+    kind: 'mux',
+    id: 'M2',
+    select: [sRight],
+    data: [pickData(sRight), pickData(sRight)],
+    output: 'w2',
+  });
+  comps.push({
+    kind: 'mux',
+    id: 'M3',
+    select: [sTop],
+    data: ['w1', 'w2'],
+    output: 'f',
+  });
+  return { inputs: [...vars], outputs: ['f'], components: comps };
+}
+
 function randomPattern(r: Rng, n: number): string {
   for (;;) {
     const p = Array.from({ length: n }, () => r.pick(['0', '1', '-', '-'])).join('');
@@ -166,7 +217,11 @@ function build(r: Rng, difficulty: Difficulty): Built {
   const variant: Variant =
     difficulty === 1
       ? 'gates'
-      : r.pick(difficulty === 2 ? ['gates', 'mux', 'pla'] : ['gates', 'mux', 'mux', 'pla']);
+      : r.pick(
+          difficulty === 2
+            ? ['gates', 'mux', 'mux2', 'pla']
+            : ['gates', 'mux', 'mux2', 'mux2', 'pla'],
+        );
   const vars = ['a', 'b', 'c', 'd'].slice(
     0,
     difficulty === 1 || (variant === 'pla' && difficulty === 2) ? 3 : 4,
@@ -177,7 +232,9 @@ function build(r: Rng, difficulty: Difficulty): Built {
         ? randomGates(r, vars, difficulty === 3)
         : variant === 'mux'
           ? randomMux(r, vars)
-          : randomPla(r, vars);
+          : variant === 'mux2'
+            ? randomMux2(r, vars)
+            : randomPla(r, vars);
     if (variant === 'pla') {
       const y = functionFromExpr(extractExpr(netlist, 'Y'), vars);
       const z = functionFromExpr(extractExpr(netlist, 'Z'), vars);

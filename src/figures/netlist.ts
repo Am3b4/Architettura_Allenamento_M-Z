@@ -71,7 +71,12 @@ const COMMUTATIVE = new Set(['and', 'or', 'nand', 'nor', 'xor', 'xnor']);
 
 const textWidth = (s: string, size = 12): number => Math.ceil(s.length * size * 0.6) + 2;
 const esc = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 const r1 = (v: number): string => String(Math.round(v * 10) / 10);
 const isConst = (s: string): boolean => s === '0' || s === '1';
 
@@ -1020,12 +1025,33 @@ function drawNode(node: LNode): string {
 export interface RenderOptions {
   /** Accessible description (aria-label). */
   label?: string;
+  /** Optional simulated signal values (0/1) per wire net name. */
+  signals?: Record<string, 0 | 1>;
 }
 
 /** SVG markup of a netlist (UAC-FIG-1/2). Throws an Error (Italian) on invalid netlists. */
 export function renderNetlistSvg(n: Netlist, opts: RenderOptions = {}): string {
   const L = layoutNetlist(n);
-  const wires = L.segments.map((s) => line(s.x1, s.y1, s.x2, s.y2)).join('');
+  const sig = opts.signals;
+  const wires = L.segments
+    .map((s) => {
+      const v = sig?.[s.net];
+      if (v === undefined) return line(s.x1, s.y1, s.x2, s.y2);
+      return `<line class="wire-${v}" x1="${r1(s.x1)}" y1="${r1(s.y1)}" x2="${r1(s.x2)}" y2="${r1(s.y2)}"/>`;
+    })
+    .join('');
+  const badges = sig
+    ? L.boxes
+        .filter((b) => b.kind === 'input' || b.kind === 'output' || b.kind === 'state')
+        .map((b) => {
+          const name = b.id.replace(/^(?:in|out|st):/, '');
+          const v = sig[name];
+          if (v === undefined) return '';
+          const bx = b.kind === 'output' ? b.x + b.w + 18 : b.x - 16;
+          return `<text x="${r1(bx)}" y="${r1(b.y + 11)}" font-size="10" font-weight="700" class="wire-val-${v}" stroke="none" text-anchor="middle">${v}</text>`;
+        })
+        .join('')
+    : '';
   const dots = L.dots
     .map(
       (d) => `<circle cx="${r1(d.x)}" cy="${r1(d.y)}" r="2.6" fill="currentColor" stroke="none"/>`,
@@ -1035,6 +1061,6 @@ export function renderNetlistSvg(n: Netlist, opts: RenderOptions = {}): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" class="figure-svg" viewBox="0 0 ${L.width} ${L.height}" width="${L.width}" height="${L.height}" role="img" aria-label="${label}" font-family="${FONT}">` +
     `<g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square">` +
-    `<g class="wires">${wires}</g>${dots}${L.shapes.join('')}</g></svg>`
+    `<g class="wires">${wires}</g>${dots}${L.shapes.join('')}${badges}</g></svg>`
   );
 }

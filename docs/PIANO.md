@@ -107,7 +107,9 @@ Svolta (01/12/2026): solo generatori (nessuna banca), rubriche `COD`, `ARIT`, `R
 
 ## Fase 7 — Rifinitura
 
-PWA offline (UAC-PLT-8), strumenti interattivi (convertitore IEEE passo-passo, K-map interattiva), miglioramenti accessibilità, eventuale editor grafico di circuiti.
+PWA offline (UAC-PLT-8), strumenti interattivi (`#/laboratorio`: IEEE 754 half, K-map 2–4 var, analizzatore booleano, basi/Ca2/Hamming, automi, waveform SVG, circuiti live), guide passo-passo E1–E6 + formulario rapido, stampa PDF, link condivisibili, aiuti progressivi, diff visivo cella per cella, sprint lampo, piano di studio con heatmap, rilevamento `e3.tab.charff`, scorciatoie da tastiera e test di contrasto WCAG AA.
+
+Svolta (01/12/2026): completata in locale (editor grafico libero escluso).
 
 ---
 

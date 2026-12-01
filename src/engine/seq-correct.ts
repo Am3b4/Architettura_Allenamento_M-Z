@@ -125,7 +125,9 @@ export function detectAutomaton(
   const stMin = minimizeFsm(student);
   if (opts.minimal) {
     const redundant = stMin.classes.filter((c) => c.length > 1);
-    if (unreachable.length || redundant.length || stMin.classes.length < refMin.states.length) {
+    const wrongModel = Boolean(opts.model && student.kind !== opts.model);
+    const tooFewStates = !wrongModel && stMin.classes.length < refMin.states.length;
+    if (unreachable.length || redundant.length || tooFewStates) {
       errors.push({ itemId: 'aut.states' });
       if (unreachable.length)
         notes.push(`Stati non raggiungibili dallo stato iniziale: ${unreachable.join(', ')}.`);
@@ -133,7 +135,7 @@ export function detectAutomaton(
         notes.push(
           `Stati equivalenti (ridondanti): ${redundant.map((c) => c.join(' ≡ ')).join('; ')}.`,
         );
-      if (stMin.classes.length < refMin.states.length)
+      if (tooFewStates)
         notes.push(
           `Servono ${refMin.states.length} stati distinti, il tuo automa ne distingue ${stMin.classes.length}.`,
         );
@@ -450,8 +452,8 @@ export function detectSeqEquation(
   name: string,
   candidates: BoolFunction[],
 ): Detection {
-  const f = candidates.find((c) => matchesFunction(answer, c).equivalent);
-  if (!f) {
+  const matching = candidates.filter((c) => matchesFunction(answer, c).equivalent);
+  if (matching.length === 0) {
     const d = matchesFunction(answer, candidates[0]!).differences;
     return {
       correct: false,
@@ -462,6 +464,9 @@ export function detectSeqEquation(
       ],
     };
   }
+  // Prefer the matching candidate with the most don't cares (e.g. FF excitation from the
+  // next-state table), so filling '-' with 0/1 in the excitation table cannot bypass eq.dc.
+  const f = matching.reduce((best, c) => (c.dc.length > best.dc.length ? c : best));
   const lits = exprCost(answer).literals;
   const best = minLiterals(f);
   if (lits <= best) return ok();

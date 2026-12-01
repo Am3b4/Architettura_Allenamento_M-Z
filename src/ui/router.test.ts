@@ -22,6 +22,11 @@ describe('parseHash', () => {
   it('percorso sconosciuto → route null', () => {
     expect(parseHash('#/inesistente')).toEqual({ route: null, params: ['inesistente'] });
   });
+
+  it('hash malformato con % non fa crashare parseHash', () => {
+    expect(parseHash('#/teoria/%E0%A4%A')).toEqual({ route: null, params: [] });
+    expect(parseHash('#/allenamento/100%')).toEqual({ route: null, params: [] });
+  });
 });
 
 describe('href', () => {

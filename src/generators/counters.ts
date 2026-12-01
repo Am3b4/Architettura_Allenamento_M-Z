@@ -131,12 +131,17 @@ function genCounterSync(seed: number, difficulty: Difficulty): Exercise {
         });
     }
   }
+  const cycleOrder = direction === 'down' ? [...sy.sequence].reverse() : sy.sequence;
+  const nextMap: Record<string, string> = Object.fromEntries(
+    cycleOrder.map((s, i) => [bin(s, n), bin(cycleOrder[(i + 1) % cycleOrder.length]!, n)]),
+  );
   const seqItem: ValueItem = {
     field: 'S',
     value,
     typical: typicals(value, typ),
     errorId: 'cnt.state',
     perDiff: true,
+    nextMap,
   };
 
   // --- table (next state and/or excitations), columns as truth-table outputs
@@ -161,7 +166,6 @@ function genCounterSync(seed: number, difficulty: Difficulty): Exercise {
   const tabExpected: Record<string, string> = {};
   for (const o of outputs) tabExpected[`T.${o}`] = column(columns[o]!);
 
-  const cycleOrder = direction === 'down' ? [...sy.sequence].reverse() : sy.sequence;
   const cycle = (order: number[]) => [...order, order[0]!].map((v) => bin(v, n)).join(' → ');
   const FF = ffType;
   const yList = stateVars.join(' ');
@@ -362,12 +366,21 @@ function genCounterAsync(seed: number, difficulty: Difficulty): Exercise {
         note: 'Hai contato nel verso opposto a quello richiesto.',
       });
   }
+  const asyncNextMap: Record<string, string> = {};
+  for (let s = 0; s < k; s++) {
+    const nxt = up ? (s + 1 === k ? reset.resetTo : s + 1) : s === 0 ? reset.resetTo : s - 1;
+    asyncNextMap[bin(s, n)] = bin(nxt, n);
+  }
+  const hasConsistentNext = correct.every(
+    (s, i) => i === 0 || bin(s, n) === asyncNextMap[bin(correct[i - 1]!, n)],
+  );
   const seqItem: ValueItem = {
     field: 'S',
     value,
     typical: typicals(value, typ),
     errorId: 'cnt.state',
     perDiff: true,
+    ...(hasConsistentNext ? { nextMap: asyncNextMap } : {}),
   };
 
   // Reset function over y_{n-1}..y_0: 1 on the trigger state, 0 on the stable states,

@@ -113,6 +113,15 @@ describe.each(stores)('store (%s)', (_name, make) => {
     expect((await s.importData(await src.exportData())).ok).toBe(true);
     expect((await s.listAttempts()).map((a) => a.id)).toEqual(['a1']);
   });
+
+  it('recordAttempt saves attempt and updates review queue atomically', async () => {
+    const s = await make();
+    await s.recordAttempt(att(1), () => 'num.ieee754.enc');
+    expect((await s.listAttempts()).map((a) => a.id)).toEqual(['a1']);
+    const q = await s.listReview();
+    expect(q).toHaveLength(1);
+    expect(q[0]!.errorId).toBe('err1');
+  });
 });
 
 describe('persistence', () => {
@@ -284,5 +293,83 @@ describe('schema v2: simulazioni e metadati', () => {
       exams: [{ id: 1 }],
     });
     expect(r).toEqual({ error: expect.stringContaining('simulazione') });
+  });
+
+  it('rifiuta import con answers non stringa, chiavi prototype o simulazioni duplicate', () => {
+    const badAnswers = att(1, { answers: { x: 123 as unknown as string } });
+    expect(
+      'error' in
+        migrateExport({
+          app: 'allenamento-architettura-mz',
+          schemaVersion: 2,
+          attempts: [badAnswers],
+          review: [],
+        }),
+    ).toBe(true);
+    const dupExams = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 2,
+      attempts: [],
+      review: [],
+      exams: [exam('e1', '2026-01-01T10:00:00Z'), exam('e1', '2026-01-02T10:00:00Z')],
+    });
+    expect('error' in dupExams).toBe(true);
+    const counts = errorCounts([
+      att(1, { result: [{ partId: 'p', score: 0, max: 1, errors: ['toString', 'constructor'] }] }),
+    ]);
+    expect(counts['toString']).toBe(1);
+    expect(counts['constructor']).toBe(1);
+  });
+
+  it('valida currentIndex e notes in ExamSession', () => {
+    const valid = exam('e2', '2026-01-01T10:00:00Z');
+    valid.currentIndex = 0;
+    valid.notes = ['appunti esercizio 1'];
+    const ok = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 2,
+      attempts: [],
+      review: [],
+      exams: [valid],
+    });
+    expect('error' in ok).toBe(false);
+    if (!('error' in ok)) {
+      expect(ok.exams[0]!.currentIndex).toBe(0);
+      expect(ok.exams[0]!.notes).toEqual(['appunti esercizio 1']);
+    }
+    const badIdx = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 2,
+      attempts: [],
+      review: [],
+      exams: [{ ...valid, currentIndex: 5 }],
+    });
+    expect('error' in badIdx).toBe(true);
+    const badNotes = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 2,
+      attempts: [],
+      review: [],
+      exams: [{ ...valid, notes: ['a', 'b'] }],
+    });
+    expect('error' in badNotes).toBe(true);
+    const withSeed = { ...valid, seed: 987654 };
+    const okSeed = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 2,
+      attempts: [],
+      review: [],
+      exams: [withSeed],
+    });
+    expect('error' in okSeed).toBe(false);
+    if (!('error' in okSeed)) expect(okSeed.exams[0]!.seed).toBe(987654);
+    const badSeed = migrateExport({
+      app: 'allenamento-architettura-mz',
+      schemaVersion: 2,
+      attempts: [],
+      review: [],
+      exams: [{ ...valid, seed: -5 }],
+    });
+    expect('error' in badSeed).toBe(true);
   });
 });

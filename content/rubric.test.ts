@@ -38,9 +38,9 @@ describe('rubric (PRD §7)', () => {
 });
 
 describe('rubric × detectors', () => {
-  it('E5: −18.76 truncated costs 0.25 of the encoding part (UAC-ENG-5)', () => {
+  it('E5: −21.76 truncated costs 0.25 of the encoding part (UAC-ENG-5)', () => {
     const part = resolveRubric(RUBRICS.E5).find((p) => p.id === 'codifica')!;
-    expect(gradeDetection(part, detectHalfEncoding(-18.76, { hex: 0xccb0 })).score).toBe(0.75);
+    expect(gradeDetection(part, detectHalfEncoding(-21.76, { hex: 0xcd70 })).score).toBe(0.75);
   });
 
   it('every item id emitted by the detectors exists in the rubric', () => {

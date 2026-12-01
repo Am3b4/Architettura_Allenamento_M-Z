@@ -21,7 +21,10 @@ export function VoteChart(props: { points: VotePoint[] }) {
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
   const x = (i: number) => PAD.l + (points.length === 1 ? iw / 2 : (i * iw) / (points.length - 1));
-  const y = (v: number) => PAD.t + ih - (v / 30) * ih;
+  const y = (v: number) => {
+    const clamped = Math.max(0, Math.min(30, v));
+    return PAD.t + ih - (clamped / 30) * ih;
+  };
   const day = (d: string) => new Date(d).toLocaleDateString('it-IT');
   const h = hover === null ? null : points[hover];
   return (
@@ -62,7 +65,19 @@ export function VoteChart(props: { points: VotePoint[] }) {
               width={24}
               height={ih}
               fill="transparent"
+              tabIndex={0}
+              role="button"
+              aria-label={`${day(p.date)}${p.dsa ? ' (DSA)' : ''}: ${fmtPts(p.vote)}/30`}
               onMouseEnter={() => setHover(i)}
+              onFocus={() => setHover(i)}
+              onBlur={() => setHover(null)}
+              onClick={() => setHover(hover === i ? null : i)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setHover(hover === i ? null : i);
+                }
+              }}
             />
           </g>
         ))}
@@ -83,22 +98,17 @@ export function VoteChart(props: { points: VotePoint[] }) {
             )}
           </>
         )}
-        {h && hover !== null && (
-          <g
-            class="tooltip"
-            transform={`translate(${Math.min(x(hover), W - 130)},${Math.max(y(h.vote) - 44, 0)})`}
-          >
-            <rect width={124} height={36} rx={4} />
-            <text x={8} y={15}>
-              {day(h.date)}
-              {h.dsa ? ' (DSA)' : ''}
-            </text>
-            <text x={8} y={30} class="strong">
-              {fmtPts(h.vote)}/30
-            </text>
-          </g>
-        )}
       </svg>
+      <p class="chart-readout small" aria-live="polite">
+        {h ? (
+          <>
+            {day(h.date)}
+            {h.dsa ? ' (DSA)' : ''}: <strong>{fmtPts(h.vote)}/30</strong>
+          </>
+        ) : (
+          <span class="muted">Passa o tocca un punto per leggere data e voto.</span>
+        )}
+      </p>
       <figcaption class="muted">Linea tratteggiata: sufficienza (18/30).</figcaption>
     </figure>
   );

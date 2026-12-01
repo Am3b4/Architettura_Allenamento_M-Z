@@ -5,7 +5,7 @@ import type { ExerciseCorrection, SelfInput } from '../engine/correct';
 import type { Answers, Exercise } from '../engine/exercise';
 import { RUBRICS } from '../../content/rubric';
 import type { RubricItem } from '../engine/grading';
-import { applyAttempt, type Attempt, type AttemptMode } from '../storage';
+import type { Attempt, AttemptMode } from '../storage';
 import { getStore } from './store';
 
 export function buildAttempt(
@@ -66,9 +66,7 @@ let queue: Promise<void> = Promise.resolve();
 export function recordAttempt(a: Attempt): Promise<void> {
   const run = queue.then(async () => {
     const s = await getStore();
-    await s.putAttempt(a);
-    const review = await s.listReview();
-    await s.putReview(applyAttempt(review, a, (id) => rubricItem(id)?.theory));
+    await s.recordAttempt(a, (id) => rubricItem(id)?.theory);
   });
   queue = run.catch(() => undefined);
   return run;

@@ -8,9 +8,9 @@
 | Campo | Valore |
 |---|---|
 | Ultimo aggiornamento | 01/12/2026 |
-| Fase completata | **Fase 6 — Argomenti P2** |
-| **Prossima fase** | **Fase 7 — Rifinitura** (PWA offline UAC-PLT-8, strumenti interattivi, accessibilità; vedi `docs/PIANO.md`) |
-| Stato della fase in corso | non iniziata |
+| Fase completata | **Fase 7 — Rifinitura e nuove funzionalità** (locale) |
+| **Prossima fase** | Verifica manuale nel browser (PWA offline, tema, laboratorio) e push su conferma |
+| Stato della fase in corso | **Fase 7 — completata in locale** |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,7 +19,13 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [ ] (da compilare all'avvio della fase)
+- [x] 1. PWA offline (UAC-PLT-8): manifest + icona maskable, plugin Vite locale `scripts/pwa-sw-plugin.mjs` (`dist/sw.js`) con test unitario, registrazione in produzione e banner aggiornamento in `App.tsx`
+- [x] 2. Pagina «Laboratorio» (`#/laboratorio`) con IEEE 754 half, K-map 2–4 var, analizzatore booleano, basi/Ca2/codici, automi, waveform SVG e circuiti SVG interattivi
+- [x] 3. Guide approfondite passo-passo E1–E6 / E6-bis (`content/theory/guida.*.md`) + Formulario rapido («Bigino») + collegamenti da Home, Teoria ed ExerciseView
+- [x] 4. Didattica esame: stampa PDF (`@media print`), condivisione link appello/esercizio, aiuti progressivi (3 livelli), diff visivo cella-cella, Sprint lampo (5 domande), piano studio + heatmap 8 settimane
+- [x] 5. Motori & a11y: tema chiaro/scuro/sistema, test contrasto WCAG AA (`scripts/contrast.test.mjs`), scorciatoie tastiera (`?`, `Ctrl+Invio`, `Alt+←/→`), `e3.tab.charff`, `stepChain` E6, `mux2` E4, errore propagato registri/contatori
+- [ ] 6. Verifica manuale nel browser (PWA offline, stampa PDF, contrasti visivi) prima del `git push`
+- [x] 7. Controlli automatici (`lint`, `test`, `build`, `check:copyright`, `check:size`) e allineamento `docs/UAC.md` e `docs/PIANO.md`
 
 ## Decisioni prese (non ridiscutere)
 
@@ -73,20 +79,14 @@
 - E2 senza realizzazione: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
 - Le spiegazioni passo-passo della semplificazione E6 sono generiche (forma minima dai motori, non la catena di teoremi): i passaggi si autovalutano.
 - Export/import JSON verificati solo dai test di storage (round-trip), non cliccati nel browser (il download crea un file).
-- Senza test automatici (verificati solo nel browser): anteprima espressioni (COR-2), checklist di autovalutazione (COR-6), pannello Teoria (THE-3), leggibilità e zoom delle figure su mobile (FIG-1). UAC-TRN-3 verificato su dati di test, non su uno storico reale.
-- Diagramma degli automi (`src/figures/fsm.ts`): con 4+ stati e molte transizioni le etichette al centro si affollano (leggibile ma migliorabile: layout o etichette sfalsate).
-- E3: rilevato solo "riga errata" nella tabella; l'errore "equazione caratteristica del FF sbagliata" (`e3.tab.charff`) non è riconosciuto in automatico. Il generatore E3 non usa FF SR.
-- E4 da figura: manca la variante d'esame "realizza f con due livelli di MUX 2-a-1" (esame 02/2026).
+- Senza test automatici (verificati solo nel browser): anteprima espressioni (COR-2), checklist di autovalutazione (COR-6), pannello Teoria (THE-3), zoom figure (FIG-1), UI laboratorio/stampa/heatmap/PWA (`vite preview`).
+- E3: il generatore non usa FF SR. `e3.tab.charff` è ora rilevato automaticamente via `charFfAlt`.
 - E1: "condizione interpretata male" / "sovrapposizioni non gestite" non si distinguono in automatico (contano come transizioni/uscite errate, stima via mappatura degli stati); "FF diverso da quello richiesto" non può capitare (pin fissi). Realizzazioni all-NAND e a porte di E2 restano in autovalutazione.
 - Fase 5: PLA e ROM verificate solo dai test (nel browser provati E1, rete di MUX, tabella triangolare, simulazione); input dell'automa scomodo con molti stati (una cella per simbolo).
 - Originalità: le figure PLA/circuito degli esami non sono nel testo estratto e non sono state confrontate con la banca (rischio basso: gli esercizi PLA della banca sono sintesi di funzioni diverse).
 - Fase 4: manca la **simulazione reale cronometrata** (2 h 30) come prova d'uso: da fare dall'utente.
 - Senza test automatici (verificati solo nel browser): timer, salvataggio automatico al ricaricamento, pausa, consegna allo scadere (EXM-3/4), grafico dei voti.
-- Simulazione: dopo un ricaricamento si torna all'esercizio E1 (l'indice corrente non è salvato); il tempo per esercizio conta solo gli esercizi visualizzati.
 - Ripasso: se il tentativo A viene risalvato dopo che un tentativo B ha toccato la stessa voce, l'effetto di A non viene annullato ma riapplicato (caso raro: autovalutazione modificata a posteriori).
-- Fase 6: negli esercizi a catena (stato del registro dopo ogni clock, contenuto dopo più cicli) un errore a un passo si ripercuote sui successivi e viene contato più volte (il check `values` confronta con i valori assoluti, niente errore propagato).
-- Fase 6: verificati nel browser l'apertura e la soluzione di tutti i generatori P2 e la correzione del contatore sincrono; gli altri tipi di correzione solo dai test.
-- `src/ui/pages/Placeholder.tsx` non è più usato (creato in Fase 0: cancellarlo richiede conferma).
 
 ## Note per la prossima sessione
 
@@ -122,3 +122,4 @@
 | 4 — MVP completo | 01/12/2026 | `5215319` (pushato, CI verde) | Simulazione E1–E6 (distribuzioni reali, DSA, timer, autosave, voto), schema v2, ripasso Leitner, statistiche con andamento voti e backup, test ancore teoria; 496 test; phase-verifier OK (REV-4 segnato parziale per errore: il `topic` della voce è già la teoria del criterio) |
 | 5 — Correzione automatica dei sequenziali | 01/12/2026 | `6fa7d92` (pushato, CI verde) | E1 strutturato (automa per equivalenza, errore propagato, equazioni per simulazione), automa E3 per nome, MUX/ROM/PLA per simulazione + minimo MUX, minimizzazione automi con tabella triangolare (`fsm-min`, FSMMIN); 533 test; phase-verifier OK (COR-9/10, ENG-13/14 soddisfatti) |
 | 6 — Argomenti P2 | 01/12/2026 | `3875fe7` (pushato, CI verde) | Check `values`, motori codes/registers, ripple carry, rubriche e tipologie fuori esame COD/ARIT/REG/CNT/BUS, 8 generatori, teoria cod/reg + comb a n bit; 657 test; phase-verifier OK (THE-7/8) |
+| 7 — Rifinitura e nuove feature | 01/12/2026 | (locale) | PWA offline (`sw.js` + test), tema Chiaro/Scuro/Sistema + contrast WCAG AA, Laboratorio completo (IEEE/K-map/Boole/Num/Automi/Waveform/Circuiti), 7 Guide d’esame E1–E6 + Formulario, stampa PDF, link condivisibili, aiuti, diff visivo, Sprint, heatmap/piano, `e3.tab.charff`, `stepChain`, `mux2`, errore propagato |

@@ -1,6 +1,6 @@
 # Interi con segno: modulo e segno, Ca1, Ca2
 
-> Fonti: Slide Lez. 4 (Gorla 2014); esami Massini 2025–2026, tipologia E6 (variante complemento a 2).
+> Fonti: Slide del corso (Lez. 4); appelli recenti, tipologia E6 (variante complemento a 2).
 
 Sintesi: con *n* bit si hanno 2<sup>n</sup> configurazioni, che si possono leggere senza segno oppure con una delle tre codifiche dei numeri relativi. All'esame la codifica che conta è il **complemento a 2 (Ca2)**: si chiede di interpretare una stringa sia come naturale sia come Ca2, di rappresentare un numero su *n* bit (segnalando se non entra), di calcolare X+Y e X−Y e di dire se c'è overflow. L'overflow si decide **dai segni**, mai dal riporto uscente.
 

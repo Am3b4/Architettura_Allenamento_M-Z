@@ -66,7 +66,7 @@ export interface HalfFields {
 export interface HalfValue {
   /** Raw 16-bit pattern, 0..0xFFFF. */
   bits: number;
-  /** Uppercase, 4 digits, prefixed: '0x4FC0'. */
+  /** Uppercase, 4 digits, prefixed: '0x4EC0'. */
   hex: string;
   fields: HalfFields;
   /** Exact value represented by `bits` (±Infinity, NaN allowed). */

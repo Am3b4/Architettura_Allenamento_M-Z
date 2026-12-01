@@ -153,4 +153,12 @@ describe('correzione alla consegna (UAC-EXM-4)', () => {
       }
     }
   });
+
+  it('seed deterministico: stessa composizione condivisa e salvata nella sessione', () => {
+    const a = composeExam(DEFAULT_CONFIG, new Set(), 123456);
+    const b = composeExam(DEFAULT_CONFIG, new Set(), 123456);
+    expect(a).toEqual(b);
+    const s = newExamSession('sh1', DEFAULT_CONFIG, a.items, new Date(), 123456);
+    expect(s.seed).toBe(123456);
+  });
 });

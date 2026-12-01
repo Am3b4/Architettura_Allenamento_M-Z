@@ -16,6 +16,7 @@ export type FieldValue =
   /** `bits` from the three fields (if all filled) and/or `hex` (if filled). */
   | { kind: 'ieee'; bits?: number; hex?: number }
   | { kind: 'boolExpr'; value: BoolExpr }
+  | { kind: 'stepChain'; steps: { expr: BoolExpr; rule: string }[] }
   /** One array per output, in field order. */
   | { kind: 'truthTable'; values: Record<string, Tri[]> }
   | { kind: 'indexList'; form: 'sop' | 'pos' | 'unknown'; indices: number[] }
@@ -179,13 +180,17 @@ function parseFsmTable(
 ): FieldParse {
   const { id, inputs, outputWidth } = field;
   const get = (k: string) => (answers[`${id}.${k}`] ?? '').trim();
+  const model = get('model');
   const n = fsmRowCount(id, answers);
   const rows: number[] = [];
   for (let k = 0; k < n; k++) {
-    const filled = [get(`${k}.name`), get(`${k}.out`), ...inputs.map((x) => get(`${k}.${x}`))];
+    const filled = [
+      get(`${k}.name`),
+      ...(model === 'moore' ? [get(`${k}.out`)] : []),
+      ...inputs.map((x) => get(`${k}.${x}`)),
+    ];
     if (filled.some((v) => v !== '')) rows.push(k);
   }
-  const model = get('model');
   if (rows.length === 0 && model === '') return EMPTY;
   if (model !== 'mealy' && model !== 'moore') return invalid('Scegli il modello: Mealy o Moore.');
   if (rows.length === 0) return invalid('Scrivi almeno uno stato.');
@@ -382,6 +387,31 @@ function parsePla(field: Extract<AnswerField, { kind: 'pla' }>, answers: Answers
   return { status: 'ok', value: { kind: 'pla', products, or } };
 }
 
+function parseStepChain(
+  field: Extract<AnswerField, { kind: 'stepChain' }>,
+  answers: Answers,
+): FieldParse {
+  const { id, vars } = field;
+  const n = listCount(id, answers, 16);
+  const steps: { expr: BoolExpr; rule: string }[] = [];
+  for (let k = 0; k < n; k++) {
+    const text = (answers[`${id}.${k}.expr`] ?? '').trim();
+    const rule = (answers[`${id}.${k}.rule`] ?? '').trim();
+    if (!text && !rule) continue;
+    if (!text) return invalid(`Passaggio ${k + 1}: scrivi l’espressione algebrica.`);
+    const r = parseBool(text);
+    if (!r.ok) return invalid(`Passaggio ${k + 1}: ${r.error}`, r.position);
+    const unknown = variables(r.value).filter((v) => !vars.includes(v));
+    if (unknown.length)
+      return invalid(
+        `Passaggio ${k + 1}: variabil${unknown.length > 1 ? 'i' : 'e'} non previst${unknown.length > 1 ? 'e' : 'a'}: ${unknown.join(', ')}.`,
+      );
+    steps.push({ expr: r.value, rule });
+  }
+  if (!steps.length) return EMPTY;
+  return { status: 'ok', value: { kind: 'stepChain', steps } };
+}
+
 /** Parses one field of an exercise from the answers (empty / invalid / ok). */
 export function parseField(field: AnswerField, answers: Answers): FieldParse {
   if (field.kind === 'ieee') return parseIeee(field.id, answers);
@@ -391,6 +421,7 @@ export function parseField(field: AnswerField, answers: Answers): FieldParse {
   if (field.kind === 'triangle') return parseTriangle(field, answers);
   if (field.kind === 'muxNet') return parseMuxNet(field, answers);
   if (field.kind === 'pla') return parsePla(field, answers);
+  if (field.kind === 'stepChain') return parseStepChain(field, answers);
   const text = (answers[field.id] ?? '').trim();
   if (text === '') return EMPTY;
   switch (field.kind) {

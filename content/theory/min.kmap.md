@@ -1,6 +1,6 @@
 # Mappe di Karnaugh e forme minime
 
-> Fonti: Slide Lez. 8–9 (Gorla 2014); esami Massini 2025–2026, tipologie E2 (SOP e POS minime con eventuali don't care) ed E4 (forma minima del circuito analizzato).
+> Fonti: Slide del corso (Lez. 11); appelli recenti, tipologie E2 (SOP e POS minime con eventuali don't care) ed E4 (forma minima del circuito analizzato).
 
 Sintesi: la mappa di Karnaugh è la tavola di verità disposta in modo che celle vicine differiscano per **una sola variabile**. Raggruppando celle adiacenti (a potenze di 2) si eliminano le variabili che cambiano. Raggruppando gli **1** si ottiene la SOP minima; raggruppando gli **0** si ottiene la POS minima, ma ogni gruppo si legge al contrario: la variabile che vale 1 va **complementata**. I don't care (`-` o `X`) si usano come 0 o come 1, a convenienza, ma non vanno mai coperti da soli. Il costo si misura prima in termini, poi in letterali.
 
@@ -56,7 +56,7 @@ Un **don't care** è una combinazione di ingresso che non può verificarsi (o di
 
 1. Un `-` si può contare come 1 per allargare un gruppo di 1, oppure come 0 per allargare un gruppo di 0: la scelta è libera, caso per caso.
 2. Un gruppo composto solo da `-` non serve.
-3. I `-` che nessun gruppo copre restano indeterminati e non vanno elencati né tra i mintermini né tra i maxtermini della funzione realizzata.
+3. I `-` che nessun gruppo copre restano indeterminati **nella specifica** e non vanno elencati né tra i mintermini né tra i maxtermini richiesti; nella **funzione realizzata** dal circuito, invece, ogni combinazione produce un valore fisso (0 se non coperta in SOP, 1 se non coperta dai gruppi di zeri in POS).
 4. Per verificare un risultato si confronta con la tavola **solo sulle righe non don't care**.
 
 Se la specifica testuale ha ingressi che non possono mai verificarsi (es. un codice con combinazioni non usate), le relative righe sono don't care: vedi [sintesi da specifica](#/teoria/comb/sintesi).
@@ -93,10 +93,10 @@ SOP: `b:x + yz` (2 termini, 3 letterali): il gruppo `x = 1` usa i due don't care
 
 ## Errori tipici {#errori-tipici}
 
-- **SOP non equivalente** / **POS non equivalente** (E2, stima −15 ciascuna; E4 "Non equivalente", stima −15): spesso dovuto a una mappa riempita male (indici nell'ordine binario invece che Gray). Rileggi 2–3 celle sulla tavola.
-- **Implicante non primo o ridondante** (E2, stima −5): un gruppo poteva allargarsi di più, oppure un gruppo copre solo celle già coperte.
-- **Copertura non minima** (E2, stima −10): troppi gruppi. Parti sempre dagli essenziali.
-- **Letterali non complementati nella lettura degli zeri** (E2, stima −10): nella POS la variabile che vale 1 nel gruppo va scritta complementata.
-- **POS non minima** (E2, stima −5) e **Non minima** (E4, stima −5): gruppi non massimi o non sfruttamento dei don't care.
-- **Don't care non individuati** (E2, stima −5): righe con combinazioni impossibili da segnare `-`.
+- **SOP non equivalente** / **POS non equivalente** (E2, stima −15% ciascuna; E4 "Non equivalente", stima −15%): spesso dovuto a una mappa riempita male (indici nell'ordine binario invece che Gray). Rileggi 2–3 celle sulla tavola.
+- **Implicante non primo o ridondante** (E2, stima −5%): un gruppo poteva allargarsi di più, oppure un gruppo copre solo celle già coperte.
+- **Copertura non minima** (E2, stima −10%): troppi gruppi. Parti sempre dagli essenziali.
+- **Letterali non complementati nella lettura degli zeri** (E2, stima −10%): nella POS la variabile che vale 1 nel gruppo va scritta complementata.
+- **POS non minima** (E2, stima −5%) e **Non minima** (E4, stima −5%): gruppi non massimi o non sfruttamento dei don't care.
+- **Don't care non individuati** (E2, stima −5%): righe con combinazioni impossibili da segnare `-`.
 - Tenere un gruppo con 3 o 6 celle (non è potenza di 2) o a forma non rettangolare.

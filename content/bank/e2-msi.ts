@@ -5,11 +5,13 @@
 // Ingressi: il primo della lista è il bit più significativo dell'indice di riga.
 
 import type { Difficulty } from '../../src/engine/exercise';
+import type { TopicId } from '../../src/engine/grading';
 import type { Netlist, Step, Tri } from '../../src/engine/types';
 import { buildSynthesis } from '../../src/generators/synthesis';
-import type { BankExercise } from './types';
+import { lazyBank, type BankEntry } from './types';
 
 const INSPIRED = 'tipologia E2 (esami Massini 2025–2026)';
+const E2_TOPICS: TopicId[] = ['comb.synth', 'min.kmap', 'min.sop', 'min.pos'];
 
 function make(spec: {
   n: number;
@@ -26,14 +28,25 @@ function make(spec: {
     topics: string[];
     fixedSelect?: boolean;
   };
-}): BankExercise {
+}): BankEntry {
   const { n, ...rest } = spec;
   const id = `bank:e2-${String(n).padStart(2, '0')}`;
-  return {
-    ...buildSynthesis({ id, points: 5, ...rest }),
-    originality: 'ok',
-    inspiredBy: INSPIRED,
-  };
+  return lazyBank(
+    {
+      id,
+      title: spec.title,
+      examType: 'E2',
+      rubricId: 'E2',
+      difficulty: spec.difficulty,
+      points: 5,
+      topics: E2_TOPICS,
+    },
+    () => ({
+      ...buildSynthesis({ id, points: 5, ...rest }),
+      originality: 'ok',
+      inspiredBy: INSPIRED,
+    }),
+  );
 }
 
 const b = (v: boolean): Tri => (v ? 1 : 0);
@@ -392,4 +405,4 @@ Scrivi la tavola di verità (righe nell'ordine \`A1 A0 B1 B0\`), ricava le forme
   },
 });
 
-export const E2_MSI_BANK: BankExercise[] = [e11, e12, e13, e14, e15, e16];
+export const E2_MSI_ENTRIES: BankEntry[] = [e11, e12, e13, e14, e15, e16];

@@ -3,7 +3,9 @@
 // (UAC-REV-3/4); le prossime scadenze.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { newSeed } from '../../generators';
+import { getBankMeta } from '../../../content/bank/lazy';
+import { topic } from '../../../content/topics';
+import { generator, newSeed } from '../../generators';
 import {
   dueItems,
   endOfToday,
@@ -17,7 +19,7 @@ import { loadExercise } from '../catalog';
 import { ExerciseView } from '../components/ExerciseView';
 import { href } from '../router';
 import { getStore } from '../store';
-import { topicHref, topicLabel } from '../theory';
+import { topicHref, topicLabel } from '../topics-ui';
 
 interface Group {
   key: string;
@@ -26,6 +28,13 @@ interface Group {
   items: ReviewItem[];
   dueAt: string;
   box: number;
+}
+
+function titleOf(ref: string, key: string): string {
+  const bank = getBankMeta(ref);
+  if (bank) return bank.title;
+  if (key.startsWith('gen:')) return generator(key.split(':')[1] ?? '')?.label ?? ref;
+  return ref;
 }
 
 function groups(items: ReviewItem[]): Group[] {
@@ -42,7 +51,7 @@ function groups(items: ReviewItem[]): Group[] {
     g.box = Math.min(g.box, it.box);
   }
   return [...map.values()]
-    .map((g) => ({ ...g, title: loadExercise(g.ref)?.title ?? g.ref }))
+    .map((g) => ({ ...g, title: titleOf(g.ref, g.key) }))
     .sort((a, b) => (a.dueAt < b.dueAt ? -1 : a.dueAt > b.dueAt ? 1 : 0));
 }
 
@@ -62,8 +71,13 @@ function ErrorList(props: { items: ReviewItem[] }) {
     <ul class="review-errors">
       {props.items.map((it) => (
         <li key={it.errorId}>
-          {errorLabel(it.errorId)} —{' '}
-          <a href={topicHref(it.topic)}>Teoria: {topicLabel(it.topic)}</a>
+          {errorLabel(it.errorId)}
+          {it.topic && topic(it.topic) && (
+            <>
+              {' '}
+              — <a href={topicHref(it.topic)}>Teoria: {topicLabel(it.topic)}</a>
+            </>
+          )}
         </li>
       ))}
     </ul>
@@ -75,7 +89,8 @@ function Queue() {
   useEffect(() => {
     void getStore()
       .then((s) => s.listReview())
-      .then(setQueue);
+      .then(setQueue)
+      .catch(() => setQueue([]));
   }, []);
   const active = useMemo(() => (queue ?? []).filter(isActive), [queue]);
   const dueSet = useMemo(() => new Set(dueItems(active, endOfToday())), [active]);
@@ -142,12 +157,19 @@ function Queue() {
 }
 
 function ReviewExercise(props: { id: string }) {
-  const ex = loadExercise(props.id);
+  const ex = useMemo(() => loadExercise(props.id), [props.id]);
   const [saved, setSaved] = useState<Attempt | null>(null);
-  if (!ex) return <p>Esercizio non trovato ({props.id}).</p>;
+  if (!ex)
+    return (
+      <>
+        <h1>Esercizio non trovato</h1>
+        <p>Esercizio non trovato ({props.id}).</p>
+      </>
+    );
   const ok = saved && saved.status === 'done' && saved.result.every((r) => r.score >= r.max - 1e-9);
   return (
     <>
+      <h1 class="visually-hidden">Ripasso: {ex.title}</h1>
       <p>
         <a href={href('ripasso')}>← Ripasso</a>
       </p>

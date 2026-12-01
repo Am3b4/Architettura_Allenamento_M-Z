@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RUBRICS } from '../../content/rubric';
 import { cost, parseBool, truthTable } from '../engine/bool';
+import { correctExercise } from '../engine/correct';
 import { minimizePos, minimizeSop } from '../engine/minimize';
 import type { BoolExpr } from '../engine/types';
 import type { Difficulty } from '../engine/exercise';
@@ -144,5 +145,30 @@ describe('text and expression style', () => {
             for (const m of text.matchAll(/`([^`]*)`/g))
               if (m[1]!.includes('b:')) expect(m[1]!.startsWith('b:')).toBe(true);
         }
+  });
+
+  it('bool-e6 simp: passaggi opzionali vuoti validi, passaggio errato diagnosticato', () => {
+    const gen = BOOL_GENERATORS.find((g) => g.id === 'bool-e6')!;
+    const ex = Array.from({ length: 50 }, (_, s) => gen.generate(s + 1, 2)).find(
+      (e) => e.parts[0]?.check?.kind === 'simplified' && e.parts[0].check.stepsField,
+    )!;
+    expect(ex).toBeDefined();
+    const part = ex.parts[0]!;
+    const baseAnswers = Object.assign({}, ...ex.parts.map((p) => p.expected ?? {}));
+
+    const okRes = correctExercise(RUBRICS.E6, ex, { ...baseAnswers });
+    expect(okRes.total.score).toBe(ex.points);
+    expect(okRes.corrections[part.id]!.correct).toBe(true);
+
+    const badStepRes = correctExercise(RUBRICS.E6, ex, {
+      ...baseAnswers,
+      'simp_steps.n': '1',
+      'simp_steps.0.expr': '0',
+      'simp_steps.0.rule': 'De Morgan',
+    });
+    expect(badStepRes.total.score).toBe(ex.points);
+    expect(badStepRes.corrections[part.id]!.notes.some((n) => n.includes('Passaggio 1'))).toBe(
+      true,
+    );
   });
 });

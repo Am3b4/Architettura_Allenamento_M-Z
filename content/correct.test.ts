@@ -12,8 +12,8 @@ const ieee = (id: string, bits: number): Answers => {
   return { [`${id}.sign`]: b[0]!, [`${id}.exp`]: b.slice(1, 6), [`${id}.man`]: b.slice(6) };
 };
 
-const A = 31;
-const B = -1 / 16;
+const A = 27;
+const B = -1 / 8;
 const E5: Exercise = {
   id: 'test:e5',
   examType: 'E5',
@@ -80,6 +80,22 @@ describe('resolveExercise', () => {
   it('rejects unknown or repeated rubric parts', () => {
     const bad = { ...E5, parts: [E5.parts[0]!, { ...E5.parts[1]!, rubricPart: 'codifica' }] };
     expect(() => resolveExercise(RUBRICS.E5, bad)).toThrow(/twice/);
+  });
+
+  it('distributes rounding remainder so part maxima sum exactly to exercise points', () => {
+    const e2NoReal = {
+      ...E5,
+      rubricId: 'E2',
+      points: 6,
+      parts: [
+        { ...E5.parts[0]!, id: 'tt', rubricPart: 'tavola' },
+        { ...E5.parts[0]!, id: 'sop', rubricPart: 'sop' },
+        { ...E5.parts[0]!, id: 'pos', rubricPart: 'pos' },
+      ],
+    };
+    const r = resolveExercise(RUBRICS.E2, e2NoReal);
+    const sum = Object.values(r).reduce((s, p) => s + p.max, 0);
+    expect(sum).toBe(6);
   });
 });
 

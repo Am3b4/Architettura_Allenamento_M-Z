@@ -225,4 +225,13 @@ describe('checkMinimal (UAC-ENG-8)', () => {
     expect(checkMinimal(p("(b + d')(b' + d)"), h, 'pos').minimal).toBe(true);
     expect(checkMinimal(p("b'd' + bd"), h, 'pos').isForm).toBe(false);
   });
+
+  it('handles many repeated terms in linear time', () => {
+    const terms = Array.from({ length: 400 }, () => 'ab').join(' + ');
+    const t0 = performance.now();
+    const r = checkMinimal(p(terms), { vars: ['a', 'b'], on: [3], dc: [] }, 'sop');
+    expect(r.minimal).toBe(false);
+    expect(r.redundant).toHaveLength(400);
+    expect(performance.now() - t0).toBeLessThan(100);
+  });
 });

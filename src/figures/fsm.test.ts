@@ -58,4 +58,46 @@ describe('renderer degli automi', () => {
     });
     expect(svg).toContain('Figura non disponibile');
   });
+
+  it('genera un id di marker univoco per automi diversi e coerente con marker-end', () => {
+    const s1 = renderFsmSvg(mealy);
+    const s2 = renderFsmSvg(moore);
+    const id1 = /<marker id="([^"]+)"/.exec(s1)?.[1];
+    const id2 = /<marker id="([^"]+)"/.exec(s2)?.[1];
+    expect(id1).toBeTruthy();
+    expect(id2).toBeTruthy();
+    expect(id1).not.toBe(id2);
+    expect(s1).toContain(`marker-end="url(#${id1})"`);
+    expect(s2).toContain(`marker-end="url(#${id2})"`);
+  });
+
+  it('evidenzia stato attivo e transizione attiva e gestisce 5 stati bidirezionali', () => {
+    const five: MealyFsm = {
+      kind: 'mealy',
+      states: ['S0', 'S1', 'S2', 'S3', 'S4'],
+      inputs: ['0', '1'],
+      initial: 'S0',
+      next: {
+        S0: { '0': 'S1', '1': 'S2' },
+        S1: { '0': 'S0', '1': 'S3' },
+        S2: { '0': 'S4', '1': 'S0' },
+        S3: { '0': 'S2', '1': 'S4' },
+        S4: { '0': 'S1', '1': 'S3' },
+      },
+      output: {
+        S0: { '0': '0', '1': '1' },
+        S1: { '0': '0', '1': '0' },
+        S2: { '0': '1', '1': '0' },
+        S3: { '0': '0', '1': '1' },
+        S4: { '0': '1', '1': '1' },
+      },
+    };
+    const svg = renderFsmSvg(five, {
+      activeState: 'S2',
+      activeEdge: { from: 'S0', to: 'S2' },
+    });
+    expect(svg).toContain('class="fsm-active-state"');
+    expect(svg).toContain('class="fsm-active-edge"');
+    for (const s of five.states) expect(svg).toContain(`data-state="${s}"`);
+  });
 });

@@ -2,7 +2,7 @@
 // no bank exercise of the last simulations (UAC-EXM-1/2/5), timer and vote out of 30.
 // Pure functions (no DOM), tested in Node.
 
-import { BANK } from '../../content/bank';
+import { BANK_ENTRIES } from '../../content/bank/lazy';
 import { EXAM_DEFAULTS, EXAM_DISTRIBUTIONS, EXAM_GENERATORS, EXAM_TYPES } from '../../content/exam';
 import type { Difficulty, Exercise } from '../engine/exercise';
 import { roundScore } from '../engine/grading';
@@ -39,7 +39,7 @@ export function composeExam(
   const dist = r.pick(EXAM_DISTRIBUTIONS);
   const items: ExamItem[] = EXAM_TYPES.map((type, i) => {
     const gens = EXAM_GENERATORS[type];
-    const all = BANK.filter((b) => b.examType === type);
+    const all = BANK_ENTRIES.filter((b) => b.examType === type);
     const fresh = all.filter((b) => !recent.has(b.id));
     const bank = fresh.length || gens.length ? fresh : all;
     let id: string;
@@ -99,6 +99,7 @@ export function newExamSession(
   config: ExamConfig,
   items: ExamItem[],
   now = new Date(),
+  seed?: number,
 ): ExamSession {
   return {
     id,
@@ -109,12 +110,17 @@ export function newExamSession(
     elapsedSec: 0,
     runningSince: now.toISOString(),
     status: 'running',
+    ...(seed !== undefined ? { seed } : {}),
   };
 }
 
 /** Stops the clock (pause or submission). */
 export function stopClock(s: ExamSession, now = Date.now()): ExamSession {
-  return { ...s, elapsedSec: elapsedSec(s, now), runningSince: null };
+  return {
+    ...s,
+    elapsedSec: Math.min(s.config.durationMin * 60, elapsedSec(s, now)),
+    runningSince: null,
+  };
 }
 
 export function formatClock(sec: number): string {

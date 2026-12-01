@@ -1,6 +1,6 @@
 # IEEE 754 half-precision
 
-> Fonti: specifica IEEE 754 (formato binary16), scritta da zero perché le slide Gorla 2014 non trattano il tema; esami Massini 2025–2026, tipologia E5.
+> Fonti: specifica IEEE 754 (formato binary16); appelli recenti, tipologia E5.
 
 Sintesi: il formato half usa 16 bit (1 di segno, 5 di esponente con bias 15, 10 di mantissa con bit nascosto). All'esame si chiede quasi sempre la stessa sequenza: codificare un decimale (con eventuale arrotondamento), decodificare un esadecimale, sommare o sottrarre due valori nel formato e riconvertire. Il lavoro si fa sulla forma "1,mantissa × 2<sup>E</sup>": gli errori costosi nascono da bias, bit nascosto, allineamento e normalizzazione. Per le frazioni binarie vedi [virgola fissa](#/teoria/num.basi/virgola-fissa).
 
@@ -123,7 +123,7 @@ La mantissa ha solo 10 bit dopo la virgola. Il bit subito dopo (**guardia**) e l
 
 ## Casi speciali {#casi-speciali}
 
-- **Zero**: esponente 00000 e mantissa 0. Esistono +0 (0x0000) e −0 (0x8000). Una differenza A − A dà +0.
+- **Zero**: esponente 00000 e mantissa 0. Esistono +0 (0x0000) e −0 (0x8000). Per un numero finito A, la differenza A − A dà +0.
 - **Infinito**: esponente 11111 e mantissa 0 (0x7C00 = +∞, 0xFC00 = −∞). Si ottiene con overflow: un risultato in modulo da 65520 in su si arrotonda a ∞ (65504 è il massimo finito). Esempio: 0x7BFF + 0x7BFF dà 0x7C00.
 - **NaN**: esponente 11111 e mantissa ≠ 0 (es. 0x7E00); risultato di operazioni indeterminate come ∞ − ∞.
 - **Denormalizzati**: esponente 00000 e mantissa ≠ 0. Il bit nascosto è **0** (non 1) e l'esponente reale è −14 (non −15): il valore è M × 2<sup>−24</sup>, con M letto come intero a 10 bit. Servono per i numeri sotto 2<sup>−14</sup>, con perdita graduale di precisione; il più piccolo è 0x0001 = 2<sup>−24</sup>.

@@ -29,9 +29,61 @@ function bin(n: number, len: number): string {
   return n.toString(2).padStart(len, '0');
 }
 
-/** Format a 16-bit pattern as '0x4FC0'. */
+/** Format a 16-bit pattern as '0x4EC0'. */
 export function formatHex(bits: number): string {
   return '0x' + (bits & 0xffff).toString(16).toUpperCase().padStart(4, '0');
+}
+
+export interface HalfRoundingDetail {
+  rneBits: number;
+  truncBits: number;
+  guard: 0 | 1;
+  round: 0 | 1;
+  sticky: 0 | 1;
+  exact: boolean;
+  differs: boolean;
+}
+
+/** Compares RNE vs truncation and exposes Guard/Round/Sticky bits for `x`. */
+export function halfRoundingDetail(x: number): HalfRoundingDetail {
+  if (Number.isNaN(x) || x === 0 || !Number.isFinite(x)) {
+    const bits = encodeHalf(x, 'nearestEven').bits;
+    return {
+      rneBits: bits,
+      truncBits: bits,
+      guard: 0,
+      round: 0,
+      sticky: 0,
+      exact: true,
+      differs: false,
+    };
+  }
+  const signBit = x < 0 ? 0x8000 : 0;
+  const ax = Math.abs(x);
+  let e = Math.floor(Math.log2(ax));
+  while (2 ** e > ax) e--;
+  while (2 ** (e + 1) <= ax) e++;
+  const subnormal = e < -14;
+  const qe = subnormal ? -24 : e - 10;
+  const m = ax * 2 ** -qe;
+  const r = m - Math.floor(m);
+  const guard: 0 | 1 = r >= 0.5 ? 1 : 0;
+  const rem1 = r - (guard ? 0.5 : 0);
+  const round: 0 | 1 = rem1 >= 0.25 ? 1 : 0;
+  const sticky: 0 | 1 = rem1 - (round ? 0.25 : 0) > 0 ? 1 : 0;
+  const rne = roundMagnitude(ax, 'nearestEven');
+  const tr = roundMagnitude(ax, 'truncate');
+  const rneBits = signBit | rne.pattern;
+  const truncBits = signBit | tr.pattern;
+  return {
+    rneBits,
+    truncBits,
+    guard,
+    round,
+    sticky,
+    exact: r === 0 && !rne.overflow && !tr.overflow,
+    differs: rneBits !== truncBits,
+  };
 }
 
 function fieldsOf(bits: number): HalfFields {
@@ -136,7 +188,7 @@ function fmt(x: number): string {
   return String(x).replace('-', '−');
 }
 
-/** Parse a half pattern: 0xC180, C180, c180h or 16 binary digits (spaces allowed). */
+/** Parse a half pattern: 0xC300, C300, c300h or 16 binary digits (spaces allowed). */
 export function parseHalf(input: string): ParseResult<number> {
   const raw = input.trim();
   if (raw === '') return { ok: false, error: 'Inserisci un valore (esadecimale o 16 bit binari).' };
@@ -155,7 +207,7 @@ export function parseHalf(input: string): ParseResult<number> {
   }
   return {
     ok: false,
-    error: 'Formato non riconosciuto: usa 0xC180, C180, c180h oppure 16 bit binari.',
+    error: 'Formato non riconosciuto: usa 0xC300, C300, c300h oppure 16 bit binari.',
   };
 }
 
@@ -293,12 +345,15 @@ export function encodeHalfWith(value: number, opts: EncodeHalfOptions = {}): Hal
     const mf = fractionToBinary(mant - 1, 30);
     steps.push({
       label: 'Forma normalizzata',
-      value: `1.${mf.bits === '0' && mf.exact ? '0' : mf.bits}${mf.exact ? '' : '…'} × 2^${R.e}`,
+      value: `1.${mf.bits === '0' && mf.exact ? '0' : mf.bits}${mf.exact ? '' : '…'} × 2^${R.e0}`,
     });
     steps.push({
       label: 'Esponente con bias',
       value: bin((R.e + bias) & 0x1f, 5),
-      note: `${R.e} + ${bias} = ${R.e + bias}`,
+      note:
+        R.e !== R.e0
+          ? `${R.e0} + 1 (riporto dall'arrotondamento) + ${bias} = ${R.e + bias}`
+          : `${R.e} + ${bias} = ${R.e + bias}`,
     });
     const first10 = R.floorSig - 1024;
     steps.push({
@@ -307,13 +362,16 @@ export function encodeHalfWith(value: number, opts: EncodeHalfOptions = {}): Hal
     });
   }
   if (R.inexact) {
+    const promoted = R.subnormal && R.pattern === 0x0400;
     steps.push({
       label: 'Arrotondamento',
       value: R.overflow
         ? 'overflow → ∞'
-        : R.roundedUp
-          ? "si arrotonda per eccesso (+1 sull'ultimo bit)"
-          : 'si tronca',
+        : promoted
+          ? 'arrotondato per eccesso al minimo normalizzato (2^−14)'
+          : R.roundedUp
+            ? "si arrotonda per eccesso (+1 sull'ultimo bit)"
+            : 'si tronca',
       note:
         mode === 'nearestEven'
           ? 'Al più vicino, a metà strada al pari (ultimo bit 0).'
@@ -472,18 +530,26 @@ function operation(op: 'add' | 'sub', x: number, y: number, mode: RoundingMode):
     });
   } else {
     value = total * 2 ** (small.ef - 25);
-    const k = magStr.indexOf('1');
-    const exp = big.ef - BIAS + 1 - k;
-    steps.push({
-      label: 'Normalizzazione',
-      value: `1.${magStr.slice(k + 1).replace(/0+$/, '') || '0'} × 2^${exp}`,
-      note:
-        k === 0
-          ? "Riporto in testa: si sposta a destra di 1 e si incrementa l'esponente."
-          : k === 1
-            ? 'Già normalizzato.'
-            : `Si sposta a sinistra di ${k - 1} e si decrementa l'esponente di ${k - 1}.`,
-    });
+    if (Math.abs(value) < 2 ** -14) {
+      steps.push({
+        label: 'Normalizzazione',
+        value: 'risultato denormalizzato (esponente < −14)',
+        note: 'Il modulo è minore di 2^−14: si usa esponente 00000 e bit nascosto 0.',
+      });
+    } else {
+      const k = magStr.indexOf('1');
+      const exp = big.ef - BIAS + 1 - k;
+      steps.push({
+        label: 'Normalizzazione',
+        value: `1.${magStr.slice(k + 1).replace(/0+$/, '') || '0'} × 2^${exp}`,
+        note:
+          k === 0
+            ? "Riporto in testa: si sposta a destra di 1 e si incrementa l'esponente."
+            : k === 1
+              ? 'Già normalizzato.'
+              : `Si sposta a sinistra di ${k - 1} e si decrementa l'esponente di ${k - 1}.`,
+      });
+    }
   }
   return { op, x: hx, y: hy, result: finish(encodeHalf(value, mode), steps), steps };
 }

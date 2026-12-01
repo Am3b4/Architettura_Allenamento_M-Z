@@ -1,6 +1,6 @@
 # Registri, contatori, interconnessione
 
-> Fonti: Slide Lez. 23–25 (Gorla 2014); argomento fuori dal perimetro d'esame degli scritti 2025–2026, trattato qui come allenamento (rubriche REG, CNT, BUS).
+> Fonti: Slide del corso (Lez. 23–25); argomento fuori dal perimetro d'esame degli scritti recenti, trattato qui come allenamento (rubriche REG, CNT, BUS).
 
 Sintesi: un **registro** è un gruppo di FF D con clock comune; aggiungendo logica davanti ai FF si ottengono scorrimenti, rotazioni e il registro universale. Un **contatore** è una rete sequenziale il cui stato percorre una sequenza ciclica: sincrono (tutti i FF sullo stesso clock, si sintetizza come ogni rete sequenziale) o asincrono (il clock di un FF è l'uscita del precedente). L'**interconnessione** dice come più registri si scambiano dati: MUX per scegliere la sorgente, decoder per scegliere la destinazione, mesh e bus per i casi generali.
 

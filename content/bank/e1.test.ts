@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { fsmEquivalent, simulateFsm } from '../../src/engine/fsm';
 import { validateExercise } from '../../src/generators/validate';
 import { RUBRICS } from '../rubric';
-import { E1_BANK, E1_SPECS } from './e1';
+import { E1_SPECS } from './e1';
+import { E1_BANK } from './index';
 
 function sequences(symbols: string[], maxLen: number): string[][] {
   const out: string[][] = [];

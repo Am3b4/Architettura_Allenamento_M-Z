@@ -38,7 +38,13 @@ function nextOf(fsm: Fsm, s: string, i: string): string | undefined {
 /** Round-0 distinguishing input: null = Moore state output, undefined = not distinguished. */
 function outputDiff(fsm: Fsm, a: string, b: string): { input: string | null } | undefined {
   if (fsm.kind === 'moore') {
-    return fsm.output[a] !== fsm.output[b] ? { input: null } : undefined;
+    if (fsm.output[a] !== fsm.output[b]) return { input: null };
+    for (const i of fsm.inputs) {
+      const ta = nextOf(fsm, a, i);
+      const tb = nextOf(fsm, b, i);
+      if ((ta === undefined) !== (tb === undefined)) return { input: i };
+    }
+    return undefined;
   }
   for (const i of fsm.inputs) {
     const ta = nextOf(fsm, a, i);

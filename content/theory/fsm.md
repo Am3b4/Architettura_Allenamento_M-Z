@@ -1,6 +1,6 @@
 # Automi di Mealy e di Moore
 
-> Fonti: Slide Lez. 14–15 (Gorla 2014); esami Massini 2025–2026, tipologie E1 (disegnare l'automa di un riconoscitore di sequenza) ed E3 (ricavare l'automa da un circuito).
+> Fonti: Slide del corso (Lez. 17–19); appelli recenti, tipologie E1 (disegnare l'automa di un riconoscitore di sequenza) ed E3 (ricavare l'automa da un circuito).
 
 Sintesi: un automa a stati finiti descrive il comportamento di una rete sequenziale con un numero finito di **stati**. In un automa di **Mealy** l'uscita dipende dallo stato e dall'ingresso corrente (si scrive sulle **transizioni**); in uno di **Moore** dipende solo dallo stato (si scrive sugli **stati**). Per lo scritto bisogna saper: costruire il diagramma e la tabella degli stati di un riconoscitore di sequenza (gestendo le sovrapposizioni), passare da un modello all'altro, e ridurre al minimo il numero di stati. Il numero di stati determina il numero di FF (`⌈log₂ n⌉`), quindi un automa non minimo costa punti e circuito.
 

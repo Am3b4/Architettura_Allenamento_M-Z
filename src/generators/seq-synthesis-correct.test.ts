@@ -127,6 +127,30 @@ describe('E1: correzione automatica', () => {
     expect(errorIds(g, 'a')).toEqual({ 'e1.aut.model': 1 });
   });
 
+  it('automa di Mealy equivalente quando è richiesto Moore: nessuna doppia penalità sugli stati', () => {
+    const mooreSpec: SeqSynthesisSpec = {
+      ...spec,
+      id: 'test:e1moore',
+      fsm: {
+        kind: 'moore',
+        states: ['A', 'B', 'C', 'D'],
+        inputs: ['0', '1'],
+        initial: 'A',
+        next: {
+          A: { '0': 'A', '1': 'B' },
+          B: { '0': 'A', '1': 'C' },
+          C: { '0': 'D', '1': 'C' },
+          D: { '0': 'A', '1': 'B' },
+        },
+        output: { A: '0', B: '0', C: '0', D: '1' },
+      },
+      encoding: { A: '00', B: '01', C: '10', D: '11' },
+    };
+    const mEx = buildSeqSynthesis(mooreSpec);
+    const c = correctExercise(RUBRICS.E1, mEx, { ...expected, ...fsmToAnswers('A', r110) });
+    expect(c.corrections.a!.errors.map((e) => e.itemId)).toEqual(['e1.aut.model']);
+  });
+
   it('stato ridondante: automa equivalente ma non minimo', () => {
     const red: MealyFsm = {
       ...r110,
@@ -193,6 +217,10 @@ describe('E1: correzione automatica', () => {
     expect(expected.F_z).toBe("y1x'");
     const g3 = grade({ ...expected, F_z: "y1y0'x'" });
     expect(errorIds(g3, 'd')).toEqual({ 'e1.eq.dc': 1 });
+    // Sostituire '-' con '0' nella tabella eccitazione non aggira eq.dc su J1
+    const j1Filled = expected['E.J1']!.replaceAll('-', '0');
+    const g4 = grade({ ...expected, 'E.J1': j1Filled, F_J1: "y1'y0x" });
+    expect(errorIds(g4, 'd')).toEqual({ 'e1.eq.dc': 1 });
   });
 
   it('SR con S = R = 1 nella tabella di eccitazione', () => {

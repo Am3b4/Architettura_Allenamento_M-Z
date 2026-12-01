@@ -3,6 +3,24 @@
 /** Cartelle del materiale del corso, mai ammesse nel repository. */
 export const FORBIDDEN_DIRS = ['Lezioni', 'Libro', 'Pagine', 'Esami', 'Esercizi', '.local'];
 
+/** Estensioni raster/documenti non ammesse (es. render di PDF o dispense). */
+export const FORBIDDEN_EXTS = [
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.bmp',
+  '.pptx',
+  '.docx',
+  '.odt',
+  '.djvu',
+  '.epub',
+];
+
+/** Asset esplicitamente ammessi (es. future icone PWA). */
+export const ALLOWED_ASSETS = [];
+
 /** File HTML ammessi: solo l'entry point di Vite (niente pagine TWiki salvate). */
 export const ALLOWED_HTML = ['index.html'];
 
@@ -16,8 +34,8 @@ export function findViolations(files) {
   for (const raw of files) {
     const f = raw.replaceAll('\\', '/');
     const lower = f.toLowerCase();
-    const top = f.split('/')[0];
-    if (FORBIDDEN_DIRS.some((d) => d.toLowerCase() === top?.toLowerCase())) {
+    const segments = f.split('/');
+    if (segments.some((s) => FORBIDDEN_DIRS.some((d) => d.toLowerCase() === s.toLowerCase()))) {
       out.push(`${f}: cartella del materiale del corso`);
     } else if (lower.endsWith('.pdf')) {
       out.push(`${f}: file PDF`);
@@ -25,6 +43,8 @@ export function findViolations(files) {
       out.push(`${f}: file HTML non ammesso (possibile pagina salvata)`);
     } else if (/(^|\/)[^/]*_files\//.test(f)) {
       out.push(`${f}: risorse di una pagina web salvata`);
+    } else if (FORBIDDEN_EXTS.some((ext) => lower.endsWith(ext)) && !ALLOWED_ASSETS.includes(f)) {
+      out.push(`${f}: immagine raster o documento non ammesso`);
     }
   }
   return out;

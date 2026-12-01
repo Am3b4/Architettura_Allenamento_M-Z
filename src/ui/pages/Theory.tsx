@@ -46,8 +46,17 @@ function Index() {
         AREAS.map((area) => {
           const cards = CARDS.filter((c) => c.area === area.id);
           return (
-            <section key={area.id} class="theory-area">
+            <section
+              key={area.id}
+              class={`theory-area${area.id === 'guida' ? ' theory-guides' : ''}`}
+            >
               <h2>{area.label}</h2>
+              {area.id === 'guida' && (
+                <p class="hint">
+                  Procedure dettagliate passo dopo passo per risolvere ogni tipologia dello scritto
+                  con esempi svolti e controlli rapidi prima di consegnare.
+                </p>
+              )}
               <ul>
                 {cards.map((c) => (
                   <li key={c.id}>

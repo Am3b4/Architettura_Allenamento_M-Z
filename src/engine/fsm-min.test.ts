@@ -130,6 +130,18 @@ describe('minimizeFsm: hand examples', () => {
     };
     expect(rounds(f)).toEqual({ 'A|B': 0 });
   });
+
+  it('Moore: undefined transition differs from defined one', () => {
+    const m: MooreFsm = {
+      kind: 'moore',
+      states: ['A', 'B'],
+      inputs: ['0'],
+      initial: 'A',
+      next: { A: { '0': 'B' }, B: {} },
+      output: { A: '0', B: '0' },
+    };
+    expect(rounds(m)).toEqual({ 'A|B': 0 });
+  });
 });
 
 function randomFsm(rand: () => number, kind: 'mealy' | 'moore'): Fsm {

@@ -16,62 +16,67 @@ const ids = (d: { errors: { itemId: string }[] }) => d.errors.map((e) => e.itemI
 
 describe('IEEE half encoding detector (UAC-COR-5)', () => {
   it('accepts the right answer', () => {
-    expect(detectHalfEncoding(-18.76, { bits: 0xccb1, hex: 0xccb1 })).toMatchObject({
+    expect(detectHalfEncoding(-21.76, { bits: 0xcd71, hex: 0xcd71 })).toMatchObject({
       correct: true,
     });
   });
   it('recognises truncation (UAC-ENG-5)', () => {
-    const d = detectHalfEncoding(-18.76, { hex: 0xccb0 });
+    const d = detectHalfEncoding(-21.76, { hex: 0xcd70 });
     expect(d.wrong).toBe(false);
     expect(ids(d)).toEqual(['e5.enc.round']);
     expect(d.notes[0]).toBe('Segno corretto, esponente corretto, mantissa errata dal bit 10.');
   });
-  it('recognises bias 16 and the hidden bit in the mantissa', () => {
-    const bias16 = encodeHalfWith(31, { bias: 16 }).bits;
-    expect(ids(detectHalfEncoding(31, { bits: bias16 }))).toEqual(['e5.enc.bias']);
-    const hidden = encodeHalfWith(31, { hiddenBitInMantissa: true }).bits;
-    expect(ids(detectHalfEncoding(31, { bits: hidden }))).toEqual(['e5.enc.hidden']);
+  it('recognises bias 16, bias 127 and the hidden bit in the mantissa', () => {
+    const bias16 = encodeHalfWith(27, { bias: 16 }).bits;
+    expect(ids(detectHalfEncoding(27, { bits: bias16 }))).toEqual(['e5.enc.bias']);
+    const bias127 = encodeHalfWith(27, { bias: 127 }).bits;
+    expect(ids(detectHalfEncoding(27, { bits: bias127 }))).toEqual(['e5.enc.bias']);
+    const hidden = encodeHalfWith(27, { hiddenBitInMantissa: true }).bits;
+    expect(ids(detectHalfEncoding(27, { bits: hidden }))).toEqual(['e5.enc.hidden']);
   });
   it('recognises a wrong sign', () => {
-    expect(ids(detectHalfEncoding(-304, { hex: 0x5cc0 }))).toEqual(['e5.enc.sign']);
+    expect(ids(detectHalfEncoding(-224, { hex: 0x5b00 }))).toEqual(['e5.enc.sign']);
   });
   it('hex inconsistent with correct fields costs only the hex item', () => {
-    const d = detectHalfEncoding(31, { bits: 0x4fc0, hex: 0x4fc1 });
+    const d = detectHalfEncoding(27, { bits: 0x4ec0, hex: 0x4ec1 });
     expect(d).toMatchObject({ correct: false, wrong: false });
     expect(ids(d)).toEqual(['e5.enc.hex']);
   });
   it('unexplained mantissa error is a fraction conversion error; others are wrong', () => {
-    expect(ids(detectHalfEncoding(31, { bits: 0x4fa0 }))).toEqual(['e5.enc.fraction']);
-    expect(detectHalfEncoding(31, { bits: 0x1234 }).wrong).toBe(true);
+    expect(ids(detectHalfEncoding(27, { bits: 0x4ea0 }))).toEqual(['e5.enc.fraction']);
+    expect(detectHalfEncoding(27, { bits: 0x1234 }).wrong).toBe(true);
   });
   it('describes fields', () => {
-    expect(describeFields(compareHalfFields(0x4fc0, 0xcfc0))).toBe(
+    expect(describeFields(compareHalfFields(0x4ec0, 0xcec0))).toBe(
       'Segno errato, esponente corretto, mantissa corretta.',
     );
   });
 });
 
 describe('IEEE half decoding detector', () => {
-  it('accepts −2.75 for 0xC180 and recognises typical errors', () => {
-    expect(detectHalfDecoding(0xc180, -2.75).correct).toBe(true);
-    expect(ids(detectHalfDecoding(0xc180, -1.375))).toEqual(['e5.dec.bias']); // bias 16
-    expect(ids(detectHalfDecoding(0xc180, -0.75))).toEqual(['e5.dec.hidden']);
-    expect(detectHalfDecoding(0xc180, 5).wrong).toBe(true);
+  it('accepts −3.5 for 0xC300 and recognises typical errors', () => {
+    expect(detectHalfDecoding(0xc300, -3.5).correct).toBe(true);
+    expect(ids(detectHalfDecoding(0xc300, -1.75))).toEqual(['e5.dec.bias']); // bias 16
+    expect(detectHalfDecoding(0xc300, -1.75 * 2 ** -111).errors.map((e) => e.itemId)).toEqual([
+      'e5.dec.bias',
+    ]); // bias 127
+    expect(ids(detectHalfDecoding(0xc300, -1.5))).toEqual(['e5.dec.hidden']);
+    expect(detectHalfDecoding(0xc300, 5).wrong).toBe(true);
   });
 });
 
 describe('IEEE half operation detector', () => {
-  it('−304 + 192 = 0xD700', () => {
-    expect(detectHalfOperation({ op: 'add', x: 0xdcc0, y: 0x5a00 }, 0xd700).correct).toBe(true);
+  it('−224 + 128 = 0xD600', () => {
+    expect(detectHalfOperation({ op: 'add', x: 0xdb00, y: 0x5800 }, 0xd600).correct).toBe(true);
   });
   it('propagated error from a wrong X encoding is not penalised (UAC-COR-7)', () => {
-    // Student encoded 31 as 0x4FA0 (wrong), then computed 0x4FA0 + 1/16 consistently.
-    const d = detectHalfOperation({ op: 'add', x: 0x4fc0, y: 0x2c00, studentX: 0x4fa0 }, 0x4fa4);
+    // Student encoded 27 as 0x4EA0 (wrong), then computed 0x4EA0 + 1/8 consistently.
+    const d = detectHalfOperation({ op: 'add', x: 0x4ec0, y: 0x3000, studentX: 0x4ea0 }, 0x4ea8);
     expect(d).toMatchObject({ correct: true, errors: [] });
   });
   it('recognises missing alignment and truncation', () => {
-    // 31 + 1/16 without alignment: (1.9375 + 1) × 2^4 = 47 → 0x51E0
-    expect(ids(detectHalfOperation({ op: 'add', x: 0x4fc0, y: 0x2c00 }, 0x51e0))).toEqual([
+    // 27 + 1/8 without alignment: (1.6875 + 1) × 2^4 = 43 → 0x5160
+    expect(ids(detectHalfOperation({ op: 'add', x: 0x4ec0, y: 0x3000 }, 0x5160))).toEqual([
       'e5.op.align',
     ]);
     // 1 + 3·2^-12 = 1 + 0.75 ulp: RNE → 0x3C01, truncation → 0x3C00
@@ -88,34 +93,34 @@ describe('IEEE half operation detector', () => {
 });
 
 describe('two’s complement detectors (E6-ca2, UAC-ENG-2 data)', () => {
-  it('interpretation of 111001', () => {
-    expect(detectTwosInterpretation('111001', { unsigned: 57, signed: -7 }).correct).toBe(true);
-    expect(ids(detectTwosInterpretation('111001', { signed: 57 }))).toEqual(['ca2.int.sign']);
-    expect(ids(detectTwosInterpretation('111001', { signed: -25 }))).toEqual(['ca2.int.msb']); // sign-magnitude
+  it('interpretation of 110101', () => {
+    expect(detectTwosInterpretation('110101', { unsigned: 53, signed: -11 }).correct).toBe(true);
+    expect(ids(detectTwosInterpretation('110101', { signed: 53 }))).toEqual(['ca2.int.sign']);
+    expect(ids(detectTwosInterpretation('110101', { signed: -21 }))).toEqual(['ca2.int.msb']); // sign-magnitude
   });
-  it('representation of 30 and −30 on 6 bits', () => {
-    expect(detectTwosRepresentation(30, 6, '011110').correct).toBe(true);
-    expect(ids(detectTwosRepresentation(-30, 6, '100001'))).toEqual(['ca2.rep.noplus1']);
-    expect(ids(detectTwosRepresentation(40, 6, '101000'))).toEqual(['ca2.rep.range']);
-    expect(detectTwosRepresentation(40, 6, 'outOfRange').correct).toBe(true);
+  it('representation of 26 and −26 on 6 bits', () => {
+    expect(detectTwosRepresentation(26, 6, '011010').correct).toBe(true);
+    expect(ids(detectTwosRepresentation(-26, 6, '100101'))).toEqual(['ca2.rep.noplus1']);
+    expect(ids(detectTwosRepresentation(35, 6, '100011'))).toEqual(['ca2.rep.range']);
+    expect(detectTwosRepresentation(35, 6, 'outOfRange').correct).toBe(true);
   });
   it('sum, propagated operand, carry errors', () => {
-    expect(detectTwosOperation('add', '111001', '011110', '010111').correct).toBe(true);
-    expect(detectTwosOperation('add', '111001', '011111', '011000', '011111').correct).toBe(true);
+    expect(detectTwosOperation('add', '110101', '011010', '001111').correct).toBe(true);
+    expect(detectTwosOperation('add', '110101', '011011', '010000', '011011').correct).toBe(true);
     expect(
-      detectTwosOperation('add', '111001', '011110', '011111', '011110').errors[0],
+      detectTwosOperation('add', '110101', '011010', '011111', '011010').errors[0],
     ).toMatchObject({
       itemId: 'ca2.op.carry',
       count: 1,
     });
-    // 111001 − 011110 with ~b only: 111001 + 100001 = 011010
-    expect(ids(detectTwosOperation('sub', '111001', '011110', '011010'))).toEqual(['ca2.op.sub']);
+    // 110101 − 011010 with ~b only: 110101 + 100101 = 011010
+    expect(ids(detectTwosOperation('sub', '110101', '011010', '011010'))).toEqual(['ca2.op.sub']);
   });
   it('overflow detected by carry instead of signs', () => {
-    // 111001 + 011110: carry out 1, no overflow
-    const d = detectTwosOverflow('add', '111001', '011110', true);
+    // 110101 + 011010: carry out 1, no overflow
+    const d = detectTwosOverflow('add', '110101', '011010', true);
     expect(ids(d)).toEqual(['ca2.ovf.missed']);
     expect(d.notes[0]).toMatch(/segni/);
-    expect(detectTwosOverflow('add', '011110', '000011', true).correct).toBe(true);
+    expect(detectTwosOverflow('add', '011010', '001010', true).correct).toBe(true);
   });
 });

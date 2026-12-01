@@ -60,7 +60,7 @@ function matchVariant(variants: Variant[], answer: number): Variant | undefined 
 function encodeVariants(value: number): Variant[] {
   const out: Variant[] = [];
   for (const mode of ['nearestEven', 'truncate'] as RoundingMode[]) {
-    for (const bias of [15, 14, 16]) {
+    for (const bias of [15, 14, 16, 127]) {
       for (const hidden of [false, true]) {
         const bits = encodeHalfWith(value, { mode, bias, hiddenBitInMantissa: hidden }).bits;
         const errors: string[] = [];
@@ -122,7 +122,7 @@ function decodeVariants(bits: number): { value: number; errors: string[] }[] {
   const m = (bits & 0x3ff) / 1024;
   const out: { value: number; errors: string[] }[] = [];
   if (e === 0 || e === 31) return out;
-  for (const bias of [15, 14, 16]) {
+  for (const bias of [15, 14, 16, 127]) {
     for (const hidden of [true, false]) {
       const errors: string[] = [];
       if (bias !== 15) errors.push('e5.dec.bias');

@@ -9,7 +9,12 @@ import type { Figure } from '../engine/types';
 import { renderFigure } from '../figures';
 
 const esc = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 const unesc = (s: string) =>
   s
@@ -51,6 +56,10 @@ export function figureHtml(kind: 'netlist' | 'fsm', json: string): string {
   return `<figure class="figure"><div class="figure-frame fit"><div class="figure-inner"${style}>${svg}</div></div></figure>\n`;
 }
 
+const SAFE_HTML_TAG = /^<\/?(?:sup|sub|kbd|br)\s*\/?>$/i;
+const SAFE_HREF = /^(?:#\/|\/|https:\/\/)/i;
+const SAFE_IMG_SRC = /^(?:\.\/|\/|assets\/|[^:]+$)/i;
+
 marked.use({
   renderer: {
     code(token: Tokens.Code) {
@@ -62,6 +71,24 @@ marked.use({
       const text = unesc(token.text);
       if (text.startsWith('b:')) return boolHtml(text.slice(2));
       return `<code>${esc(text)}</code>`;
+    },
+    html(token: Tokens.HTML | Tokens.Tag) {
+      return SAFE_HTML_TAG.test(token.raw.trim()) ? token.raw : esc(token.raw);
+    },
+    link(token: Tokens.Link) {
+      const inner = this.parser.parseInline(token.tokens);
+      const href = token.href.trim();
+      if (!SAFE_HREF.test(href)) return inner;
+      const title = token.title ? ` title="${esc(token.title)}"` : '';
+      return `<a href="${esc(href)}"${title}>${inner}</a>`;
+    },
+    image(token: Tokens.Image) {
+      const src = token.href.trim();
+      if (!SAFE_IMG_SRC.test(src) || /^(?:javascript|data|vbscript):/i.test(src)) {
+        return esc(token.text);
+      }
+      const title = token.title ? ` title="${esc(token.title)}"` : '';
+      return `<img src="${esc(src)}" alt="${esc(token.text)}"${title} />`;
     },
     heading(token: Tokens.Heading) {
       const m = ANCHOR.exec(token.text);

@@ -23,11 +23,11 @@ Casi di riferimento verificati (devono essere test automatici).
 
 | ID | PRD | Rel. | Criterio |
 |---|---|---|---|
-| UAC-ENG-1 | F4 | MVP | **Dato** un numero naturale in base b ∈ [2,16], **quando** viene convertito in base c, **allora** il risultato è corretto (es. 33201₄ = 993₁₀ = 2616₇). |
-| UAC-ENG-2 | F4 | MVP | **Dato** X = `111001` su 6 bit, **quando** lo si interpreta, **allora** vale 57 senza segno e −7 in Ca2; Y = 30 in Ca2 a 6 bit è `011110`; X+Y = `010111` (23, nessun overflow); il motore segnala overflow quando due operandi dello stesso segno danno risultato di segno opposto. |
-| UAC-ENG-3 | F4 | MVP | **Dato** un valore decimale, **quando** è codificato in IEEE 754 half, **allora** coincide con i riferimenti: +31 → `0x4FC0`; −1/16 → `0xAC00`; 31 + 1/16 → `0x4FC4`; 31 − 1/16 → `0x4FBC`; −304 → `0xDCC0`; +15 → `0x4B80`; −1/32 → `0xA800`. |
-| UAC-ENG-4 | F4 | MVP | **Dato** un valore hex half, **quando** è decodificato, **allora** `0xC180` → −2,75 e `0x5A00` → 192; −304 + 192 = −112 → `0xD700`. |
-| UAC-ENG-5 | F4, Q1 | MVP | **Dato** −18,76, **quando** è codificato, **allora** il motore restituisce `0xCCB1` (round-to-nearest-even, valore −18,765625) e riconosce `0xCCB0` come "troncamento" (errore tipico "arrotondamento non applicato", −0.25, non risposta completamente errata). |
+| UAC-ENG-1 | F4 | MVP | **Dato** un numero naturale in base b ∈ [2,16], **quando** viene convertito in base c, **allora** il risultato è corretto (es. 21302₄ = 626₁₀ = 1553₇). |
+| UAC-ENG-2 | F4 | MVP | **Dato** X = `110101` su 6 bit, **quando** lo si interpreta, **allora** vale 53 senza segno e −11 in Ca2; Y = 26 in Ca2 a 6 bit è `011010`; X+Y = `001111` (15, nessun overflow); il motore segnala overflow quando due operandi dello stesso segno danno risultato di segno opposto. |
+| UAC-ENG-3 | F4 | MVP | **Dato** un valore decimale, **quando** è codificato in IEEE 754 half, **allora** coincide con i riferimenti: +27 → `0x4EC0`; −1/8 → `0xB000`; 27 + 1/8 → `0x4EC8`; 27 − 1/8 → `0x4EB8`; −224 → `0xDB00`; +19 → `0x4CC0`; −1/64 → `0xA400`. |
+| UAC-ENG-4 | F4 | MVP | **Dato** un valore hex half, **quando** è decodificato, **allora** `0xC300` → −3,5 e `0x5800` → 128; −224 + 128 = −96 → `0xD600`. |
+| UAC-ENG-5 | F4, Q1 | MVP | **Dato** −21,76, **quando** è codificato, **allora** il motore restituisce `0xCD71` (round-to-nearest-even, valore −21,765625) e riconosce `0xCD70` come "troncamento" (errore tipico "arrotondamento non applicato", −0.25, non risposta completamente errata). |
 | UAC-ENG-6 | F4 | MVP | **Dato** un'operazione IEEE, **quando** viene risolta, **allora** il motore espone i passaggi: esponenti, differenza, mantissa shiftata (con bit nascosto), somma/differenza delle mantisse, normalizzazione, arrotondamento, risultato; e gestisce overflow → ±∞, zero, denormalizzati. |
 | UAC-ENG-7 | F4 | MVP | **Date** due espressioni booleane in sintassi diverse (`a'b + ab'`, `!a*b + a*~b`, `a^b`), **quando** vengono confrontate, **allora** il motore le dichiara equivalenti e, se non lo sono, elenca gli assegnamenti (mintermini) in cui differiscono. |
 | UAC-ENG-8 | F4 | MVP | **Data** una funzione con don't care fino a 6 variabili, **quando** viene minimizzata, **allora** SOP e POS minime hanno costo (numero di termini, poi di letterali) uguale all'ottimo calcolato con Quine–McCluskey esatto; tutte le soluzioni minime alternative sono accettate. |
@@ -122,3 +122,11 @@ Casi di riferimento verificati (devono essere test automatici).
 |---|---|---|
 | UAC-FIG-1 | MVP | **Dato** un esercizio di analisi combinatoria o sequenziale, **quando** viene mostrato, **allora** la figura è un SVG generato dal sito (nessuna immagine dei PDF), leggibile su desktop e zoomabile su mobile, con nomi di ingressi/uscite/FF coerenti col testo. |
 | UAC-FIG-2 | MVP | **Data** una figura con FF, **quando** è renderizzata, **allora** tipo del FF, clock ed eventuali ingressi set/reset sono riconoscibili. |
+
+## 11. Laboratorio, Guide d'esame e Accessibilità (Fase 7)
+
+| ID | Rel. | Criterio |
+|---|---|---|
+| UAC-LAB-1 | R2 | **Dato** il Laboratorio (`#/laboratorio`), **quando** l'utente lo apre, **allora** dispone di convertitore IEEE 754 half (G/R/S), mappa di Karnaugh 2–4 var, analizzatore booleano, calcolatore basi/Ca2/Hamming, simulatore automi, diagrammi temporali e circuiti SVG interattivi. |
+| UAC-THE-9 | R2 | **Dati** i 7 tipi d'esame E1–E6 e E6-bis, **quando** l'utente apre le Guide o "Guida passo-passo" / "Formulario" fuori dalla simulazione attiva, **allora** trova procedure passo-passo complete con esempi verificati e collegamenti alle schede di teoria. |
+| UAC-A11Y-1 | R2 | **Dati** tema chiaro e tema scuro, **quando** si verifica il contrasto dei token CSS, **allora** tutte le coppie testo/sfondo rispettano WCAG 2.1 AA (≥ 4,5:1) e le azioni principali sono accessibili da tastiera (`?`, `Ctrl+Invio`, `Alt+←/→`). |

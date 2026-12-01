@@ -115,4 +115,27 @@ describe('seq-analysis (E3)', () => {
     const c = correctPart(ex, tab, { ...tab.expected!, [key]: flipped }, ids);
     expect(c.errors).toEqual([{ itemId: 'e3.tab.row', count: 1 }]);
   });
+
+  it('rileva e3.tab.charff quando si applica l’equazione caratteristica di un FF sbagliato', () => {
+    const ex = SEEDS.map((s) => gen.generate(s, 2)).find((e) => {
+      const ch = e.parts.find((p) => p.id === 'b')?.check;
+      return ch?.kind === 'truthTable' && ch.charFfAlt && Object.keys(ch.charFfAlt).length > 0;
+    })!;
+    expect(ex).toBeDefined();
+    const tab = ex.parts.find((p) => p.id === 'b')!;
+    if (tab.check?.kind !== 'truthTable') throw new Error('truthTable');
+    const [colName, alts] = Object.entries(tab.check.charFfAlt!)[0]!;
+    const altFn = alts[0]!.f;
+    const altCol = Array.from({ length: 1 << altFn.vars.length }, (_, i) =>
+      altFn.on.includes(i) ? '1' : '0',
+    ).join('');
+    const c = correctPart(
+      ex,
+      tab,
+      { ...tab.expected!, [`tab.${colName}`]: altCol },
+      itemIds(ex, 'b'),
+    );
+    expect(c.errors).toEqual([{ itemId: 'e3.tab.charff' }]);
+    expect(c.notes[0]).toContain(colName);
+  });
 });

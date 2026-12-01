@@ -4,15 +4,10 @@
 // Deterministic in (seed, difficulty).
 
 import { fsmToAnswers } from '../engine/answers';
-import { formatBool, functionFromExpr } from '../engine/bool';
-import { extractExpr, FF_PINS } from '../engine/circuit';
+import { evaluate, formatBool, functionFromExpr } from '../engine/bool';
+import { extractExpr, FF_PINS, ffNext, simulateComb } from '../engine/circuit';
 import type { AnswerField, Difficulty, Exercise, ExercisePart } from '../engine/exercise';
-import {
-  allShortestSequences,
-  analyzeSequential,
-  reachableStates,
-  shortestInputSequence,
-} from '../engine/fsm';
+import { allShortestSequences, analyzeSequential, shortestInputSequence } from '../engine/fsm';
 import type { TopicId } from '../engine/grading';
 import type {
   BoolFunction,
@@ -127,36 +122,116 @@ function buildCircuit(r: Rng, p: Plan): Circuit {
   };
 }
 
-const isConstFn = (f: BoolFunction) => f.on.length === 0 || f.on.length === 1 << f.vars.length;
+function quickCheck(c: Circuit, p: Plan, r: Rng): { from: string; to: string } | null {
+  const ffs = c.netlist.components.filter(
+    (x): x is Extract<Component, { kind: 'ff' }> => x.kind === 'ff',
+  );
+  const nS = c.stateVars.length;
+  const nI = p.inputs.length;
+  const numStates = 1 << nS;
+  const numInputs = 1 << nI;
+  const stateCodes = Array.from({ length: numStates }, (_, i) => i.toString(2).padStart(nS, '0'));
+  const pinMask = new Map<string, number>();
+  let zMask = 0;
+  const adj = Array.from({ length: numStates }, () => new Set<number>());
+
+  for (let si = 0; si < numStates; si++) {
+    const stateEnv: Record<string, 0 | 1> = {};
+    for (let k = 0; k < nS; k++) {
+      stateEnv[c.stateVars[k]!] = ((si >> (nS - 1 - k)) & 1) as 0 | 1;
+    }
+    for (let xi = 0; xi < numInputs; xi++) {
+      const inEnv: Record<string, 0 | 1> = {};
+      for (let k = 0; k < nI; k++) {
+        inEnv[p.inputs[k]!] = ((xi >> (nI - 1 - k)) & 1) as 0 | 1;
+      }
+      const sigs = simulateComb(c.netlist, inEnv, stateEnv);
+      if (c.zGate) zMask |= 1 << (sigs['z'] ?? 0);
+      let nextIdx = 0;
+      for (const ff of ffs) {
+        const pins: Record<string, 0 | 1> = {};
+        for (const pin of FF_PINS[ff.type]) {
+          const val = sigs[ff.inputs[pin]!]!;
+          pins[pin] = val;
+          const k = `${ff.id}.${pin}`;
+          pinMask.set(k, (pinMask.get(k) ?? 0) | (1 << val));
+        }
+        nextIdx = (nextIdx << 1) | ffNext(ff.type, pins, stateEnv[ff.q]!);
+      }
+      adj[si]!.add(nextIdx);
+    }
+  }
+
+  for (const ff of ffs) {
+    for (const pin of FF_PINS[ff.type]) {
+      if (pinMask.get(`${ff.id}.${pin}`) !== 3) return null;
+    }
+  }
+  if (c.zGate && zMask !== 3) return null;
+
+  const initIdx =
+    p.init === 'reset'
+      ? parseInt(ffs.map((f) => (f.init === 'set' ? '1' : '0')).join(''), 2)
+      : r.int(0, numStates - 1);
+  const dist = Array<number>(numStates).fill(-1);
+  dist[initIdx] = 0;
+  const q = [initIdx];
+  for (let head = 0; head < q.length; head++) {
+    const u = q[head]!;
+    for (const v of adj[u]!) {
+      if (dist[v] === -1) {
+        dist[v] = dist[u]! + 1;
+        q.push(v);
+      }
+    }
+  }
+  if (q.length < Math.min(numStates, p.nFf === 2 ? 4 : 5)) return null;
+  const far = q.filter((s) => dist[s]! >= 2);
+  if (far.length === 0) return null;
+  return { from: stateCodes[initIdx]!, to: stateCodes[r.pick(far)]! };
+}
+
+const FALLBACK_PLAN: Plan = { nFf: 2, inputs: ['A'], types: ['D', 'D'], init: 'reset' };
+const FALLBACK_CIRCUIT: Circuit = {
+  stateVars: ['y1', 'y0'],
+  zGate: true,
+  netlist: {
+    inputs: ['A'],
+    outputs: ['z'],
+    components: [
+      { kind: 'gate', id: 'g1', type: 'xor', inputs: ['A', 'y0'], output: 'd1' },
+      { kind: 'gate', id: 'g2', type: 'not', inputs: ['y1'], output: 'd0' },
+      { kind: 'gate', id: 'gz', type: 'and', inputs: ['A', 'y1'], output: 'z' },
+      { kind: 'ff', id: 'FF1', type: 'D', inputs: { D: 'd1' }, q: 'y1', init: 'reset' },
+      { kind: 'ff', id: 'FF0', type: 'D', inputs: { D: 'd0' }, q: 'y0', init: 'reset' },
+    ],
+  },
+};
 
 // ---------------------------------------------------------------- the exercise
 
 function generateE3(seed: number, difficulty: Difficulty): Exercise {
   const r = rng(seed);
-  const p = plan(r, difficulty);
+  let p = plan(r, difficulty);
   let pick:
     | { c: Circuit; a: ReturnType<typeof analyzeSequential>; fsm: Fsm; from: string; to: string }
     | undefined;
   for (let attempt = 0; attempt < 400 && !pick; attempt++) {
     const c = buildCircuit(r, p);
+    const hit = quickCheck(c, p, r);
+    if (!hit) continue;
     const a = analyzeSequential(c.netlist, { stateOrder: c.stateVars });
-    const vars = [...c.stateVars, ...p.inputs];
-    // Every pin and the output must depend on something.
-    const pinFns = Object.values(a.excitation).flatMap((pins) =>
-      Object.values(pins).map((e) => functionFromExpr(e.expr, vars)),
-    );
-    if (pinFns.some(isConstFn)) continue;
-    if (c.zGate && isConstFn(functionFromExpr(extractExpr(c.netlist, 'z'), vars))) continue;
-    const states = a.fsm.states;
-    const from = p.init === 'reset' ? a.fsm.initial! : r.pick(states);
-    const fsm: Fsm = { ...a.fsm, initial: from };
-    const reach = reachableStates(fsm, from);
-    if (reach.length < Math.min(states.length, p.nFf === 2 ? 4 : 5)) continue;
-    const far = reach.filter((s) => (shortestInputSequence(fsm, from, s)?.length ?? 0) >= 2);
-    if (far.length === 0) continue;
-    pick = { c, a, fsm, from, to: r.pick(far) };
+    const fsm: Fsm = { ...a.fsm, initial: hit.from };
+    pick = { c, a, fsm, from: hit.from, to: hit.to };
   }
-  if (!pick) throw new Error(`E3: nessun circuito adatto (seed ${seed})`);
+  if (!pick) {
+    p = FALLBACK_PLAN;
+    const a = analyzeSequential(FALLBACK_CIRCUIT.netlist, {
+      stateOrder: FALLBACK_CIRCUIT.stateVars,
+    });
+    const fsm: Fsm = { ...a.fsm, initial: '00' };
+    pick = { c: FALLBACK_CIRCUIT, a, fsm, from: '00', to: '10' };
+  }
   const { c, a, fsm, from, to } = pick;
   const n = c.netlist;
   const vars = [...c.stateVars, ...p.inputs];
@@ -207,6 +282,62 @@ function generateE3(seed: number, difficulty: Difficulty): Exercise {
     on: [...colOf(name)].flatMap((ch, i) => (ch === '1' ? [i] : [])),
     dc: [],
   });
+  const charFfAlt: Record<string, { label: string; f: BoolFunction }[]> = {};
+  const rowsCount = 1 << vars.length;
+  for (const ff of ffs) {
+    const colName = `${ff.q}+`;
+    const correctOn = fnOf(colName).on.join();
+    const candidates: {
+      label: string;
+      compute: (pins: Record<string, 0 | 1>, q: 0 | 1) => 0 | 1;
+    }[] =
+      ff.type === 'T'
+        ? [
+            {
+              label:
+                'Hai applicato l’equazione di un flip-flop D invece di T (y+ = T invece di T ⊕ y).',
+              compute: (pins) => ffNext('D', { D: pins['T']! }, 0),
+            },
+          ]
+        : ff.type === 'D'
+          ? [
+              {
+                label:
+                  'Hai applicato l’equazione di un flip-flop T invece di D (y+ = D ⊕ y invece di D).',
+                compute: (pins, q) => ffNext('T', { T: pins['D']! }, q),
+              },
+            ]
+          : ff.type === 'JK'
+            ? [
+                {
+                  label: 'Hai scambiato J e K nell’equazione caratteristica (y+ = K·y′ + J′·y).',
+                  compute: (pins, q) => ffNext('JK', { J: pins['K']!, K: pins['J']! }, q),
+                },
+                {
+                  label: 'Con J = 1 e K = 1 il flip-flop JK commuta (y′), non mantiene lo stato.',
+                  compute: (pins, q) =>
+                    pins['J'] === 1 && pins['K'] === 1 ? q : ffNext('JK', pins, q),
+                },
+              ]
+            : [];
+    const list: { label: string; f: BoolFunction }[] = [];
+    for (const cand of candidates) {
+      const on: number[] = [];
+      for (let i = 0; i < rowsCount; i++) {
+        const env = Object.fromEntries(
+          vars.map((v, k) => [v, ((i >> (vars.length - 1 - k)) & 1) as 0 | 1]),
+        );
+        const pins = Object.fromEntries(
+          FF_PINS[ff.type].map((pin) => [pin, evaluate(a.excitation[ff.id]![pin]!.expr, env)]),
+        );
+        if (cand.compute(pins, env[ff.q]!) === 1) on.push(i);
+      }
+      if (on.join() !== correctOn) {
+        list.push({ label: cand.label, f: { vars, on, dc: [] } });
+      }
+    }
+    if (list.length) charFfAlt[colName] = list;
+  }
   const tableField: AnswerField = {
     id: 'tab',
     label: 'Tabella degli stati futuri',
@@ -264,6 +395,7 @@ function generateE3(seed: number, difficulty: Difficulty): Exercise {
         kind: 'truthTable',
         field: 'tab',
         functions: Object.fromEntries(tableOuts.map((o) => [o, fnOf(o)])),
+        ...(Object.keys(charFfAlt).length ? { charFfAlt } : {}),
       },
       solution: [
         ...a.steps.filter((s) => s.label.startsWith('Equazione dello stato futuro')),

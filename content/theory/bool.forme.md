@@ -1,6 +1,6 @@
 # Forme normali e canoniche
 
-> Fonti: Slide Lez. 6 e 8 (Gorla 2014); esami Massini 2025–2026, tipologie E6 (forma canonica SOP/POS) ed E4 (espressione dal circuito).
+> Fonti: Slide del corso (Lez. 8 e 10); appelli recenti, tipologie E6 (forma canonica SOP/POS) ed E4 (espressione dal circuito).
 
 Sintesi: una funzione si scrive in **forma normale** quando è una somma di prodotti (SOP) o un prodotto di somme (POS). Si dice **canonica** quando ogni termine contiene tutte le variabili: i prodotti sono i **mintermini**, le somme i **maxtermini**. La forma canonica è unica e si legge direttamente dalla tavola di verità: la SOP canonica elenca gli 1, la POS canonica elenca gli 0. In esame la lista `Σm(...)` o `ΠM(...)` va sempre accompagnata dall'ordine delle variabili.
 
@@ -80,8 +80,8 @@ Righe con `f = 0`: 1, 2, 6, 7, quindi `ΠM(1,2,6,7)`, cioè `b:(a + b + c')(a + 
 
 ## Errori tipici {#errori-tipici}
 
-- **Mintermine/maxtermine mancante o in più** (E6, stima −5 per occorrenza): dopo l'espansione conta i termini; devono essere esattamente tanti quanti gli indici elencati, senza doppioni. Nell'esempio sono 5 mintermini e 3 maxtermini, in totale 8.
-- **Confusione SOP/POS** (E6, stima −15): nei maxtermini la variabile **non** è complementata quando il bit vale 0 (all'opposto dei mintermini). Verifica sempre che un maxtermine valga 0 nella sua riga.
+- **Mintermine/maxtermine mancante o in più** (E6, stima −5% per occorrenza): dopo l'espansione conta i termini; devono essere esattamente tanti quanti gli indici elencati, senza doppioni. Nell'esempio sono 5 mintermini e 3 maxtermini, in totale 8.
+- **Confusione SOP/POS** (E6, stima −15%): nei maxtermini la variabile **non** è complementata quando il bit vale 0 (all'opposto dei mintermini). Verifica sempre che un maxtermine valga 0 nella sua riga.
 - Scambiare l'ordine delle variabili: se l'ordine è `a, b, c` l'indice 1 è `a'b'c`, non `ab'c'`.
 - Scrivere `Σm` con gli indici degli zeri (o `ΠM` con quelli degli uni).
 - Dimenticare i **don't care**: non appartengono né ai mintermini né ai maxtermini (vedi [don't care](#/teoria/min.kmap/dont-care)).

@@ -290,3 +290,25 @@ describe('NAND/NOR only', () => {
     expect(formatBool(n)).toBe("((NAND(a)b)'(a*NAND(b))')'");
   });
 });
+
+describe('security and limits', () => {
+  it('rejects overly long, deeply nested, or excessive negation expressions without stack overflow', () => {
+    expect(parseBool('('.repeat(200) + 'a' + ')'.repeat(200)).ok).toBe(false);
+    expect(parseBool('!'.repeat(200) + 'a').ok).toBe(false);
+    expect(parseBool('a' + "'".repeat(20)).ok).toBe(false);
+    expect(parseBool('a+'.repeat(35000) + 'b').ok).toBe(false);
+  });
+
+  it('caps variable count to avoid 2^n / 1<<31 wrap-around', () => {
+    const vars = Array.from({ length: 31 }, (_, i) => `x${i}`);
+    expect(() => equivalent(p('a'), p('b'), { vars })).toThrow(RangeError);
+    expect(() => truthTable(p('a'), vars)).toThrow(RangeError);
+  });
+
+  it('rejects pathological parseIndexList inputs quickly', () => {
+    const t0 = performance.now();
+    expect(parseIndexList('1' + ' '.repeat(400) + 'x').ok).toBe(false);
+    expect(parseIndexList('Σ' + ' '.repeat(400) + 'x').ok).toBe(false);
+    expect(performance.now() - t0).toBeLessThan(50);
+  });
+});

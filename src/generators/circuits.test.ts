@@ -55,15 +55,20 @@ describe('comb-figure', () => {
       }
   });
 
-  it('covers the three variants (gates, MUX, PLA)', () => {
+  it('covers the three variants (gates, MUX, PLA) including 2-level mux2', () => {
     const kinds = new Set<string>();
-    for (const seed of SEEDS)
+    let twoLevelMux = 0;
+    for (const seed of Array.from({ length: 40 }, (_, i) => i + 1))
       for (const d of [2, 3] as Difficulty[]) {
         const ex = gen.generate(seed, d);
         if (ex.figure?.kind !== 'netlist') continue;
-        for (const c of ex.figure.netlist.components) kinds.add(c.kind);
+        const comps = ex.figure.netlist.components;
+        for (const c of comps) kinds.add(c.kind);
+        const muxes = comps.filter((c) => c.kind === 'mux');
+        if (muxes.length === 3 && muxes.some((c) => c.id === 'M3')) twoLevelMux++;
       }
     expect(kinds).toEqual(new Set(['gate', 'mux', 'pla']));
+    expect(twoLevelMux).toBeGreaterThan(0);
   });
 
   it('every input matters', () => {

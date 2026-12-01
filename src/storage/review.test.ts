@@ -133,6 +133,31 @@ describe('box di Leitner (UAC-REV-2)', () => {
     const byRef = Object.fromEntries(q.map((it) => [sourceKey(it.exerciseRef), it.box]));
     expect(byRef).toEqual({ 'gen:ieee-half:2': 2, 'bank:e2-01': 1 });
   });
+
+  it('preserva il giorno e l’ora locale nelle scadenze e ripristina exerciseRef in undo', () => {
+    const start = new Date(2026, 2, 28, 12, 0, 0); // Mar 28 (giorno prima dell'ora legale EU)
+    let q = applyAttempt([], att('a1', { exerciseId: 'gen:ieee-half:2:111' }), topicOf, start);
+    const dueDate = new Date(q[0]!.dueAt);
+    expect(dueDate.getDate()).toBe(29);
+    expect(dueDate.getHours()).toBe(12);
+    q = applyAttempt(
+      q,
+      att('a2', { exerciseId: 'gen:ieee-half:2:222' }),
+      topicOf,
+      new Date(2026, 2, 29, 12, 0, 0),
+    );
+    expect(q[0]!.exerciseRef).toBe('gen:ieee-half:2:222');
+    const undone = applyAttempt(
+      q,
+      att('a2', {
+        exerciseId: 'gen:ieee-half:2:222',
+        result: [{ partId: 'a', score: 2, max: 2, errors: [] }],
+      }),
+      topicOf,
+      new Date(2026, 2, 29, 12, 0, 0),
+    );
+    expect(undone[0]!.exerciseRef).toBe('gen:ieee-half:2:111');
+  });
 });
 
 describe('scadenze (UAC-REV-5)', () => {

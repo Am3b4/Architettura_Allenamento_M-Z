@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { validateExercise } from '../../src/generators/validate';
 import { RUBRICS } from '../rubric';
-import { BANK } from './index';
-import { E2_BANK } from './e2';
+import { BANK, E2_BANK } from './index';
+import { BANK_ENTRIES } from './lazy';
 
 describe('banca E2', () => {
   it('ha 10 esercizi con id unici nel formato bank:e2-NN', () => {
@@ -17,7 +17,7 @@ describe('banca E2', () => {
 
   it.each(E2_BANK.map((e) => [e.id, e] as const))('%s è valido', (_id, ex) => {
     expect(validateExercise(ex, RUBRICS.E2)).toEqual([]);
-    expect(ex.originality).toBeTruthy();
+    expect(ex.originality).toBe('ok');
     expect(ex.inspiredBy).toBeTruthy();
     expect(ex.points).toBeGreaterThanOrEqual(4);
     expect(ex.points).toBeLessThanOrEqual(6);
@@ -36,5 +36,18 @@ describe('banca E2', () => {
       return f.kind === 'truthTable' && f.outputs.length === 2;
     });
     expect(two.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('i metadati lazy della banca coincidono con gli esercizi costruiti', () => {
+    expect(BANK_ENTRIES.length).toBe(BANK.length);
+    for (const entry of BANK_ENTRIES) {
+      const ex = entry.get();
+      expect(entry.title).toBe(ex.title);
+      expect(entry.examType).toBe(ex.examType);
+      expect(entry.rubricId).toBe(ex.rubricId);
+      expect(entry.difficulty).toBe(ex.difficulty);
+      expect(entry.points).toBe(ex.points);
+      expect(entry.topics).toEqual(ex.topics);
+    }
   });
 });

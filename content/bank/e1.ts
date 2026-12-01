@@ -4,9 +4,10 @@
 // Ogni esercizio ha un riferimento indipendente (`ref`) usato dai test per controllare l'automa.
 
 import type { Difficulty } from '../../src/engine/exercise';
+import type { TopicId } from '../../src/engine/grading';
 import type { FlipFlopType, Fsm, MealyFsm, MooreFsm } from '../../src/engine/types';
 import { buildSeqSynthesis, type SeqSynthesisSpec } from '../../src/generators/seq-synthesis';
-import type { BankExercise } from './types';
+import { lazyBank, type BankEntry } from './types';
 
 const INSPIRED = 'tipologia E1 (esami Massini 2025–2026)';
 
@@ -584,8 +585,31 @@ Progetta la rete come **automa di Mealy**. Flip-flop richiesti: **JK** per il bi
 
 export const E1_SPECS: E1Spec[] = [e01, e02, e03, e04, e05, e06, e07, e08, e09, e10, e11, e12];
 
-export const E1_BANK: BankExercise[] = E1_SPECS.map(({ spec }) => ({
-  ...buildSeqSynthesis(spec),
-  originality: 'ok',
-  inspiredBy: INSPIRED,
-}));
+export const E1_ENTRIES: BankEntry[] = E1_SPECS.map(({ spec }) =>
+  lazyBank(
+    {
+      id: spec.id,
+      title: spec.title,
+      examType: 'E1',
+      rubricId: 'E1',
+      difficulty: spec.difficulty,
+      points: spec.points ?? 7,
+      topics: [
+        ...new Set<TopicId>([
+          'seq.synth',
+          spec.fsm.kind === 'moore' ? 'fsm.moore' : 'fsm.mealy',
+          'ff.excit',
+          'min.kmap',
+          'min.dc',
+          ...(spec.combinational === 'rom' ? (['msi.rom'] as TopicId[]) : []),
+          ...(spec.topics ?? []),
+        ]),
+      ],
+    },
+    () => ({
+      ...buildSeqSynthesis(spec),
+      originality: 'ok',
+      inspiredBy: INSPIRED,
+    }),
+  ),
+);

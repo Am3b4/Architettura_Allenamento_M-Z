@@ -35,7 +35,13 @@ function mkAssoc(op: 'and' | 'or', args: BoolExpr[]): BoolExpr {
 
 // ---------------------------------------------------------------- parser
 
-const FUNC_RE = /^(nand|xnor|nor|xor|and|not|or)\s*\(/i;
+const MAX_EXPR_LEN = 65536;
+const MAX_INDEX_LEN = 2048;
+const MAX_DEPTH = 128;
+const MAX_VARS = 12;
+const MAX_XOR_ARITY = 8;
+
+const FUNC_RE = /(nand|xnor|nor|xor|and|not|or)\s*\(/iy;
 
 class ParseError extends Error {
   constructor(
@@ -48,7 +54,17 @@ class ParseError extends Error {
 
 class Parser {
   pos = 0;
+  private depth = 0;
   constructor(private src: string) {}
+
+  private enter(): void {
+    if (++this.depth > MAX_DEPTH) {
+      throw new ParseError('Espressione troppo annidata.', this.pos);
+    }
+  }
+  private leave(): void {
+    this.depth--;
+  }
 
   private skipWs(): void {
     while (this.pos < this.src.length && /\s/.test(this.src[this.pos]!)) this.pos++;
@@ -126,12 +142,21 @@ class Parser {
     const ch = this.peek();
     if (ch === '!' || ch === '~' || ch === '¬') {
       this.pos++;
-      return mkNot(this.parseUnary());
+      this.enter();
+      try {
+        return mkNot(this.parseUnary());
+      } finally {
+        this.leave();
+      }
     }
     let e = this.parsePrimary();
+    let post = 0;
     for (;;) {
       const c = this.peek();
       if (c === "'" || c === '’') {
+        if (++post > 8 || this.depth + post > MAX_DEPTH) {
+          throw new ParseError('Troppe negazioni consecutive.', this.pos);
+        }
         this.pos++;
         e = mkNot(e);
       } else break;
@@ -145,7 +170,13 @@ class Parser {
     if (ch === '') throw new ParseError('Espressione incompleta: manca un operando.', this.pos);
     if (ch === '(' || ch === '[') {
       this.pos++;
-      const e = this.parseOr();
+      this.enter();
+      let e: BoolExpr;
+      try {
+        e = this.parseOr();
+      } finally {
+        this.leave();
+      }
       const close = this.peek();
       const want = ch === '(' ? ')' : ']';
       if (close === '') throw new ParseError(`Parentesi '${ch}' non chiusa.`, start);
@@ -159,7 +190,8 @@ class Parser {
       return e;
     }
     if (/[A-Za-z]/.test(ch)) {
-      const m = FUNC_RE.exec(this.src.slice(this.pos));
+      FUNC_RE.lastIndex = this.pos;
+      const m = FUNC_RE.exec(this.src);
       if (m) return this.parseFunc(m[1]!.toLowerCase(), m[0].length);
       this.pos++;
       let name = ch;
@@ -187,44 +219,56 @@ class Parser {
   private parseFunc(name: string, consumed: number): BoolExpr {
     const start = this.pos;
     this.pos += consumed;
-    const args: BoolExpr[] = [];
-    if (this.peek() === ')') {
-      throw new ParseError(`${name.toUpperCase()}( ) richiede almeno un argomento.`, this.pos);
-    }
-    for (;;) {
-      args.push(this.parseOr());
-      const ch = this.peek();
-      if (ch === ',' || ch === ';') {
-        this.pos++;
-      } else if (ch === ')') {
-        this.pos++;
-        break;
-      } else if (ch === '') {
-        throw new ParseError(`Parentesi di ${name.toUpperCase()}( non chiusa.`, start);
-      } else {
-        throw new ParseError(`Atteso ',' o ')' ma trovato '${ch}'.`, this.pos);
+    this.enter();
+    try {
+      const args: BoolExpr[] = [];
+      if (this.peek() === ')') {
+        throw new ParseError(`${name.toUpperCase()}( ) richiede almeno un argomento.`, this.pos);
       }
-    }
-    const op = name as NaryOp | 'not';
-    switch (op) {
-      case 'not':
-        if (args.length !== 1) throw new ParseError('NOT richiede un solo argomento.', start);
-        return mkNot(args[0]!);
-      case 'and':
-      case 'or':
-        return mkAssoc(op, args);
-      case 'xor':
-        return args.length === 1 ? args[0]! : { kind: 'xor', args };
-      case 'xnor':
-        return args.length === 1 ? mkNot(args[0]!) : { kind: 'xnor', args };
-      default:
-        return { kind: op, args };
+      for (;;) {
+        args.push(this.parseOr());
+        const ch = this.peek();
+        if (ch === ',' || ch === ';') {
+          this.pos++;
+        } else if (ch === ')') {
+          this.pos++;
+          break;
+        } else if (ch === '') {
+          throw new ParseError(`Parentesi di ${name.toUpperCase()}( non chiusa.`, start);
+        } else {
+          throw new ParseError(`Atteso ',' o ')' ma trovato '${ch}'.`, this.pos);
+        }
+      }
+      const op = name as NaryOp | 'not';
+      switch (op) {
+        case 'not':
+          if (args.length !== 1) throw new ParseError('NOT richiede un solo argomento.', start);
+          return mkNot(args[0]!);
+        case 'and':
+        case 'or':
+          return mkAssoc(op, args);
+        case 'xor':
+          return args.length === 1 ? args[0]! : { kind: 'xor', args };
+        case 'xnor':
+          return args.length === 1 ? mkNot(args[0]!) : { kind: 'xnor', args };
+        default:
+          return { kind: op, args };
+      }
+    } finally {
+      this.leave();
     }
   }
 }
 
 /** Parse a Boolean expression written in the tolerant syntax of the site. */
 export function parseBool(src: string): ParseResult<BoolExpr> {
+  if (src.length > MAX_EXPR_LEN) {
+    return {
+      ok: false,
+      error: `Espressione troppo lunga (massimo ${MAX_EXPR_LEN} caratteri).`,
+      position: MAX_EXPR_LEN,
+    };
+  }
   try {
     return { ok: true, value: new Parser(src).parseAll() };
   } catch (err) {
@@ -302,8 +346,15 @@ function envOf(vars: string[], index: number): Record<string, 0 | 1> {
   return env;
 }
 
+function checkVarCount(n: number): void {
+  if (n > MAX_VARS) {
+    throw new RangeError(`Troppe variabili booleane (massimo ${MAX_VARS}).`);
+  }
+}
+
 export function truthTable(e: BoolExpr, vars?: string[]): TruthTable {
   const vs = vars ?? variables(e);
+  checkVarCount(vs.length);
   const values: Tri[] = [];
   for (let i = 0; i < 1 << vs.length; i++) values.push(evaluate(e, envOf(vs, i)));
   return { vars: vs, values };
@@ -321,6 +372,7 @@ export function equivalent(
   opts?: { vars?: string[]; dc?: number[] },
 ): { equivalent: boolean; vars: string[]; differences: number[] } {
   const vars = opts?.vars ?? sortedUnion(variables(a), variables(b));
+  checkVarCount(vars.length);
   const dc = new Set(opts?.dc ?? []);
   const differences: number[] = [];
   for (let i = 0; i < 1 << vars.length; i++) {
@@ -341,6 +393,7 @@ export function matchesFunction(
 ): { equivalent: boolean; differences: number[] } {
   const extra = variables(e).filter((v) => !f.vars.includes(v));
   const vars = extra.length ? sortedUnion(f.vars, extra) : f.vars;
+  checkVarCount(vars.length);
   const on = new Set(f.on);
   const dc = new Set(f.dc);
   const differences: number[] = [];
@@ -384,6 +437,7 @@ export function canonical(f: BoolFunction): {
   posText: string;
 } {
   const n = f.vars.length;
+  checkVarCount(n);
   const dcSet = new Set(f.dc);
   const onSet = new Set(f.on.filter((i) => !dcSet.has(i)));
   const minterms = [...onSet].sort((a, b) => a - b);
@@ -438,33 +492,49 @@ export function parseIndexList(
   src: string,
 ): ParseResult<{ kind: 'sop' | 'pos' | 'unknown'; indices: number[]; dc: number[] }> {
   const fail = (error: string) => ({ ok: false as const, error });
+  if (src.length > MAX_INDEX_LEN) return fail('Elenco troppo lungo.');
   let main = src.trim();
   if (main === '') return fail('Elenco vuoto.');
   let dc: number[] = [];
-  const dcMatch = /^(.*?)\s*\+\s*dc?\s*\(([^)]*)\)\s*$/i.exec(main);
-  if (dcMatch) {
-    const list = parseNumList(dcMatch[2]!);
+  const plus = main.indexOf('+');
+  if (plus >= 0) {
+    const rhs = main.slice(plus + 1).trim();
+    const dcMatch = /^dc?\s*\(([^()]*)\)$/i.exec(rhs);
+    if (!dcMatch) {
+      return fail("Elenco dei don't care non valido: usa numeri separati da virgole.");
+    }
+    const list = parseNumList(dcMatch[1]!);
     if (!list) return fail("Elenco dei don't care non valido: usa numeri separati da virgole.");
     dc = list;
-    main = dcMatch[1]!;
+    main = main.slice(0, plus).trim();
   }
   let kind: 'sop' | 'pos' | 'unknown' = 'unknown';
   let body = main;
-  const m = /^(Σ|sum|sigma|Π|prod|pi|P)?\s*([mM])?\s*\(([^)]*)\)$/i.exec(main.trim());
-  if (m) {
-    const prefix = m[1]?.toLowerCase();
+  const open = main.indexOf('(');
+  if (open >= 0 && main.endsWith(')') && main.indexOf('(', open + 1) < 0) {
+    const head = main.slice(0, open).trim();
+    const inner = main.slice(open + 1, -1);
+    const hm = /^(?:(Σ|sum|sigma|Π|prod|pi|P)(?:\s+([mM]))?|([mM]))$/i.exec(head);
+    const hmTight = /^(Σ|sum|sigma|Π|prod|pi|P)([mM])$/i.exec(head);
+    const matched = hm ?? hmTight;
+    if (head !== '' && !matched) {
+      return fail('Formato non riconosciuto: scrivi ad esempio Σm(1,3,5), ΠM(0,2) oppure 1, 3, 5.');
+    }
+    const rawPrefix = matched ? (matched[1] ?? undefined) : undefined;
+    const rawLetter = matched ? (matched[2] ?? matched[3] ?? undefined) : undefined;
+    const prefix = rawPrefix?.toLowerCase();
     const fromPrefix =
       prefix === undefined
         ? undefined
         : prefix === 'σ' || prefix === 'sum' || prefix === 'sigma'
           ? 'sop'
           : 'pos';
-    const fromLetter = m[2] === undefined ? undefined : m[2] === 'm' ? 'sop' : 'pos';
+    const fromLetter = rawLetter === undefined ? undefined : rawLetter === 'm' ? 'sop' : 'pos';
     if (fromPrefix && fromLetter && fromPrefix !== fromLetter) {
       return fail('Notazione incoerente: Σ si usa con m(…), Π con M(…).');
     }
     kind = fromPrefix ?? fromLetter ?? 'unknown';
-    body = m[3]!;
+    body = inner;
   } else if (!/^[\d\s,;]+$/.test(main)) {
     return fail('Formato non riconosciuto: scrivi ad esempio Σm(1,3,5), ΠM(0,2) oppure 1, 3, 5.');
   }
@@ -779,6 +849,11 @@ function expandXor(e: BoolExpr): BoolExpr {
       return mkNot(expandXor(e.arg));
     case 'xor':
     case 'xnor': {
+      if (e.args.length > MAX_XOR_ARITY) {
+        throw new RangeError(
+          `Troppi operandi in ${e.kind.toUpperCase()} (massimo ${MAX_XOR_ARITY}).`,
+        );
+      }
       const args = e.args.map(expandXor);
       let acc = args[0]!;
       for (const b of args.slice(1)) {

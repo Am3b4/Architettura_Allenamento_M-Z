@@ -57,7 +57,12 @@ export interface ReviewItem {
    * re-saving the same attempt (self-assessment changed) is idempotent (see review.ts).
    */
   lastAttempt?: string;
-  before?: { box: 1 | 2 | 3 | 4; dueAt: string; archivedAt?: string } | null;
+  before?: {
+    box: 1 | 2 | 3 | 4;
+    dueAt: string;
+    archivedAt?: string;
+    exerciseRef?: string;
+  } | null;
 }
 
 /** Self-assessment of one exercise part (checklist state). */
@@ -100,6 +105,12 @@ export interface ExamSession {
   status: 'running' | 'submitted' | 'graded';
   /** Seconds spent on each item (time per exam type in the statistics). */
   itemSec?: number[];
+  /** Active exercise index when paused/reloaded. */
+  currentIndex?: number;
+  /** Scratchpad notes per item (same index as items). */
+  notes?: string[];
+  /** Seed used to generate this exam session (for sharing deterministic exams). */
+  seed?: number;
   submittedAt?: string;
   /** After submission: attempt id per item (history), score and self-assessment. */
   attemptIds?: string[];

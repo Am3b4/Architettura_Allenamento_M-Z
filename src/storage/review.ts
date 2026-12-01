@@ -8,7 +8,6 @@ import type { Attempt, ReviewItem } from './types';
 /** Days until the next review for each box (1 → 3 → 7 → 14). */
 export const BOX_DAYS: Record<ReviewItem['box'], number> = { 1: 1, 2: 3, 3: 7, 4: 14 };
 
-const DAY = 86_400_000;
 const EPS = 1e-9;
 
 /**
@@ -34,7 +33,9 @@ export function endOfToday(now = new Date()): Date {
 }
 
 function due(now: Date, box: ReviewItem['box']): string {
-  return new Date(now.getTime() + BOX_DAYS[box] * DAY).toISOString();
+  const d = new Date(now);
+  d.setDate(d.getDate() + BOX_DAYS[box]);
+  return d.toISOString();
 }
 
 /** Parts that lost points and the error ids to review for each. */
@@ -77,6 +78,7 @@ export function applyAttempt(
       ...rest,
       box: before.box,
       dueAt: before.dueAt,
+      ...(before.exerciseRef ? { exerciseRef: before.exerciseRef } : {}),
       ...(before.archivedAt ? { archivedAt: before.archivedAt } : {}),
     });
   }
@@ -90,6 +92,7 @@ export function applyAttempt(
         : {
             box: it.box,
             dueAt: it.dueAt,
+            exerciseRef: it.exerciseRef,
             ...(it.archivedAt ? { archivedAt: it.archivedAt } : {}),
           };
     const next: ReviewItem = { ...it, ...change, lastAttempt: a.id, before: before ?? null };
@@ -101,10 +104,20 @@ export function applyAttempt(
   // 2. Review: move the items of this source.
   if (a.mode === 'review') {
     const ok = a.status === 'done' && errors.length === 0;
+    const limit = endOfToday(now).getTime();
+    const hasDue =
+      ok &&
+      items.some(
+        (it) => isActive(it) && sourceKey(it.exerciseRef) === src && Date.parse(it.dueAt) <= limit,
+      );
     items.forEach((it, i) => {
       if (!isActive(it) || sourceKey(it.exerciseRef) !== src) return;
-      if (!ok) touch(i, { box: 1, dueAt: due(now, 1) });
-      else if (it.box === 4) touch(i, { archivedAt: now.toISOString() });
+      if (!ok) {
+        touch(i, { box: 1, dueAt: due(now, 1) });
+        return;
+      }
+      if (hasDue && Date.parse(it.dueAt) > limit) return;
+      if (it.box === 4) touch(i, { archivedAt: now.toISOString() });
       else {
         const box = (it.box + 1) as ReviewItem['box'];
         touch(i, { box, dueAt: due(now, box) });

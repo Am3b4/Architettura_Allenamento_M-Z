@@ -4,7 +4,9 @@ import { openStore, type Store } from '../storage';
 let store: Promise<Store> | null = null;
 
 export function getStore(): Promise<Store> {
-  store ??= openStore();
+  store ??= openStore(undefined, () => {
+    store = null;
+  });
   return store;
 }
 

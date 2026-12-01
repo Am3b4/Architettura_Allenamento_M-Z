@@ -8,6 +8,10 @@ export {
   topicStats,
   weakTopics,
   examTypeStats,
+  p2TypeStats,
+  examReadiness,
+  dailyActivity,
+  studyPlan,
   errorCounts,
   topErrors,
   timeByType,
@@ -16,5 +20,5 @@ export {
   BACKUP_DAYS,
   BACKUP_MIN_ATTEMPTS,
 } from './stats';
-export type { TopicStat, GroupStat } from './stats';
+export type { TopicStat, GroupStat, ExamReadiness, DayActivity, StudyPlan } from './stats';
 export { applyAttempt, dueItems, endOfToday, isActive, sourceKey, BOX_DAYS } from './review';

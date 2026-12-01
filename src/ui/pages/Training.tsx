@@ -4,30 +4,58 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { AREAS, topic } from '../../../content/topics';
 import type { Difficulty } from '../../engine/exercise';
 import { weakTopics, type Attempt, type TopicStat } from '../../storage';
-import { KINDS, loadExercise, pickExercises, trainableTopics, type Selection } from '../catalog';
+import {
+  KINDS,
+  loadExercise,
+  pickExercises,
+  trainableTopics,
+  trainingTopics,
+  type Selection,
+} from '../catalog';
 import { ExerciseView } from '../components/ExerciseView';
 import { href } from '../router';
 import { getStore } from '../store';
-import { topicLabel } from '../theory';
+import { topicLabel } from '../topics-ui';
 
 const SESSION_KEY = 'mz-training-session';
 
 interface Session {
   ids: string[];
   index: number;
+  sprint?: boolean;
+  startedAt?: number;
 }
 
 function readSession(): Session | null {
   try {
-    const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null') as Session | null;
-    return s && Array.isArray(s.ids) && s.ids.length ? s : null;
+    const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null') as Partial<Session> | null;
+    if (
+      !s ||
+      !Array.isArray(s.ids) ||
+      !s.ids.length ||
+      !s.ids.every((x): x is string => typeof x === 'string' && x.length > 0)
+    )
+      return null;
+    const rawIdx =
+      typeof s.index === 'number' && Number.isFinite(s.index) ? Math.trunc(s.index) : 0;
+    const index = Math.max(0, Math.min(s.ids.length - 1, rawIdx));
+    return {
+      ids: s.ids,
+      index,
+      ...(s.sprint ? { sprint: true } : {}),
+      ...(typeof s.startedAt === 'number' ? { startedAt: s.startedAt } : {}),
+    };
   } catch {
     return null;
   }
 }
 
 function writeSession(s: Session) {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+  } catch {
+    // Quota or private mode: navigation still works for the current view.
+  }
 }
 
 /** Starts a training session on a selection (also used by the statistics, UAC-STA-3). */
@@ -39,6 +67,26 @@ export function startTraining(sel: Selection): boolean {
   return true;
 }
 
+/** Starts a quick 5-question sprint focused on weak topics (or a balanced mix). */
+export function startSprint(attempts: Attempt[] = []): boolean {
+  const weak = weakTopics(attempts);
+  const weakIds = [...new Set(weak.flatMap((w) => trainingTopics(w.topic)))];
+  let list = weakIds.length ? pickExercises({ topics: weakIds, difficulty: 1, count: 5 }) : [];
+  if (list.length < 5) {
+    const fallback = pickExercises({
+      kinds: ['E5', 'E6', 'E6-ca2', 'E4', 'E2'],
+      difficulty: 2,
+      count: 5 - list.length,
+    });
+    const seen = new Set(list.map((x) => x.id));
+    list = [...list, ...fallback.filter((x) => !seen.has(x.id))].slice(0, 5);
+  }
+  if (!list.length) return false;
+  writeSession({ ids: list.map((x) => x.id), index: 0, sprint: true, startedAt: Date.now() });
+  window.location.hash = href('allenamento', 'sessione');
+  return true;
+}
+
 type By = 'kind' | 'topic' | 'weak';
 
 function Setup() {
@@ -46,7 +94,7 @@ function Setup() {
   const [kinds, setKinds] = useState<string[]>(['E5']);
   const [topics, setTopics] = useState<string[]>([]);
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
-  const [count, setCount] = useState(3);
+  const [countText, setCountText] = useState('3');
   const [weak, setWeak] = useState<TopicStat[] | null>(null);
   const [error, setError] = useState('');
   const available = useMemo(() => trainableTopics(), []);
@@ -61,12 +109,19 @@ function Setup() {
   const toggle = (list: string[], set: (x: string[]) => void, id: string) =>
     set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
+  const clampCount = () => Math.min(10, Math.max(1, Math.round(Number(countText) || 1)));
+
   const start = (e: Event) => {
     e.preventDefault();
+    const finalCount = clampCount();
+    setCountText(String(finalCount));
     let sel: Selection;
-    if (by === 'kind') sel = { kinds, difficulty, count };
-    else if (by === 'topic') sel = { topics, difficulty, count };
-    else sel = { topics: (weak ?? []).map((w) => w.topic), difficulty, count };
+    if (by === 'kind') sel = { kinds, difficulty, count: finalCount };
+    else if (by === 'topic') sel = { topics, difficulty, count: finalCount };
+    else {
+      const weakExpanded = [...new Set((weak ?? []).flatMap((w) => trainingTopics(w.topic)))];
+      sel = { topics: weakExpanded, difficulty, count: finalCount };
+    }
     if ((sel.kinds && !sel.kinds.length) || (sel.topics && !sel.topics.length)) {
       setError(by === 'weak' ? 'Non ci sono ancora abbastanza dati.' : 'Scegli almeno una voce.');
       return;
@@ -91,7 +146,8 @@ function Setup() {
           ] as const
         ).map(([v, l]) => (
           <label key={v} class="pill">
-            <input type="radio" name="by" checked={by === v} onChange={() => setBy(v)} /> {l}
+            <input type="radio" name="by" value={v} checked={by === v} onChange={() => setBy(v)} />{' '}
+            {l}
           </label>
         ))}
       </fieldset>
@@ -182,6 +238,7 @@ function Setup() {
             <input
               type="radio"
               name="diff"
+              value={v}
               checked={difficulty === v}
               onChange={() => setDifficulty(v)}
             />{' '}
@@ -195,8 +252,9 @@ function Setup() {
           type="number"
           min={1}
           max={10}
-          value={count}
-          onInput={(e) => setCount(Math.min(10, Math.max(1, Number(e.currentTarget.value) || 1)))}
+          value={countText}
+          onInput={(e) => setCountText(e.currentTarget.value)}
+          onBlur={() => setCountText(String(clampCount()))}
         />
       </label>
       {error && (
@@ -204,17 +262,63 @@ function Setup() {
           {error}
         </p>
       )}
-      <p>
+      <p class="toolbar">
         <button type="submit" class="btn primary">
           Inizia
+        </button>
+        <button
+          type="button"
+          class="btn"
+          onClick={() => {
+            void getStore()
+              .then((s) => s.listAttempts())
+              .then((att) => {
+                if (!startSprint(att)) setError('Nessun esercizio disponibile per lo sprint.');
+              })
+              .catch(() => startSprint([]));
+          }}
+        >
+          Sprint lampo (5 domande)
         </button>
       </p>
     </form>
   );
 }
 
+function SprintClock(props: { startedAt: number }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const elapsed = Math.floor((Date.now() - props.startedAt) / 1000);
+  const rem = Math.max(0, 300 - elapsed);
+  const m = Math.floor(rem / 60);
+  const s = rem % 60;
+  return (
+    <span class={`clock${rem === 0 ? ' warn' : ''}`} title="Obiettivo Sprint: 5 minuti">
+      {m}:{String(s).padStart(2, '0')}
+    </span>
+  );
+}
+
 function SessionView() {
   const [session, setSession] = useState<Session | null>(() => readSession());
+  useEffect(() => {
+    if (!session) return;
+    const onNav = (e: Event) => {
+      const dir = (e as CustomEvent<number>).detail;
+      const next = session.index + dir;
+      if (next >= 0 && next < session.ids.length) {
+        const s = { ...session, index: next };
+        writeSession(s);
+        setSession(s);
+        window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener('mz:nav', onNav);
+    return () => window.removeEventListener('mz:nav', onNav);
+  }, [session]);
   if (!session)
     return (
       <>
@@ -228,7 +332,7 @@ function SessionView() {
       </>
     );
   const id = session.ids[session.index]!;
-  const ex = loadExercise(id);
+  const ex = useMemo(() => loadExercise(id), [id]);
   const go = (index: number) => {
     const s = { ...session, index };
     writeSession(s);
@@ -237,10 +341,12 @@ function SessionView() {
   };
   return (
     <>
+      <h1 class="visually-hidden">Sessione di allenamento</h1>
       <nav class="session-nav" aria-label="Sessione di allenamento">
         <span>
-          Esercizio {session.index + 1} di {session.ids.length}
+          {session.sprint ? 'Sprint · ' : ''}Domanda {session.index + 1} di {session.ids.length}
         </span>
+        {session.sprint && session.startedAt && <SprintClock startedAt={session.startedAt} />}
         <span class="spacer" />
         <button
           type="button"
@@ -266,7 +372,7 @@ function SessionView() {
 }
 
 function SingleExercise(props: { id: string; attemptId?: string }) {
-  const ex = loadExercise(props.id);
+  const ex = useMemo(() => loadExercise(props.id), [props.id]);
   const [attempt, setAttempt] = useState<Attempt | null | undefined>(
     props.attemptId ? undefined : null,
   );
@@ -274,7 +380,8 @@ function SingleExercise(props: { id: string; attemptId?: string }) {
     if (!props.attemptId) return;
     void getStore()
       .then((s) => s.getAttempt(props.attemptId!))
-      .then((a) => setAttempt(a ?? null));
+      .then((a) => setAttempt(a ?? null))
+      .catch(() => setAttempt(null));
   }, [props.attemptId]);
   if (!ex)
     return (
@@ -288,6 +395,7 @@ function SingleExercise(props: { id: string; attemptId?: string }) {
   if (attempt === undefined) return <p>Caricamento…</p>;
   return (
     <>
+      <h1 class="visually-hidden">{ex.title}</h1>
       <p>
         <a href={href('statistiche')}>← Storico</a>
       </p>

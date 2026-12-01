@@ -1,6 +1,6 @@
 # Moduli MSI: decoder, MUX, ROM, PLA
 
-> Fonti: Slide Lez. 12–13 (Gorla 2014); esami Massini 2025–2026, tipologie E2 (realizzazione con MUX) ed E4 (analisi di un circuito con MUX o PLA).
+> Fonti: Slide del corso (Lez. 14); appelli recenti, tipologie E2 (realizzazione con MUX) ed E4 (analisi di un circuito con MUX o PLA).
 
 Sintesi: i moduli MSI sono blocchi combinatori già pronti, che si usano al posto delle singole porte. Il **decoder** attiva una sola uscita in base al codice in ingresso; il **multiplexer** sceglie uno fra più ingressi dati; il **demultiplexer** fa l'operazione inversa; la **ROM** è una tavola di verità memorizzata; la **PLA** è una coppia di piani (AND e OR) programmabili. Allo scritto servono due abilità: **realizzare** una funzione con un MUX (con il minor numero possibile di moduli) e **leggere** l'espressione di un circuito che contiene MUX o PLA.
 

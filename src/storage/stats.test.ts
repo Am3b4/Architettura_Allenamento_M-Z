@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { backupDue, timeByType, topErrors, voteTrend } from './stats';
+import {
+  backupDue,
+  dailyActivity,
+  examReadiness,
+  p2TypeStats,
+  studyPlan,
+  timeByType,
+  topErrors,
+  voteTrend,
+} from './stats';
 import type { Attempt, ExamSession } from './types';
 
 function att(i: number, over: Partial<Attempt> = {}): Attempt {
@@ -83,5 +92,57 @@ describe('promemoria backup (UAC-STA-7)', () => {
     expect(backupDue(20, undefined, now)).toBe(true);
     expect(backupDue(20, '2026-05-10T00:00:00Z', now)).toBe(false);
     expect(backupDue(25, '2026-05-01T00:00:00Z', now)).toBe(true);
+  });
+});
+
+describe('prontezza d’esame e P2', () => {
+  it('separa gli esercizi P2 dagli esercizi d’esame', () => {
+    const p2 = p2TypeStats([
+      att(1, { examType: null, rubricId: 'REG', score: 2, max: 2 }),
+      att(2, { examType: 'E5', rubricId: 'E5', score: 2, max: 2 }),
+    ]);
+    expect(p2).toEqual([{ key: 'REG', attempts: 1, avgPct: 1 }]);
+  });
+
+  it('calcola prontezza da copertura E1..E6, media recente e simulazioni', () => {
+    const ex = (id: string, vote: number): ExamSession =>
+      ({
+        id,
+        createdAt: '2026-02-01',
+        submittedAt: '2026-02-01',
+        config: { durationMin: 150, dsa: false, dsaCount: 4, allowPause: false },
+        items: [],
+        answers: [],
+        elapsedSec: 0,
+        runningSince: null,
+        status: 'graded',
+        vote,
+      }) as ExamSession;
+    expect(examReadiness([att(1)], []).level).toBe('non-valutabile');
+    const allSix = (['E1', 'E2', 'E3', 'E4', 'E5', 'E6'] as const).map((t, i) =>
+      att(i + 1, { examType: t, rubricId: t, score: 8, max: 10 }),
+    );
+    const ready = examReadiness(allSix, [ex('s1', 22), ex('s2', 24)]);
+    expect(ready.level).toBe('pronto');
+    expect(ready.missingTypes).toEqual([]);
+    expect(ready.passedExams).toBe(2);
+  });
+});
+
+describe('dailyActivity e studyPlan', () => {
+  it('aggrega gli ultimi 56 giorni e calcola il piano fino alla data d’esame', () => {
+    const now = new Date('2026-06-01T12:00:00');
+    const activity = dailyActivity(
+      [att(1, { startedAt: '2026-06-01T09:00:00', score: 3, max: 4 })],
+      56,
+      now,
+    );
+    expect(activity).toHaveLength(56);
+    expect(activity.at(-1)).toEqual({ date: '2026-06-01', count: 1, avgRatio: 0.75 });
+    const plan = studyPlan([att(1, { examType: 'E5', score: 4, max: 4 })], '2026-06-11', now);
+    expect(plan).not.toBeNull();
+    expect(plan!.daysLeft).toBe(10);
+    expect(plan!.recommendedPerDay).toBeGreaterThanOrEqual(2);
+    expect(plan!.priorityTypes).not.toContain('E5');
   });
 });

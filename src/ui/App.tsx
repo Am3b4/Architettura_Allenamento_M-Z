@@ -1,25 +1,198 @@
-import type { ComponentType } from 'preact';
+import { Component, type ComponentChildren, type ComponentType } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { href, ROUTES, useLocation, type RouteId } from './router';
-import { Exam } from './pages/Exam';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
-import { Review } from './pages/Review';
-import { Stats } from './pages/Stats';
-import { Theory } from './pages/Theory';
-import { Training } from './pages/Training';
+import { usePwaStatus } from './pwa';
+import { useTheme, type ThemePref } from './theme';
 
-const PAGES: Record<RouteId, ComponentType<{ params: string[] }>> = {
+class ErrorBoundary extends Component<
+  { routeKey: string; children: ComponentChildren },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidUpdate(prevProps: { routeKey: string }) {
+    if (prevProps.routeKey !== this.props.routeKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section class="notice" role="alert">
+          <h1>Qualcosa è andato storto</h1>
+          <p>Si è verificato un errore imprevisto nella visualizzazione della pagina.</p>
+          <p class="toolbar">
+            <a class="btn primary" href={href('home')}>
+              Torna alla Home
+            </a>
+            <button type="button" class="btn" onClick={() => window.location.reload()}>
+              Ricarica la pagina
+            </button>
+          </p>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+type PageComp = ComponentType<{ params: string[] }>;
+
+function lazyPage(loader: () => Promise<PageComp>): PageComp {
+  let cached: PageComp | null = null;
+  let promise: Promise<PageComp> | null = null;
+  return function LazyPage(props: { params: string[] }) {
+    const [Comp, setComp] = useState<PageComp | null>(() => cached);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (cached) {
+        if (!Comp) setComp(() => cached);
+        return;
+      }
+      let alive = true;
+      promise ??= loader().then((c) => {
+        cached = c;
+        return c;
+      });
+      promise
+        .then((c) => {
+          if (alive) setComp(() => c);
+        })
+        .catch(() => {
+          promise = null;
+          if (alive) setFailed(true);
+        });
+      return () => {
+        alive = false;
+      };
+    }, []);
+    if (failed) {
+      return (
+        <section class="notice" role="alert">
+          <h1>Errore di caricamento</h1>
+          <p>Non è stato possibile caricare questa sezione.</p>
+          <p>
+            <button type="button" class="btn" onClick={() => window.location.reload()}>
+              Ricarica la pagina
+            </button>
+          </p>
+        </section>
+      );
+    }
+    if (!Comp) return <p>Caricamento…</p>;
+    return <Comp params={props.params} />;
+  };
+}
+
+const PAGES: Record<RouteId, PageComp> = {
   home: Home,
-  allenamento: Training,
-  simulazione: Exam,
-  ripasso: Review,
-  statistiche: Stats,
-  teoria: Theory,
+  allenamento: lazyPage(() => import('./pages/Training').then((m) => m.Training)),
+  simulazione: lazyPage(() => import('./pages/Exam').then((m) => m.Exam)),
+  ripasso: lazyPage(() => import('./pages/Review').then((m) => m.Review)),
+  statistiche: lazyPage(() => import('./pages/Stats').then((m) => m.Stats)),
+  teoria: lazyPage(() => import('./pages/Theory').then((m) => m.Theory)),
+  laboratorio: lazyPage(() => import('./pages/Lab').then((m) => m.Lab)),
 };
+
+const THEME_NEXT: Record<ThemePref, ThemePref> = {
+  system: 'light',
+  light: 'dark',
+  dark: 'system',
+};
+
+const THEME_LABEL: Record<ThemePref, string> = {
+  system: 'Tema: Sistema',
+  light: 'Tema: Chiaro',
+  dark: 'Tema: Scuro',
+};
+
+type FormulaComp = typeof import('./components/FormulaDialog').FormulaDialog;
+let cachedFormula: FormulaComp | null = null;
+type ShortcutsComp = typeof import('./components/ShortcutsDialog').ShortcutsDialog;
+let cachedShortcuts: ShortcutsComp | null = null;
 
 export function App() {
   const { route, params } = useLocation();
+  const [theme, setTheme] = useTheme();
+  const pwa = usePwaStatus();
+  const [formulaOpen, setFormulaOpen] = useState(false);
+  const [FormulaComp, setFormulaComp] = useState<FormulaComp | null>(() => cachedFormula);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [ShortcutsComp, setShortcutsComp] = useState<ShortcutsComp | null>(() => cachedShortcuts);
   const Page = route ? PAGES[route] : NotFound;
+  const routeKey = `${route ?? 'null'}/${params.join('/')}`;
+  const inExamSession = route === 'simulazione' && params.length > 0 && params[0] !== 'condivisa';
+
+  useEffect(() => {
+    if (inExamSession && formulaOpen) setFormulaOpen(false);
+  }, [inExamSession, formulaOpen]);
+
+  useEffect(() => {
+    if (!formulaOpen || cachedFormula) return;
+    let alive = true;
+    void import('./components/FormulaDialog')
+      .then((m) => {
+        cachedFormula = m.FormulaDialog;
+        if (alive) setFormulaComp(() => m.FormulaDialog);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [formulaOpen]);
+
+  useEffect(() => {
+    if (!shortcutsOpen || cachedShortcuts) return;
+    let alive = true;
+    void import('./components/ShortcutsDialog')
+      .then((m) => {
+        cachedShortcuts = m.ShortcutsDialog;
+        if (alive) setShortcutsComp(() => m.ShortcutsDialog);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [shortcutsOpen]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !inExamSession) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('mz:correct'));
+        return;
+      }
+      if (e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+        e.preventDefault();
+        window.dispatchEvent(
+          new CustomEvent('mz:nav', { detail: e.key === 'ArrowRight' ? 1 : -1 }),
+        );
+        return;
+      }
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const el = document.activeElement as HTMLElement | null;
+        const tag = el?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) {
+          return;
+        }
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inExamSession]);
+  useEffect(() => {
+    const label = ROUTES.find((r) => r.id === route)?.label;
+    document.title =
+      route && route !== 'home' && label
+        ? `${label} — Allenamento Architettura M-Z`
+        : 'Allenamento Architettura M-Z';
+  }, [route]);
   return (
     <>
       {/* Niente href="#main": con il router a hash cambierebbe pagina. */}
@@ -45,12 +218,52 @@ export function App() {
             ))}
           </ul>
         </nav>
+        {!inExamSession && (
+          <button
+            type="button"
+            class="theme-btn"
+            onClick={() => setFormulaOpen(true)}
+            title="Apri formulario rapido"
+          >
+            Formulario
+          </button>
+        )}
+        <button
+          type="button"
+          class="theme-btn"
+          aria-label={`${THEME_LABEL[theme]} (clicca per cambiare)`}
+          title={THEME_LABEL[theme]}
+          onClick={() => setTheme(THEME_NEXT[theme])}
+        >
+          {THEME_LABEL[theme]}
+        </button>
       </header>
+      {FormulaComp && (
+        <FormulaComp open={formulaOpen && !inExamSession} onClose={() => setFormulaOpen(false)} />
+      )}
+      {ShortcutsComp && (
+        <ShortcutsComp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      )}
+      {pwa.updateAvailable && (
+        <div class="notice pwa-banner" role="status">
+          <span>È disponibile una nuova versione dell’app.</span>
+          <button type="button" class="btn-secondary" onClick={pwa.applyUpdate}>
+            Aggiorna
+          </button>
+        </div>
+      )}
       <main id="main" tabIndex={-1}>
-        <Page params={params} />
+        <ErrorBoundary routeKey={routeKey}>
+          <Page params={params} />
+        </ErrorBoundary>
       </main>
       <footer class="site-footer">
         Progetto di studio non ufficiale. Nessun dato lascia il tuo browser.
+        {pwa.offlineReady ? ' · Pronto offline' : ''}
+        {' · '}
+        <button type="button" class="linklike" onClick={() => setShortcutsOpen(true)}>
+          Scorciatoie (?)
+        </button>
       </footer>
     </>
   );

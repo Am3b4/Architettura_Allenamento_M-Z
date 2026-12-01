@@ -15,19 +15,37 @@ export function Md(props: { src: string; inline?: boolean; class?: string }) {
   );
 }
 
-/** Boolean expression with overlines (from toDisplay). */
-export function BoolView(props: { nodes: DisplayNode[] }) {
+function boolText(nodes: DisplayNode[]): string {
+  return nodes
+    .map((n) => {
+      if (typeof n === 'string') return n;
+      const inner = boolText(n.over);
+      return inner.length === 1 ? `${inner}'` : `(${inner})'`;
+    })
+    .join('');
+}
+
+function BoolNodes(props: { nodes: DisplayNode[] }) {
   return (
-    <span class="bool">
+    <>
       {props.nodes.map((n, i) =>
         typeof n === 'string' ? (
           n
         ) : (
           <span class="ov" key={i}>
-            <BoolView nodes={n.over} />
+            <BoolNodes nodes={n.over} />
           </span>
         ),
       )}
+    </>
+  );
+}
+
+/** Boolean expression with overlines (from toDisplay). */
+export function BoolView(props: { nodes: DisplayNode[] }) {
+  return (
+    <span class="bool" role="math" aria-label={boolText(props.nodes)}>
+      <BoolNodes nodes={props.nodes} />
     </span>
   );
 }

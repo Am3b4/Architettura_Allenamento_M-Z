@@ -195,7 +195,17 @@ function genShiftRegister(seed: number, difficulty: Difficulty): Exercise {
         prompt: `Contenuto dopo ciascuno dei ${clocks} colpi di clock (${n} bit, FF1 a sinistra).`,
         fields,
         grading: 'auto',
-        check: { kind: 'values', items },
+        check: {
+          kind: 'registerChain',
+          initial,
+          ops: ops.map((c, k) => ({
+            field: items[k]!.field,
+            op: c.op,
+            ...(c.universal ? { universal: c.universal } : {}),
+            value: items[k]!.value,
+            ...(items[k]!.typical ? { typical: items[k]!.typical } : {}),
+          })),
+        },
         solution: steps,
         expected,
         topics,

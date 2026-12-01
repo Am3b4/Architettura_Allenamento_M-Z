@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RUBRICS } from '../../content/rubric';
 import { correctExercise } from '../engine/correct';
 import type { Answers, Difficulty, Exercise } from '../engine/exercise';
+import { registerStep, universalStep } from '../engine/registers';
 import { REGISTER_GENERATORS } from './registers';
 import { validateExercise } from './validate';
 
@@ -35,8 +36,8 @@ describe('generatori registri e interconnessione', () => {
         const ex = shift.generate(seed, d);
         const a = all(ex);
         const check = ex.parts[0]!.check;
-        if (check?.kind !== 'values') throw new Error('values expected');
-        for (const it of check.items)
+        if (check?.kind !== 'registerChain') throw new Error('registerChain expected');
+        for (const it of check.ops)
           for (const t of it.typical ?? []) {
             expect(t.value).not.toBe(it.value);
             expect(errs('REG', ex, { ...a, [it.field]: t.value }, 0)).toEqual([t.itemId]);
@@ -47,21 +48,50 @@ describe('generatori registri e interconnessione', () => {
       expect(seen).toContain(id);
   });
 
-  it('registri: bit sbagliati contati per occorrenza', () => {
+  it('registri: bit sbagliati contati per occorrenza e errore propagato non ripenalizzato', () => {
     const ex = shift.generate(5, 1);
     const a = all(ex);
     const flip = (s: string) => [...s].map((c) => (c === '0' ? '1' : '0')).join('');
     const check = ex.parts[0]!.check;
-    if (check?.kind !== 'values') throw new Error('values expected');
-    const it = check.items[0]!;
+    if (check?.kind !== 'registerChain') throw new Error('registerChain expected');
+    const it = check.ops[0]!;
     const wrong = flip(it.value); // complement: never a typical answer here
-    if (!it.typical?.some((t) => t.value === wrong))
+    if (!it.typical?.some((t) => t.value === wrong)) {
       expect(
         correctExercise(RUBRICS.REG, ex, { ...a, S1: wrong }).corrections['a']!.errors[0],
       ).toMatchObject({
         itemId: 'reg.bit',
         count: it.value.length,
       });
+    }
+
+    // Errore al clock 1 propagato coerentemente ai clock successivi
+    let found = false;
+    for (let seed = 1; seed <= 30 && !found; seed++) {
+      const exProp = shift.generate(seed, 2);
+      const propCheck = exProp.parts[0]!.check;
+      if (propCheck?.kind !== 'registerChain') continue;
+      const baseAns = all(exProp);
+      const wrong1 = flip(propCheck.ops[0]!.value);
+      const propAns: Answers = { ...baseAns, S1: wrong1 };
+      let prev = wrong1;
+      let anyDiffLater = false;
+      for (let k = 1; k < propCheck.ops.length; k++) {
+        const spec = propCheck.ops[k]!;
+        const next = spec.universal
+          ? universalStep(prev, spec.universal.code, spec.universal).next
+          : registerStep(prev, spec.op).next;
+        propAns[spec.field] = next;
+        if (next !== spec.value) anyDiffLater = true;
+        prev = next;
+      }
+      if (!anyDiffLater) continue;
+      const corr = correctExercise(RUBRICS.REG, exProp, propAns).corrections['a']!;
+      expect(corr.errors).toEqual([{ itemId: 'reg.bit', count: wrong1.length }]);
+      expect(corr.notes.some((n) => n.includes('errore propagato'))).toBe(true);
+      found = true;
+    }
+    expect(found).toBe(true);
   });
 
   it('interconnessione: errori tipici e punteggio pieno', () => {

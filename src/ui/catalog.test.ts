@@ -35,6 +35,13 @@ describe('scelta degli esercizi (UAC-TRN-1/3)', () => {
     expect(loadExercise(BANK[0]!.id)).toBe(BANK[0]);
     expect(loadExercise('bank:non-esiste')).toBeNull();
   });
+
+  it('pickExercises è deterministico a parità di seed', () => {
+    const sel = { kinds: ['E5', 'E6', 'E2'], difficulty: 2 as const, count: 6 };
+    const a = pickExercises(sel, 12345).map((e) => e.id);
+    const b = pickExercises(sel, 12345).map((e) => e.id);
+    expect(a).toEqual(b);
+  });
 });
 
 describe('allenati su questo (UAC-STA-3)', () => {

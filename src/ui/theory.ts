@@ -1,8 +1,8 @@
 // Theory cards (content/theory/*.md): loading, links to sections, text search (UAC-THE-4/5).
 
-import { CARDS, topic } from '../../content/topics';
-import type { TopicId } from '../engine/grading';
-import { href } from './router';
+import { cardTitle } from './topics-ui';
+
+export { cardTitle, topicHref, topicLabel } from './topics-ui';
 
 const FILES = import.meta.glob('../../content/theory/*.md', {
   query: '?raw',
@@ -18,21 +18,6 @@ export function cardMarkdown(id: string): string | undefined {
   return MD.get(id);
 }
 
-export function cardTitle(id: string): string {
-  return CARDS.find((c) => c.id === id)?.title ?? id;
-}
-
-/** Hash link to the theory section of a topic (falls back to the card). */
-export function topicHref(id: TopicId): string {
-  const t = topic(id);
-  if (!t) return href('teoria');
-  return href('teoria', t.card, t.anchor);
-}
-
-export function topicLabel(id: TopicId): string {
-  return topic(id)?.label ?? id;
-}
-
 // ---------------------------------------------------------------- search
 
 export interface Section {
@@ -46,7 +31,7 @@ const normalize = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[̀-ͯ'’]/g, '')
     .replace(/[`*_>|#]/g, ' ');
 
 let SECTIONS: (Section & { norm: string })[] | null = null;
@@ -60,7 +45,10 @@ function sections() {
       if (cur.text.trim() || cur.anchor)
         SECTIONS!.push({ ...cur, norm: normalize(`${cur.title} ${cur.text}`) });
     };
-    for (const line of md.split('\n')) {
+    for (const line of md
+      .replace(/```(?:netlist|fsm)[\s\S]*?```/g, '')
+      .replace(/\(#\/teoria\/[^)]+\)/g, '')
+      .split('\n')) {
       const h = /^#{2,4} (.*?)(?:\s*\{#([a-z0-9-]+)\})?\s*$/.exec(line);
       if (h) {
         flush();

@@ -198,7 +198,7 @@ export function rippleCarryAdd(a: BitString, b: BitString, cin: 0 | 1): RippleAd
     carriesOut,
     carriesIn: r.carries,
     carryOut: r.carryOut,
-    overflow: carriesOut.length > 1 && carriesOut[0] !== carriesOut[1],
+    overflow: r.carryOut !== Number(r.carries[0]),
   };
 }
 

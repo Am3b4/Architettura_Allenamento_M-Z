@@ -3,8 +3,14 @@
 // that part. Grading (points) is then done by grading.ts.
 
 import { parseField, stateNamesOf, type FieldParse, type FieldValue } from './answers';
-import { cost as exprCost, matchesFunction } from './bool';
-import { detectCanonical, detectMinimalPos, detectMinimalSop, detectOnly } from './detect-bool';
+import { cost as exprCost, matchesFunction, parseBool } from './bool';
+import {
+  detectCanonical,
+  detectMinimalPos,
+  detectMinimalSop,
+  detectOnly,
+  detectStepChain,
+} from './detect-bool';
 import {
   detectHalfDecoding,
   detectHalfEncoding,
@@ -44,6 +50,7 @@ import {
 } from './grading';
 import { minimizePos, minimizeSop } from './minimize';
 import { toBase } from './numbers';
+import { registerStep, universalStep } from './registers';
 import { shortestInputSequence } from './fsm';
 import type { BoolExpr, BoolFunction, Fsm, Tri } from './types';
 
@@ -78,17 +85,24 @@ export function resolveExercise(rubric: ExamRubric, ex: Exercise): Record<string
   }
   const total = Object.values(merged).reduce((s, p) => s + p.max, 0);
   const scale = total > 0 ? ex.points / total : 1;
+  const partsList = Object.values(merged);
   if (Math.abs(scale - 1) < 1e-9) {
-    for (const p of Object.values(merged)) p.max = roundScore(p.max);
-    return merged;
+    for (const p of partsList) p.max = roundScore(p.max);
+  } else {
+    for (const p of partsList) {
+      p.max = roundScore(p.max * scale);
+      p.items = p.items.map((i) => ({
+        ...i,
+        penalty: roundScore(i.penalty * scale),
+        max: i.max === Infinity ? Infinity : roundScore(i.max * scale),
+      }));
+    }
   }
-  for (const p of Object.values(merged)) {
-    p.max = roundScore(p.max * scale);
-    p.items = p.items.map((i) => ({
-      ...i,
-      penalty: roundScore(i.penalty * scale),
-      max: i.max === Infinity ? Infinity : roundScore(i.max * scale),
-    }));
+  const sumMax = roundScore(partsList.reduce((s, p) => s + p.max, 0));
+  const diff = roundScore(ex.points - sumMax);
+  if (diff !== 0 && partsList.length > 0) {
+    const biggest = partsList.reduce((a, b) => (b.max > a.max ? b : a));
+    biggest.max = roundScore(biggest.max + diff);
   }
   return merged;
 }
@@ -240,6 +254,36 @@ export function detectValue(got: string, it: ValueItem): Detection {
     };
   }
   if (!it.errorId) return wrong();
+  if (it.nextMap && got.includes(',')) {
+    const sa = got.split(',');
+    const sb = it.value.split(',');
+    if (sa.length === sb.length) {
+      let indep = sa[0] !== sb[0] ? 1 : 0;
+      let propagated = 0;
+      for (let i = 1; i < sa.length; i++) {
+        const expectedNext = it.nextMap[sa[i - 1]!];
+        if (expectedNext !== undefined) {
+          if (sa[i] !== expectedNext) indep++;
+          else if (sa[i] !== sb[i]) propagated++;
+        } else if (sa[i] !== sb[i]) {
+          indep++;
+        }
+      }
+      const count = Math.max(1, indep);
+      const notes =
+        propagated > 0
+          ? [
+              `${count} ${count === 1 ? 'errore di transizione' : 'errori di transizione'} (+${propagated} ${propagated === 1 ? 'stato coerente' : 'stati coerenti'} per errore propagato, non penalizzato).`,
+            ]
+          : [`${count} ${count === 1 ? 'valore errato' : 'valori errati'}.`];
+      return {
+        correct: false,
+        wrong: false,
+        errors: [count > 1 ? { itemId: it.errorId, count } : { itemId: it.errorId }],
+        notes,
+      };
+    }
+  }
   const n = it.perDiff ? diffCount(got, it.value) : null;
   return {
     correct: false,
@@ -296,6 +340,43 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
       return check.items.map((it) => ({
         fields: [it.field],
         detect: (v) => detectValue(valueKey(v(it.field)), it),
+      }));
+    case 'registerChain':
+      return check.ops.map((opSpec, k) => ({
+        fields: [opSpec.field],
+        detect: (v) => {
+          const cur = valueKey(v(opSpec.field));
+          if (cur === opSpec.value) return ok();
+          if (k > 0) {
+            const prevSpec = check.ops[k - 1]!;
+            const prevParsed = otherField(ex, prevSpec.field, answers);
+            if (prevParsed?.kind === 'bits' && prevParsed.value.length === opSpec.value.length) {
+              const prevState = prevParsed.value;
+              if (prevState !== prevSpec.value) {
+                const nextFromPrev = opSpec.universal
+                  ? universalStep(prevState, opSpec.universal.code, opSpec.universal).next
+                  : registerStep(prevState, opSpec.op).next;
+                if (cur === nextFromPrev) {
+                  return {
+                    correct: true,
+                    wrong: false,
+                    errors: [{ itemId: 'reg.bit', propagated: true }],
+                    notes: [
+                      `Clock ${k + 1}: coerente con lo stato al clock ${k} (errore propagato, non penalizzato).`,
+                    ],
+                  };
+                }
+              }
+            }
+          }
+          return detectValue(cur, {
+            field: opSpec.field,
+            value: opSpec.value,
+            ...(opSpec.typical ? { typical: opSpec.typical } : {}),
+            errorId: 'reg.bit',
+            perDiff: true,
+          });
+        },
       }));
     case 'convert':
       return check.items.map((it) =>
@@ -417,7 +498,25 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
         detect: (v) => {
           const a = v(check.field);
           if (a.kind !== 'truthTable') return wrong();
-          return detectTruthColumn(f, a.values[name] ?? [], name);
+          const ans = a.values[name] ?? [];
+          const d = detectTruthColumn(f, ans, name);
+          if (d.errors.length && check.charFfAlt?.[name]) {
+            const hit = check.charFfAlt[name]!.find((alt) =>
+              ans.every((cell, i) => {
+                const want: Tri = alt.f.dc.includes(i) ? '-' : alt.f.on.includes(i) ? 1 : 0;
+                return cell === want;
+              }),
+            );
+            if (hit) {
+              return {
+                correct: false,
+                wrong: false,
+                errors: [{ itemId: 'e3.tab.charff' }],
+                notes: [`Colonna ${name}: ${hit.label}`],
+              };
+            }
+          }
+          return d;
         },
       }));
     case 'minimalSop':
@@ -450,7 +549,27 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
       ];
     case 'simplified':
       return [
-        { fields: [check.field], detect: (v) => detectSimplified(expr(v(check.field)), check) },
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const finalExpr = expr(v(check.field));
+            const base = detectSimplified(finalExpr, check);
+            if (check.stepsField && check.startExpr) {
+              const stepsVal = otherField(ex, check.stepsField, answers);
+              const startParsed = parseBool(check.startExpr);
+              if (stepsVal?.kind === 'stepChain' && startParsed.ok) {
+                const chain = detectStepChain(
+                  startParsed.value,
+                  stepsVal.steps,
+                  finalExpr,
+                  check.f.vars,
+                );
+                return { ...base, notes: [...base.notes, ...chain.notes] };
+              }
+            }
+            return base;
+          },
+        },
       ];
     case 'shortestSequence': {
       const items: Item[] = [];
@@ -772,9 +891,13 @@ export function adaptErrors(
     const prev = out.get(id);
     if (!prev) {
       out.set(id, { ...err, itemId: id });
+    } else if (err.propagated && !prev.propagated) {
+      if (err.detail) prev.detail = prev.detail ? `${prev.detail} ${err.detail}` : err.detail;
+    } else if (prev.propagated && !err.propagated) {
+      const detail = [prev.detail, err.detail].filter(Boolean).join(' ');
+      out.set(id, { ...err, itemId: id, ...(detail ? { detail } : {}) });
     } else {
       prev.count = (prev.count ?? 1) + (err.count ?? 1);
-      if (prev.propagated && !err.propagated) delete prev.propagated;
       if (err.detail) prev.detail = prev.detail ? `${prev.detail} ${err.detail}` : err.detail;
     }
   }

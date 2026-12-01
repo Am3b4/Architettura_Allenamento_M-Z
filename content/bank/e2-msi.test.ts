@@ -6,7 +6,7 @@ import { minimizeSop } from '../../src/engine/minimize';
 import type { BoolFunction, Component, Netlist } from '../../src/engine/types';
 import { validateExercise } from '../../src/generators/validate';
 import { RUBRICS } from '../rubric';
-import { E2_MSI_BANK } from './e2-msi';
+import { E2_MSI_BANK } from './index';
 
 const byId = (n: number) => E2_MSI_BANK.find((e) => e.id === `bank:e2-${n}`)!;
 
@@ -103,7 +103,7 @@ function minMux(target: number, n: number, maxGates: number): number {
 const mask = (f: BoolFunction) => f.on.reduce((m, r) => m | (1 << r), 0);
 
 describe('banca E2 con realizzazione (MUX/ROM/PLA)', () => {
-  it('ha 6 esercizi con id bank:e2-11 … bank:e2-16, unici e in attesa di revisione', () => {
+  it('ha 6 esercizi con id bank:e2-11 … bank:e2-16, unici e approvati', () => {
     expect(E2_MSI_BANK).toHaveLength(6);
     const ids = E2_MSI_BANK.map((e) => e.id);
     expect(ids).toEqual([11, 12, 13, 14, 15, 16].map((n) => `bank:e2-${n}`));

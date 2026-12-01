@@ -1,7 +1,36 @@
 // "Criteri di valutazione" (UAC-RUB-1) and the self-assessment checklist (UAC-COR-6/8).
 
+import { useEffect, useState } from 'preact/hooks';
 import type { ResolvedItem, ResolvedPart } from '../../engine/grading';
-import { topicHref, topicLabel } from '../theory';
+import { topicHref, topicLabel } from '../topics-ui';
+
+function OccurrenceInput(props: { value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(String(props.value));
+  useEffect(() => {
+    setText(String(props.value));
+  }, [props.value]);
+  return (
+    <input
+      type="number"
+      min={1}
+      max={20}
+      value={text}
+      onInput={(e) => {
+        const raw = e.currentTarget.value;
+        setText(raw);
+        const n = Number(raw);
+        if (raw.trim() !== '' && Number.isFinite(n) && n >= 1) {
+          props.onChange(Math.min(20, Math.round(n)));
+        }
+      }}
+      onBlur={() => {
+        const n = Math.min(20, Math.max(1, Math.round(Number(text) || 1)));
+        setText(String(n));
+        props.onChange(n);
+      }}
+    />
+  );
+}
 
 export function fmtPts(x: number): string {
   return x.toLocaleString('it-IT', { maximumFractionDigits: 2 });
@@ -117,14 +146,7 @@ export function SelfCheck(props: {
               </label>
               {i.perOccurrence && n > 0 && (
                 <label class="count">
-                  quante volte?{' '}
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    value={n}
-                    onInput={(e) => set(i.id, Math.max(1, Number(e.currentTarget.value) || 1))}
-                  />
+                  quante volte? <OccurrenceInput value={n} onChange={(v) => set(i.id, v)} />
                 </label>
               )}{' '}
               <TheoryLink id={i.theory} onOpen={props.onOpenTheory} />

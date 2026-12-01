@@ -26,7 +26,7 @@ const ok = <T>(r: ParseResult<T>): T => {
 describe('base conversion', () => {
   it('parses digits case-insensitively and reports errors in Italian', () => {
     expect(ok(parseInBase('ff', 16))).toBe(255);
-    expect(ok(parseInBase('33201', 4))).toBe(993);
+    expect(ok(parseInBase('21302', 4))).toBe(626);
     const bad = parseInBase('1021', 2);
     expect(bad.ok).toBe(false);
     if (!bad.ok) {
@@ -37,16 +37,16 @@ describe('base conversion', () => {
     expect(parseInBase('1', 17).ok).toBe(false);
   });
 
-  it('UAC-ENG-1: 33201 base 4 = 993 = 2616 base 7', () => {
-    const r = convertBase('33201', 4, 7);
-    expect(r.decimal).toBe(993);
-    expect(r.result).toBe('2616');
+  it('UAC-ENG-1: 21302 base 4 = 626 = 1553 base 7', () => {
+    const r = convertBase('21302', 4, 7);
+    expect(r.decimal).toBe(626);
+    expect(r.result).toBe('1553');
     expect(r.steps.length).toBeGreaterThan(3);
   });
 
   it('round-trips toBase/parseInBase', () => {
     for (let base = 2; base <= 16; base++) {
-      for (const n of [0, 1, 7, 255, 993, 65535, 123456789]) {
+      for (const n of [0, 1, 7, 255, 626, 65535, 123456789]) {
         expect(ok(parseInBase(toBase(n, base), base))).toBe(n);
       }
     }
@@ -86,23 +86,23 @@ describe('integer encodings', () => {
 
   it('complements', () => {
     expect(onesComplement('0110')).toBe('1001');
-    const n = twosComplementNegate('011110');
-    expect(n.bits).toBe('100010');
+    const n = twosComplementNegate('011010');
+    expect(n.bits).toBe('100110');
     expect(n.steps).toHaveLength(2);
   });
 });
 
 describe('fixed-width arithmetic', () => {
   it('UAC-ENG-2', () => {
-    expect(fromBits('111001', 'unsigned')).toBe(57);
-    expect(fromBits('111001', 'twosComplement')).toBe(-7);
-    expect(ok(toBits(30, 6, 'twosComplement'))).toBe('011110');
-    const s = addBits('111001', '011110', 'twosComplement');
-    expect(s.bits).toBe('010111');
-    expect(s.value).toBe(23);
+    expect(fromBits('110101', 'unsigned')).toBe(53);
+    expect(fromBits('110101', 'twosComplement')).toBe(-11);
+    expect(ok(toBits(26, 6, 'twosComplement'))).toBe('011010');
+    const s = addBits('110101', '011010', 'twosComplement');
+    expect(s.bits).toBe('001111');
+    expect(s.value).toBe(15);
     expect(s.overflow).toBe(false);
     expect(s.steps.some((x) => x.label.startsWith('Riporti'))).toBe(true);
-    expect(addBits('011110', '000011', 'twosComplement').overflow).toBe(true);
+    expect(addBits('011010', '001010', 'twosComplement').overflow).toBe(true);
   });
 
   it('unsigned overflow is the carry out', () => {
@@ -166,6 +166,11 @@ describe('rippleCarryAdd', () => {
     const r = rippleCarryAdd('0111', '0101', 0);
     expect(r).toMatchObject({ sum: '1100', carriesOut: '0111', carriesIn: '1110', carryOut: 0 });
     expect(r.overflow).toBe(true);
+  });
+
+  it('computes 1-bit overflow from carryOut !== carryIn', () => {
+    expect(rippleCarryAdd('1', '1', 0).overflow).toBe(true);
+    expect(rippleCarryAdd('0', '1', 0).overflow).toBe(false);
   });
 
   it('subtracts with the inverted operand and cin = 1, matching subBits', () => {

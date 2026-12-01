@@ -5,6 +5,7 @@
 /Esami/
 /Esercizi/
 *.pdf
+*.PDF
 
 # Build e dipendenze
 node_modules/

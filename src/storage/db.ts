@@ -1,5 +1,7 @@
 // Local persistence on IndexedDB with in-memory fallback. No data leaves the browser.
+import type { TopicId } from '../engine/grading';
 import { migrateExport, migrateRecord } from './migrations';
+import { applyAttempt } from './review';
 import { SCHEMA_VERSION } from './types';
 import type { Attempt, ExamSession, ExportFile, ReviewItem } from './types';
 
@@ -9,6 +11,8 @@ export interface Store {
   /** false when running in memory only (e.g. private browsing): data is lost on close. */
   persistent: boolean;
   putAttempt(a: Attempt): Promise<void>;
+  /** Saves an attempt and updates the review queue in a single atomic transaction. */
+  recordAttempt(a: Attempt, topicOf: (errorId: string) => TopicId | undefined): Promise<void>;
   getAttempt(id: string): Promise<Attempt | undefined>;
   /** Most recent first. */
   listAttempts(): Promise<Attempt[]>;
@@ -31,15 +35,11 @@ export interface Store {
 const DB_NAME = 'allenamento-mz';
 
 function byRecent(list: Attempt[]): Attempt[] {
-  return [...list].sort((a, b) =>
-    a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : 0,
-  );
+  return [...list].sort((a, b) => (Date.parse(b.startedAt) || 0) - (Date.parse(a.startedAt) || 0));
 }
 
 function examsByRecent(list: ExamSession[]): ExamSession[] {
-  return [...list].sort((a, b) =>
-    a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0,
-  );
+  return [...list].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
 }
 
 function buildExport(attempts: Attempt[], review: ReviewItem[], exams: ExamSession[]): ExportFile {
@@ -63,6 +63,10 @@ export function memoryStore(): Store {
     persistent: false,
     async putAttempt(a) {
       attempts.set(a.id, clone(a));
+    },
+    async recordAttempt(a, topicOf) {
+      attempts.set(a.id, clone(a));
+      review = clone(applyAttempt(review, a, topicOf));
     },
     async getAttempt(id) {
       const a = attempts.get(id);
@@ -151,8 +155,27 @@ function idbStore(db: IDBDatabase): Store {
     persistent: true,
     async putAttempt(a) {
       const tx = db.transaction('attempts', 'readwrite');
+      const donePromise = done(tx);
       tx.objectStore('attempts').put(a);
-      await done(tx);
+      await donePromise;
+    },
+    async recordAttempt(a, topicOf) {
+      const tx = db.transaction(['attempts', 'review'], 'readwrite');
+      const donePromise = done(tx);
+      tx.objectStore('attempts').put(a);
+      const reviewStore = tx.objectStore('review');
+      const r = reviewStore.getAll() as IDBRequest<ReviewRow[]>;
+      r.onsuccess = () => {
+        const current = r.result
+          .sort((x, y) => x._seq - y._seq)
+          .map((row) => {
+            const { _seq, ...rest } = row;
+            void _seq;
+            return rest;
+          });
+        writeReview(reviewStore, applyAttempt(current, a, topicOf));
+      };
+      await donePromise;
     },
     async getAttempt(id) {
       const r = await req(db.transaction('attempts').objectStore('attempts').get(id));
@@ -188,11 +211,22 @@ function idbStore(db: IDBDatabase): Store {
       await done(tx);
     },
     async exportData() {
-      return buildExport(
-        await readAll<Attempt>('attempts'),
-        await listReview(),
-        await readAll<ExamSession>('exams'),
-      );
+      const tx = db.transaction(['attempts', 'review', 'exams'], 'readonly');
+      const donePromise = done(tx);
+      const [attempts, rows, exams] = await Promise.all([
+        req(tx.objectStore('attempts').getAll() as IDBRequest<Attempt[]>),
+        req(tx.objectStore('review').getAll() as IDBRequest<ReviewRow[]>),
+        req(tx.objectStore('exams').getAll() as IDBRequest<ExamSession[]>),
+      ]);
+      await donePromise;
+      const review = rows
+        .sort((a, b) => a._seq - b._seq)
+        .map((row) => {
+          const { _seq, ...rest } = row;
+          void _seq;
+          return rest;
+        });
+      return buildExport(attempts, review, exams);
     },
     async importData(data) {
       const m = migrateExport(data);
@@ -226,7 +260,7 @@ function idbStore(db: IDBDatabase): Store {
   };
 }
 
-function openDb(factory: IDBFactory): Promise<IDBDatabase> {
+function openDb(factory: IDBFactory, onClose?: () => void): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const r = factory.open(DB_NAME, SCHEMA_VERSION);
     r.onupgradeneeded = (ev) => {
@@ -248,19 +282,28 @@ function openDb(factory: IDBFactory): Promise<IDBDatabase> {
           c.update(migrateRecord(c.value as Record<string, unknown>, old));
           c.continue();
         };
+        cur.onerror = () => tx.abort();
       }
     };
-    r.onsuccess = () => resolve(r.result);
+    r.onsuccess = () => {
+      const db = r.result;
+      db.onversionchange = () => {
+        db.close();
+        onClose?.();
+      };
+      db.onclose = () => onClose?.();
+      resolve(db);
+    };
     r.onerror = () => reject(r.error);
     r.onblocked = () => reject(new Error('blocked'));
   });
 }
 
-export async function openStore(factory?: IDBFactory): Promise<Store> {
+export async function openStore(factory?: IDBFactory, onClose?: () => void): Promise<Store> {
   try {
     const f = factory ?? (typeof indexedDB !== 'undefined' ? indexedDB : undefined);
     if (!f) return memoryStore();
-    return idbStore(await openDb(f));
+    return idbStore(await openDb(f, onClose));
   } catch {
     return memoryStore();
   }

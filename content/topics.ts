@@ -4,9 +4,11 @@
 
 import type { TopicId } from '../src/engine/grading';
 
-export type AreaId = 'num' | 'cod' | 'bool' | 'min' | 'comb' | 'msi' | 'ff' | 'fsm' | 'seq' | 'reg';
+export type AreaId =
+  'guida' | 'num' | 'cod' | 'bool' | 'min' | 'comb' | 'msi' | 'ff' | 'fsm' | 'seq' | 'reg';
 
 export const AREAS: { id: AreaId; label: string }[] = [
+  { id: 'guida', label: 'Guide passo-passo agli esercizi d’esame (E1–E6)' },
   { id: 'num', label: 'Numeri' },
   { id: 'cod', label: 'Codici' },
   { id: 'bool', label: 'Algebra di Boole' },
@@ -21,6 +23,17 @@ export const AREAS: { id: AreaId; label: string }[] = [
 
 /** Schede di teoria: una per file `content/theory/<id>.md`, in ordine di indice. */
 export const CARDS: { id: string; title: string; area: AreaId }[] = [
+  { id: 'guida.e1', title: 'Guida E1 — Sintesi di reti sequenziali', area: 'guida' },
+  { id: 'guida.e2', title: 'Guida E2 — Sintesi combinatoria e moduli MSI', area: 'guida' },
+  { id: 'guida.e3', title: 'Guida E3 — Analisi di circuiti sequenziali', area: 'guida' },
+  { id: 'guida.e4', title: 'Guida E4 — Analisi di circuiti combinatori da figura', area: 'guida' },
+  { id: 'guida.e5', title: 'Guida E5 — IEEE 754 half-precision', area: 'guida' },
+  {
+    id: 'guida.e6',
+    title: 'Guida E6 — Algebra di Boole (canoniche, semplificazione, NAND/NOR)',
+    area: 'guida',
+  },
+  { id: 'guida.ca2', title: 'Guida E6-bis — Complemento a 2 e operazioni binarie', area: 'guida' },
   { id: 'num.basi', title: 'Basi di numerazione e conversioni', area: 'num' },
   { id: 'num.interi', title: 'Interi con segno: modulo e segno, Ca1, Ca2', area: 'num' },
   { id: 'num.ieee754', title: 'IEEE 754 half-precision', area: 'num' },

@@ -1,7 +1,15 @@
 // Typical-error detectors for Boolean answers (E2 SOP/POS, E4 minimal form,
 // E6 canonical forms and all-NAND / all-NOR). Item ids refer to content/rubric.ts.
 
-import { checkOnly, equivalent, fromPatterns, matchesFunction, toNand, toNor } from './bool';
+import {
+  checkOnly,
+  equivalent,
+  fromPatterns,
+  functionFromExpr,
+  matchesFunction,
+  toNand,
+  toNor,
+} from './bool';
 import type { Detection, FoundError } from './grading';
 import { checkMinimal, minimizePos, minimizeSop } from './minimize';
 import type { BoolExpr, BoolFunction } from './types';
@@ -214,12 +222,20 @@ export function detectOnly(answer: BoolExpr, f: BoolFunction, op: 'nand' | 'nor'
     }
   }
   if (m.equivalent && only.ok) {
-    const ref = referenceOnly(f, op);
-    const refGates = gateCount(ref, op);
+    const minSolutions = op === 'nand' ? minimizeSop(f).solutions : minimizePos(f).solutions;
+    const refs =
+      minSolutions.length > 0
+        ? minSolutions.map((sol) =>
+            op === 'nand'
+              ? toNand(fromPatterns(sol, f.vars, 'sop'))
+              : toNor(fromPatterns(sol, f.vars, 'pos')),
+          )
+        : [referenceOnly(f, op)];
+    const maxRefGates = Math.max(...refs.map((r) => gateCount(r, op)));
     const gates = gateCount(answer, op);
-    if (gates > refGates) {
+    if (gates > maxRefGates) {
       errors.push({ itemId: `e6.${op}.notmin` });
-      notes.push(`Usa ${gates} porte ${NAME}; ne bastano ${refGates}.`);
+      notes.push(`Usa ${gates} porte ${NAME}; ne bastano ${maxRefGates}.`);
     }
   }
   return { correct: errors.length === 0, wrong: false, errors, notes };
@@ -231,4 +247,39 @@ export function detectEquivalent(answer: BoolExpr, reference: BoolExpr): Detecti
   return r.equivalent
     ? { correct: true, wrong: false, errors: [], notes: [] }
     : { correct: false, wrong: true, errors: [], notes: [differenceNote(r.differences)] };
+}
+
+/** Checks an algebraic simplification chain start -> step[0] -> ... -> finalExpr step by step. */
+export function detectStepChain(
+  start: BoolExpr,
+  steps: { expr: BoolExpr; rule: string }[],
+  finalExpr: BoolExpr,
+  vars: string[],
+): { allOk: boolean; firstBadStep: number | null; notes: string[] } {
+  const notes: string[] = [];
+  let prev = start;
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i]!;
+    const prevFn = functionFromExpr(prev, vars);
+    const m = matchesFunction(s.expr, prevFn);
+    if (!m.equivalent) {
+      const ruleTag = s.rule ? ` (${s.rule})` : '';
+      notes.push(
+        `Passaggio ${i + 1}${ruleTag}: non equivalente al passaggio precedente (differisce sui mintermini ${listOf(m.differences.slice(0, 6))}${m.differences.length > 6 ? '…' : ''}).`,
+      );
+      return { allOk: false, firstBadStep: i + 1, notes };
+    }
+    prev = s.expr;
+  }
+  const finalCheck = matchesFunction(finalExpr, functionFromExpr(prev, vars));
+  if (!finalCheck.equivalent) {
+    notes.push(
+      `Il risultato finale non equivale all’ultimo passaggio intermedio (differisce sui mintermini ${listOf(finalCheck.differences.slice(0, 6))}${finalCheck.differences.length > 6 ? '…' : ''}).`,
+    );
+    return { allOk: false, firstBadStep: steps.length + 1, notes };
+  }
+  notes.push(
+    `Tutti i ${steps.length} ${steps.length === 1 ? 'passaggio intermedio è equivalente' : 'passaggi intermedi sono equivalenti'}.`,
+  );
+  return { allOk: true, firstBadStep: null, notes };
 }

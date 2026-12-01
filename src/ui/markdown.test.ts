@@ -40,4 +40,15 @@ describe('markdown', () => {
     expect(mdToHtml(fence('netlist', '{oops'))).toContain('Figura non disponibile');
     expect(mdToHtml(fence('js', 'let x = 1;'))).toContain('<pre><code');
   });
+
+  it('sanitizes raw HTML tags and dangerous link schemes while keeping sup/sub', () => {
+    const html = mdToHtml(
+      '2<sup>8</sup> <script>alert(1)</script> [bad](javascript:alert(1)) [ok](#/teoria/ff)',
+    );
+    expect(html).toContain('<sup>8</sup>');
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('javascript:');
+    expect(html).toContain('href="#/teoria/ff"');
+  });
 });

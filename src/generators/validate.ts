@@ -2,9 +2,9 @@
 // unique ids, checks pointing to existing fields, rubric parts resolvable and the model
 // answer (`expected`) graded with full marks by the automatic correction.
 
-import { correctPart, gradeAnswer, resolveExercise } from '../engine/correct';
+import { correctExercise, correctPart, gradeAnswer, resolveExercise } from '../engine/correct';
 import type { Exercise } from '../engine/exercise';
-import type { ExamRubric } from '../engine/grading';
+import { roundScore, type ExamRubric } from '../engine/grading';
 
 function checkFields(check: NonNullable<Exercise['parts'][number]['check']>): string[] {
   switch (check.kind) {
@@ -16,6 +16,10 @@ function checkFields(check: NonNullable<Exercise['parts'][number]['check']>): st
     case 'minimalPos':
     case 'equivalentEach':
       return check.items.map((i) => i.field);
+    case 'registerChain':
+      return check.ops.map((o) => o.field);
+    case 'simplified':
+      return [check.field, check.stepsField].filter((x): x is string => !!x);
     case 'halfOperation':
       return check.items.flatMap((i) =>
         [i.field, i.xFrom, i.yFrom].filter((x): x is string => !!x),
@@ -73,6 +77,11 @@ export function validateExercise(ex: Exercise, rubric: ExamRubric): string[] {
     p((e as Error).message);
     return problems;
   }
+  const sumMax = roundScore(Object.values(resolved).reduce((s, x) => s + x.max, 0));
+  if (sumMax !== roundScore(ex.points)) {
+    p(`sum of part max (${sumMax}) ≠ exercise points (${ex.points})`);
+  }
+  const answers = Object.assign({}, ...ex.parts.map((x) => x.expected ?? {}));
   for (const part of ex.parts) {
     if (part.solution.length === 0) p(`part ${part.id}: no solution steps`);
     if (part.grading === 'self') continue;
@@ -99,7 +108,6 @@ export function validateExercise(ex: Exercise, rubric: ExamRubric): string[] {
       continue;
     }
     // The model answer of every part, so that cross-part references see correct data.
-    const answers = Object.assign({}, ...ex.parts.map((x) => x.expected ?? {}));
     const c = correctPart(
       ex,
       part,
@@ -111,6 +119,12 @@ export function validateExercise(ex: Exercise, rubric: ExamRubric): string[] {
     const g = gradeAnswer(resolved[part.id]!, c);
     if (!c.correct || g.score !== g.max)
       p(`part ${part.id}: expected answer not graded correct (${c.notes.join(' ')})`);
+  }
+  if (ex.parts.every((part) => part.grading === 'auto')) {
+    const total = correctExercise(rubric, ex, answers).total;
+    if (total.score !== roundScore(ex.points)) {
+      p(`expected total score ${total.score} ≠ exercise points (${ex.points})`);
+    }
   }
   return problems;
 }

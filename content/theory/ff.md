@@ -1,6 +1,6 @@
 # Latch e flip-flop
 
-> Fonti: Slide Lez. 12–13 (Gorla 2014); esami Massini 2025–2026, tipologie E1 (sintesi sequenziale, tabella di eccitazione) ed E3 (analisi sequenziale, equazioni caratteristiche, stato di reset).
+> Fonti: Slide del corso (Lez. 16); appelli recenti, tipologie E1 (sintesi sequenziale, tabella di eccitazione) ed E3 (analisi sequenziale, equazioni caratteristiche, stato di reset).
 
 Sintesi: i flip-flop (FF) sono gli elementi di memoria delle reti sequenziali. Per lo scritto servono tre cose: (1) le **equazioni caratteristiche** dei quattro tipi D, T, JK, SR, che si usano nell'analisi per calcolare lo stato futuro; (2) le **tabelle di eccitazione**, che si usano nella sintesi per sapere quali valori mettere sugli ingressi del FF per ottenere una certa transizione, con i don't care da sfruttare in minimizzazione; (3) la lettura dello **stato di reset** dalla scritta "FF con reset" / "FF con set". Il latch SR a porte NOR è la cellula di base da cui nascono tutti gli altri.
 

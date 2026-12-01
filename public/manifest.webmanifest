@@ -1,0 +1,25 @@
+{
+  "name": "Allenamento Architettura M-Z",
+  "short_name": "Architettura M-Z",
+  "description": "Allenamento offline per lo scritto di Architettura degli Elaboratori 1 (canale M-Z).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f9fb",
+  "theme_color": "#1f5fa8",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { topic } from '../../../content/topics';
 import { href } from '../router';
-import { cardTitle } from '../theory';
-import { CardView } from './CardView';
+import { cardTitle } from '../topics-ui';
 
 interface Loc {
   card: string;
   anchor?: string;
 }
+
+type CardViewComp = typeof import('./CardView').CardView;
+let cachedCardView: CardViewComp | null = null;
 
 /**
  * Theory shown over the exercise (UAC-THE-3): one click, and closing it leaves the
@@ -27,30 +29,68 @@ export function TheoryDrawer(props: {
   useEffect(() => {
     setOverride(null);
   }, [props.topicId]);
+
+  const directCard = props.topicId?.startsWith('card:') ? props.topicId.slice(5) : null;
+  const t = !directCard && props.topicId ? topic(props.topicId) : undefined;
+  const loc: Loc | null =
+    override ?? (directCard ? { card: directCard } : t ? { card: t.card, anchor: t.anchor } : null);
+  const shouldOpen = open && loc !== null;
+  const [CardViewComp, setCardViewComp] = useState<CardViewComp | null>(() => cachedCardView);
+  const [cardError, setCardError] = useState(false);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-
-  const t = props.topicId ? topic(props.topicId) : undefined;
-  const loc: Loc | null = override ?? (t ? { card: t.card, anchor: t.anchor } : null);
+    if (shouldOpen && !d.open) d.showModal();
+    if (!shouldOpen && d.open) d.close();
+  }, [shouldOpen]);
+  useEffect(() => {
+    if (!shouldOpen || cachedCardView) return;
+    let alive = true;
+    void import('./CardView')
+      .then((m) => {
+        cachedCardView = m.CardView;
+        if (alive) setCardViewComp(() => m.CardView);
+      })
+      .catch(() => {
+        if (alive) setCardError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [shouldOpen]);
   const cards = [
-    ...new Set(props.related.map((id) => topic(id)?.card).filter((c): c is string => !!c)),
+    ...new Set([
+      ...(directCard ? [directCard] : []),
+      ...props.related.map((id) => topic(id)?.card).filter((c): c is string => !!c),
+    ]),
   ];
 
   const onBodyClick = (e: MouseEvent) => {
     const a = (e.target as HTMLElement).closest('a');
-    const m =
-      a && /^#\/teoria\/([a-z0-9.]+)(?:\/([a-z0-9-]+))?$/.exec(a.getAttribute('href') ?? '');
+    const m = a && /^#\/teoria\/([^/]+)(?:\/([^/]+))?$/.exec(a.getAttribute('href') ?? '');
     if (!m) return;
+    let card: string;
+    let anchor: string | undefined;
+    try {
+      card = decodeURIComponent(m[1]!);
+      anchor = m[2] ? decodeURIComponent(m[2]) : undefined;
+    } catch {
+      return;
+    }
     e.preventDefault();
-    setOverride({ card: m[1]!, ...(m[2] ? { anchor: m[2] } : {}) });
+    setOverride({ card, ...(anchor ? { anchor } : {}) });
   };
 
   return (
-    <dialog ref={ref} class="drawer" aria-label="Teoria" onClose={props.onClose}>
+    <dialog
+      ref={ref}
+      class="drawer"
+      aria-label="Teoria"
+      onClose={props.onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) props.onClose();
+      }}
+    >
       <div class="drawer-head">
         <strong>Teoria</strong>
         {cards.length > 1 && (
@@ -82,9 +122,19 @@ export function TheoryDrawer(props: {
         </button>
       </div>
       <div class="drawer-body" onClick={onBodyClick}>
-        {open && loc && (
-          <CardView key={loc.card} id={loc.card} {...(loc.anchor ? { anchor: loc.anchor } : {})} />
-        )}
+        {open &&
+          loc &&
+          (cardError ? (
+            <p class="field-error">Non è stato possibile caricare la scheda di teoria.</p>
+          ) : CardViewComp ? (
+            <CardViewComp
+              key={loc.card}
+              id={loc.card}
+              {...(loc.anchor ? { anchor: loc.anchor } : {})}
+            />
+          ) : (
+            <p>Caricamento…</p>
+          ))}
       </div>
     </dialog>
   );

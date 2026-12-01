@@ -62,6 +62,7 @@ export function isLiteralOrConst(e: BoolExpr): boolean {
  */
 export function minMux2(f: BoolFunction, maxMux = 4): number {
   const n = f.vars.length;
+  if (n > 4) return -1;
   const rows = 1 << n;
   const full = rows >= 32 ? 0xffffffff : (1 << rows) - 1;
   const care = careRows(f).reduce((m, r) => m | (1 << r), 0) >>> 0;
@@ -74,22 +75,30 @@ export function minMux2(f: BoolFunction, maxMux = 4): number {
     base.push(v >>> 0, (full ^ v) >>> 0);
   }
   const mux = (s: number, x: number, y: number) => ((s & y) | (~s & x & full)) >>> 0;
+  let budget = 500_000;
   const search = (sigs: number[], left: number): boolean => {
     if (sigs.some(hits)) return true;
-    if (left === 0) return false;
+    if (left === 0 || budget <= 0) return false;
     const seen = new Set<number>();
-    for (const s of sigs)
-      for (const x of sigs)
+    // sigs stores (sig, ~sig) in pairs starting at index 2 (0, full are indices 0, 1).
+    // mux(~s, x, y) === mux(s, y, x), so iterating s over even non-constant indices suffices.
+    for (let si = 2; si < sigs.length; si += 2) {
+      const s = sigs[si]!;
+      for (const x of sigs) {
         for (const y of sigs) {
+          if (x === y) continue;
+          if (--budget <= 0) return false;
           const o = mux(s, x, y);
           if (left === 1) {
             if (hits(o) || hits((full ^ o) >>> 0)) return true;
             continue;
           }
-          if (seen.has(o) || sigs.includes(o)) continue;
+          if (seen.has(o) || seen.has((full ^ o) >>> 0) || sigs.includes(o)) continue;
           seen.add(o);
           if (search([...sigs, o, (full ^ o) >>> 0], left - 1)) return true;
         }
+      }
+    }
     return false;
   };
   for (let g = 0; g <= maxMux; g++) if (search(base, g)) return g;
@@ -159,7 +168,7 @@ export function detectRomContent(
   return {
     correct: false,
     wrong: rows.size > care / (2 * Object.keys(functions).length),
-    errors: [{ itemId: 'real.content', count: 1 }],
+    errors: [{ itemId: 'real.content', count: rows.size }],
     notes: [`Parole della ROM errate agli indirizzi ${list.join(', ')}.`],
   };
 }

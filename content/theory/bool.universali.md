@@ -1,8 +1,8 @@
 # NAND, NOR e XOR
 
-> Fonti: Slide Lez. 6 e 9 (Gorla 2014); esami Massini 2025–2026, tipologia E6 (forme all-NAND e all-NOR) ed E2 (realizzazione con sole NAND).
+> Fonti: Slide del corso (Lez. 9); appelli recenti, tipologia E6 (forme all-NAND e all-NOR) ed E2 (realizzazione con sole NAND).
 
-Sintesi: NAND e NOR sono **universali**: con una sola delle due si realizzano NOT, AND e OR, quindi qualunque funzione. Negli esercizi si parte da una forma minima (SOP per il NAND, POS per il NOR) e si applicano doppia negazione e De Morgan fino ad avere solo porte dello stesso tipo, **compresi i NOT**, che vanno realizzati come porte a due ingressi collegati insieme. Lo XOR è utile per riconoscere parità, somme e confronti.
+Sintesi: NAND e NOR sono **universali**: con una sola delle due si realizzano NOT, AND e OR, quindi qualunque funzione. Negli esercizi si parte da una forma minima (SOP per il NAND, POS per il NOR) e si applicano doppia negazione e De Morgan fino ad avere solo porte dello stesso tipo (anche a più ingressi nella sintesi a due livelli, salvo che il testo imponga porte a 2 ingressi), **compresi i NOT**, che vanno realizzati come porte a ingressi collegati insieme. Lo XOR è utile per riconoscere parità, somme e confronti.
 
 ## Forma all-NAND {#nand}
 
@@ -79,9 +79,9 @@ La POS ha 3 termini e 6 letterali ed è minima.
 
 ## Errori tipici {#errori-tipici}
 
-- **Porte non ammesse (AND/OR/NOT residui)** (E6, stima −10): dopo la trasformazione ricontrolla ogni porta; un `b:x'` scritto con l'apice non è ammesso nella forma all-NAND o all-NOR.
-- **NOT non realizzato con NAND** (E6, stima −5; per il NOR: "NOT non realizzato con NOR", stima −5): il complemento di una variabile va disegnato come porta a ingressi uniti.
-- **Non equivalente** (E6, stima −10): spesso per aver applicato De Morgan al termine sbagliato. Verifica con una riga della tavola.
-- **Forma non minima** (E6, stima −5): partire da una SOP/POS non minima fa avere più porte del necessario.
+- **Porte non ammesse (AND/OR/NOT residui)** (E6, stima −10%): dopo la trasformazione ricontrolla ogni porta; un `b:x'` scritto con l'apice non è ammesso nella forma all-NAND o all-NOR.
+- **NOT non realizzato con NAND** (E6, stima −5%; per il NOR: "NOT non realizzato con NOR", stima −5%): il complemento di una variabile va disegnato come porta a ingressi uniti.
+- **Non equivalente** (E6, stima −10%): spesso per aver applicato De Morgan al termine sbagliato. Verifica con una riga della tavola.
+- **Forma non minima** (E6, stima −5%): partire da una SOP/POS non minima fa avere più porte del necessario.
 - Usare la SOP per costruire una rete all-NOR (o la POS per una all-NAND): funziona ma di solito richiede più porte.
 - Dimenticare il NOT quando un termine ha un solo letterale (il suo complemento va comunque fornito all'ultimo NAND).

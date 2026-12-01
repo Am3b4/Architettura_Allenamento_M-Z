@@ -275,4 +275,11 @@ describe('renderer SVG delle netlist', () => {
       checkLayout(n, layoutNetlist(n));
     }
   });
+
+  it('renderNetlistSvg evidenzia i fili attivi quando signals è specificato', () => {
+    const svg = renderNetlistSvg(e3Like, { signals: { x: 1, y1: 0, y0: 1, d1: 1, z: 0 } });
+    expect(svg).toContain('class="wire-1"');
+    expect(svg).toContain('class="wire-0"');
+    expect(svg).toContain('class="wire-val-1"');
+  });
 });

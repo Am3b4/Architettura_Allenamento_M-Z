@@ -22,6 +22,15 @@ for (const ref of assets) {
 console.log(`Bundle iniziale: ${(total / 1024).toFixed(1)} KB gzip (limite ${LIMIT / 1024} KB).`);
 
 let ok = true;
+for (const ref of assets) {
+  if (!ref.endsWith('.css')) continue;
+  const rel = ref.replace(/^\/[^/]+\/(?=assets\/)/, '').replace(/^\.?\//, '');
+  const css = readFileSync(join(dist, rel), 'utf8');
+  if (/(?:url\(\s*['"]?|@import\s+['"]?)(?:https?:)?\/\//i.test(css)) {
+    console.error(`Risorsa esterna trovata in ${rel}.`);
+    ok = false;
+  }
+}
 if (assets.length === 0) {
   console.error('Nessun asset JS/CSS trovato in dist/index.html.');
   ok = false;
