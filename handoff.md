@@ -54,6 +54,9 @@
 - Selezione per tipologia in Allenamento: E6 separato in "Algebra di Boole" (`E6`) e "Complemento a 2" (`E6-ca2`); E4 per ora = "analisi da espressione" (figura in Fase 3).
 - `testTimeout` Vitest = 20 s (i test di proprietà superano i 5 s su macchina carica).
 - `formatBool` stampa NAND/NOR a un argomento come `NAND(x)` (round-trip con `checkOnly`); convenzione POS: pattern = cubo di zeri (`'10-'` = (a' + b)).
+- Figure (Fase 3): `src/figures/` = TS puro che produce stringhe SVG (regola ESLint dei motori estesa); tipo `Figure` (`netlist` | `fsm`) in `src/engine/types.ts`, usabile in `Exercise.figure` e `Step.figure`; nel Markdown blocchi ```` ```netlist ````/```` ```fsm ```` con JSON. Layout a colonne per livello, retroazioni dei FF sotto il circuito, clock come stub "CLK" su ogni FF (niente filo di clock comune).
+- E3 generato: tabella degli stati futuri = campo `truthTable` con colonne `y1+`, `y0+`, `z`; nuovo campo `sequence` + check `shortestSequence` (stato di reset e sequenza minima); solo FF D/JK/T (niente SR, evita combinazioni vietate nella tabella); automa in autovalutazione con diagramma nella soluzione.
+- E4 da figura: generatore `comb-figure` (porte / MUX 4-a-1 / PLA con Y, Z e f = Y + Z); il vecchio `comb-analysis` (da espressione) resta come esercizio di base. `extractExpr` dei MUX omette i dati 0 e non scrive il fattore 1.
 - Commit locali automatici a ogni checkpoint e in chiusura fase: **autorizzati dall'utente (30/11/2026)**. Push, creazione repo e Pages: sempre con conferma.
 
 ## Problemi aperti / debito tecnico
