@@ -475,3 +475,48 @@ table.tt th {
 .drawer .md h3 {
   scroll-margin-top: 120px;
 }
+
+/* Figure SVG generate dal sito (Fase 3, UAC-FIG-1). */
+.figure {
+  margin: 12px 0;
+  --figure-bg: var(--surface);
+}
+.figure-frame {
+  overflow: auto;
+  max-height: 85vh;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.figure-inner svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.figure-frame:not(.fit) .figure-inner svg {
+  width: 100%;
+  max-width: none;
+}
+.figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.figure-zoom {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.figure-zoom .btn {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px 10px;
+  justify-content: center;
+}

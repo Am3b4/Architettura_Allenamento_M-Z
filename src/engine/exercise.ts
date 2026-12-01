@@ -3,7 +3,7 @@
 // stored, regenerated from its id and corrected without functions attached.
 
 import type { TopicId } from './grading';
-import type { BoolFunction, Step } from './types';
+import type { BoolFunction, Figure, Step } from './types';
 
 export type ExamType = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6';
 export type Difficulty = 1 | 2 | 3;
@@ -155,5 +155,7 @@ export interface Exercise {
   title: string;
   /** Markdown; `b:expr` inline code renders a Boolean expression with overlines. */
   statement: string;
+  /** Drawing shown right after the statement (E3/E4 circuit "in figura"). */
+  figure?: Figure;
   parts: ExercisePart[];
 }

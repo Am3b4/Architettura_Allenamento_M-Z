@@ -1,9 +1,12 @@
-// Markdown of statements and theory cards (docs/CONTENUTI.md): GFM + two extensions:
-// `b:expr` inline code → Boolean expression with overlines; `## Title {#anchor}` → id.
+// Markdown of statements and theory cards (docs/CONTENUTI.md): GFM + extensions:
+// `b:expr` inline code → Boolean expression with overlines; `## Title {#anchor}` → id;
+// fenced blocks ```netlist / ```fsm with JSON data → SVG figure drawn by src/figures.
 // Content is our own (repo files and generators), never user input.
 
 import { Marked, type Tokens } from 'marked';
 import { parseBool, toDisplay, type DisplayNode } from '../engine/bool';
+import type { Figure } from '../engine/types';
+import { renderFigure } from '../figures';
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -33,8 +36,26 @@ export function boolHtml(src: string): string {
 const ANCHOR = /\s*\{#([a-z0-9-]+)\}\s*$/;
 
 const marked = new Marked({ gfm: true });
+/** HTML of a figure block (static: zoom via the scrollable frame and pinch). */
+export function figureHtml(kind: 'netlist' | 'fsm', json: string): string {
+  let svg: string;
+  try {
+    const data: unknown = JSON.parse(json);
+    const fig = (kind === 'netlist' ? { kind, netlist: data } : { kind, fsm: data }) as Figure;
+    svg = renderFigure(fig);
+  } catch {
+    svg = '<p class="muted">Figura non disponibile (dati non validi).</p>';
+  }
+  return `<figure class="figure"><div class="figure-frame fit"><div class="figure-inner">${svg}</div></div></figure>\n`;
+}
+
 marked.use({
   renderer: {
+    code(token: Tokens.Code) {
+      if (token.lang === 'netlist' || token.lang === 'fsm')
+        return figureHtml(token.lang, token.text);
+      return false;
+    },
     codespan(token: Tokens.Codespan) {
       const text = unesc(token.text);
       if (text.startsWith('b:')) return boolHtml(text.slice(2));

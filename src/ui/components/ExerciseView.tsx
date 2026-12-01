@@ -17,6 +17,7 @@ import { rubricOf } from '../catalog';
 import { getStore, newId } from '../store';
 import { topicHref, topicLabel } from '../theory';
 import { FieldInput } from './fields';
+import { FigureView } from './FigureView';
 import { BoolView, Md } from './Md';
 import { RubricPanel, SelfCheck, fmtPts, type SelfState } from './rubric';
 import { TheoryDrawer } from './TheoryDrawer';
@@ -153,6 +154,7 @@ function Solution(props: { part: ExercisePart }) {
                 — <Md src={s.note} inline />
               </span>
             )}
+            {s.figure && <FigureView figure={s.figure} />}
           </li>
         ))}
       </ol>
@@ -312,6 +314,7 @@ export function ExerciseView(props: {
         />
       )}
       <Md src={ex.statement} class="statement" />
+      {ex.figure && <FigureView figure={ex.figure} />}
       {ex.parts.map((p, i) => {
         const grade = grades?.[i];
         const corr = corrections?.[p.id] ?? null;
