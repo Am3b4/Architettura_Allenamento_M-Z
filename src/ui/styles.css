@@ -287,11 +287,11 @@ kbd {
 .site-header {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 12px var(--gutter);
+  padding: 10px var(--gutter);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px 12px;
 }
 
 .header-actions {
@@ -309,13 +309,13 @@ kbd {
 
 .theme-btn {
   min-height: 44px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -327,9 +327,17 @@ kbd {
   display: none;
 }
 
-/* Schermi medi: brand + pulsanti sulla prima riga, link di navigazione su una riga propria. */
-@media (min-width: 781px) and (max-width: 1180px) {
+/* Schermi medi o testo ingrandito: brand + pulsanti sulla prima riga, link su una riga propria. */
+@media (min-width: 781px) and (max-width: 1240px) {
   .site-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+@media (min-width: 781px) {
+  :root[data-font='lg'] .site-nav,
+  :root[data-font='xl'] .site-nav {
     order: 3;
     flex-basis: 100%;
   }
@@ -356,7 +364,8 @@ kbd {
 
 .brand {
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  white-space: nowrap;
   color: var(--text);
   text-decoration: none;
 }
@@ -370,13 +379,14 @@ kbd {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px;
 }
 .nav-list a {
   display: inline-block;
   min-height: 44px;
-  padding: 10px 12px;
+  padding: 10px 9px;
   border-radius: var(--radius);
+  font-size: 0.95rem;
   color: var(--text);
   text-decoration: none;
 }
