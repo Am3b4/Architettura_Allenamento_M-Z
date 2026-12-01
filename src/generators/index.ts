@@ -3,6 +3,7 @@ import type { Difficulty, Exercise } from '../engine/exercise';
 import { ARITH_GENERATORS } from './arith';
 import { BOOL_GENERATORS } from './bool';
 import { CIRCUIT_GENERATORS } from './circuits';
+import { CODE_GENERATORS } from './codes';
 import { FSM_MIN_GENERATORS } from './fsm-min';
 import { SEQUENTIAL_GENERATORS } from './sequential';
 import { NUMBER_GENERATORS } from './numbers';
@@ -23,6 +24,7 @@ export const GENERATORS: Generator[] = [
   ...SEQUENTIAL_GENERATORS,
   ...FSM_MIN_GENERATORS,
   ...ARITH_GENERATORS,
+  ...CODE_GENERATORS,
 ];
 
 export function generator(id: string): Generator | undefined {

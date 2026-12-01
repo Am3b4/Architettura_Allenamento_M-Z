@@ -65,6 +65,10 @@
 - E1: numero di bit di stato fissato a quello del riferimento (la codifica ha quella larghezza); modello richiesto = quello dell'enunciato (`e1.aut.model` se diverso anche se equivalente). E3: automa confrontato per nome (stati = codici). Circuito E1 resta in autovalutazione.
 - MUX: selettori = variabili o uscite di MUX precedenti, dati = 0/1/letterali/uscite di MUX (anche negate); minimo dei MUX 2-a-1 = `minMux2` (ricerca esaustiva); per MUX 4/8-a-1 il minimo è quello della soluzione. Rubrica E2 + `e2.real.content` (ROM/PLA, −10% cad., max −15%) e `e2.real.products` (−5%).
 - Minimizzazione automi: rubrica `FSMMIN` (solo allenamento, come `CONV`), generatore `fsm-min`, campo `triangle` (X / =).
+- Fase 6 — P2 solo con generatori (niente banca curata); rubriche fuori esame `COD`, `ARIT`, `REG`, `CNT`, `BUS` (tipologie con etichetta «fuori esame» in Allenamento, mai in simulazione).
+- Check generico `values` (`ValueItem`: valore in forma normale + errori tipici precalcolati dai motori + `errorId`/`perDiff`) per gli esercizi P2; `equivalentEach` accetta `typical` (funzioni sbagliate tipiche).
+- BCD e 2-su-5 non sono nelle slide del corso: solo una breve sezione di teoria, nessun esercizio.
+- Registro universale: il corso non fissa i codici → convenzione del sito 00 mantieni, 01 destra, 10 sinistra, 11 carica (dichiarata in teoria). FF1 = bit più a sinistra; destra = FF i → FF i+1.
 
 ## Problemi aperti / debito tecnico
 
