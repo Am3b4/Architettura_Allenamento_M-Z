@@ -66,7 +66,7 @@ describe('MUX', () => {
       const on: number[] = [];
       const dc: number[] = [];
       for (let i = 0; i < 8; i++) {
-        const r = rnd() % 5;
+        const r = (rnd() >>> 16) % 5;
         if (r < 2) on.push(i);
         else if (r === 4 && t % 2) dc.push(i);
       }

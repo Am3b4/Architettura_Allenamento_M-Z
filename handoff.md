@@ -26,7 +26,8 @@
   - `src/engine/msi-correct.ts` (`minMux2` = ricerca esaustiva, selettori anche uscite di MUX); campi `muxNet`/`pla`, ROM = griglia; rubrica E2 + `e2.real.content`/`e2.real.products`. Collaudato nel browser (bank:e2-13).
 - [x] 4. Minimizzazione di automi: motore con tabella triangolare (UAC-ENG-14) + esercizio con tabella triangolare verificabile.
   - Motore `src/engine/fsm-min.ts` (subagent); generatore `fsm-min` (rubrica `FSMMIN`, solo allenamento, campo `triangle`). Collaudato nel browser (gen:fsm-min:2:5).
-- [ ] 5. Collaudo nel browser (allenamento e simulazione) e test per UAC-COR-9/10, UAC-ENG-13/14.
+- [x] 5. Collaudo nel browser (allenamento e simulazione) e test per UAC-COR-9/10, UAC-ENG-13/14.
+  - Test: `seq-synthesis-correct`, `msi-correct`, `fsm-min`, `fsm-equiv` (proprietà); simulazione con E1 strutturato e larghezza mobile verificate nel browser. Build 149,5 KB gzip.
 
 ## Decisioni prese (non ridiscutere)
 
@@ -63,6 +64,10 @@
 - Simulazione (Fase 4): distribuzioni punti in `content/exam.ts` (5 appelli), E4 solo `comb-figure`, E6 = `bool-e6` o `ca2`, banca/generatori 50/50; il tempo scorre anche a pagina chiusa; consegnate le parti S partono da «non svolta» (0 pt) e lo studente le sblocca nell'autovalutazione; voto = punti/max × 30 (1 decimale), sufficiente ≥ 18.
 - Schema dati v2: store `exams` (sessioni di simulazione, incluse nell'export) e `meta` (es. `lastExportAt`, non esportato); correzione di un esercizio intero = `correctExercise` in `src/engine/correct.ts` (campi con formato non valido → `dropInvalid` in simulazione).
 - Commit locali automatici a ogni checkpoint e in chiusura fase: **autorizzati dall'utente (30/11/2026)**. Push, creazione repo e Pages: sempre con conferma.
+- Fase 5 — E1 strutturato: automa = tabella di transizione (prima riga = stato iniziale, Mealy "B/01"); errore propagato = parti successive confrontate con automa+codifica dello studente se validi, poi con la sua tabella; equazione corretta se realizza la colonna di eccitazione dello studente **o** la simulazione dei FF sulla sua tabella. Conteggio transizioni/uscite errate = stima via mappatura degli stati (`seq-correct.ts`).
+- E1: numero di bit di stato fissato a quello del riferimento (la codifica ha quella larghezza); modello richiesto = quello dell'enunciato (`e1.aut.model` se diverso anche se equivalente). E3: automa confrontato per nome (stati = codici). Circuito E1 resta in autovalutazione.
+- MUX: selettori = variabili o uscite di MUX precedenti, dati = 0/1/letterali/uscite di MUX (anche negate); minimo dei MUX 2-a-1 = `minMux2` (ricerca esaustiva); per MUX 4/8-a-1 il minimo è quello della soluzione. Rubrica E2 + `e2.real.content` (ROM/PLA, −10% cad., max −15%) e `e2.real.products` (−5%).
+- Minimizzazione automi: rubrica `FSMMIN` (solo allenamento, come `CONV`), generatore `fsm-min`, campo `triangle` (X / =).
 
 ## Problemi aperti / debito tecnico
 
@@ -75,7 +80,8 @@
 - Senza test automatici (verificati solo nel browser): anteprima espressioni (COR-2), checklist di autovalutazione (COR-6), pannello Teoria (THE-3), leggibilità e zoom delle figure su mobile (FIG-1). UAC-TRN-3 verificato su dati di test, non su uno storico reale.
 - Diagramma degli automi (`src/figures/fsm.ts`): con 4+ stati e molte transizioni le etichette al centro si affollano (leggibile ma migliorabile: layout o etichette sfalsate).
 - E3: rilevato solo "riga errata" nella tabella; l'errore "equazione caratteristica del FF sbagliata" (`e3.tab.charff`) non è riconosciuto in automatico. Il generatore E3 non usa FF SR.
-- E4 da figura: manca la variante d'esame "realizza f con due livelli di MUX 2-a-1" (esame 02/2026); E1 interamente in autovalutazione (input strutturato in Fase 5).
+- E4 da figura: manca la variante d'esame "realizza f con due livelli di MUX 2-a-1" (esame 02/2026).
+- E1: "condizione interpretata male" / "sovrapposizioni non gestite" non si distinguono in automatico (contano come transizioni/uscite errate); "FF diverso da quello richiesto" non può capitare (pin fissi). Realizzazioni all-NAND e a porte di E2 restano in autovalutazione.
 - Originalità: le figure PLA/circuito degli esami non sono nel testo estratto e non sono state confrontate con la banca (rischio basso: gli esercizi PLA della banca sono sintesi di funzioni diverse).
 - Fase 4: manca la **simulazione reale cronometrata** (2 h 30) come prova d'uso: da fare dall'utente.
 - Senza test automatici (verificati solo nel browser): timer, salvataggio automatico al ricaricamento, pausa, consegna allo scadere (EXM-3/4), grafico dei voti.
