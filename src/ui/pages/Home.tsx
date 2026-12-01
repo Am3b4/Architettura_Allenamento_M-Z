@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'preact/hooks';
+import { dueItems, sourceKey, type ExamSession } from '../../storage';
 import { href, type RouteId } from '../router';
+import { getStore } from '../store';
 
 const CARDS: { route: RouteId; title: string; text: string }[] = [
   {
@@ -12,6 +15,36 @@ const CARDS: { route: RouteId; title: string; text: string }[] = [
   { route: 'teoria', title: 'Teoria', text: 'Schede brevi con esempi svolti.' },
 ];
 
+function Status() {
+  const [due, setDue] = useState(0);
+  const [open, setOpen] = useState<ExamSession | null>(null);
+  useEffect(() => {
+    void getStore().then(async (s) => {
+      setDue(new Set(dueItems(await s.listReview()).map((i) => sourceKey(i.exerciseRef))).size);
+      setOpen((await s.listExams()).find((e) => e.status !== 'graded') ?? null);
+    });
+  }, []);
+  if (!due && !open) return null;
+  return (
+    <div class="home-status">
+      {due > 0 && (
+        <p class="notice">
+          <a href={href('ripasso')}>
+            <strong>{due}</strong> {due === 1 ? 'ripasso da fare' : 'ripassi da fare'} oggi
+          </a>
+        </p>
+      )}
+      {open && (
+        <p class="notice">
+          <a href={href('simulazione', open.id)}>
+            Simulazione {open.status === 'running' ? 'in corso' : 'da correggere'}: riprendila
+          </a>
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function Home() {
   return (
     <>
@@ -20,6 +53,7 @@ export function Home() {
         Canale M-Z. Esercizi sulle tipologie degli esami recenti: numeri e IEEE 754, algebra di
         Boole e minimizzazione, circuiti combinatori e sequenziali, automi.
       </p>
+      <Status />
       <ul class="cards">
         {CARDS.map((c) => (
           <li key={c.route}>

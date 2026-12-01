@@ -3,7 +3,9 @@
 
 import type { ExerciseCorrection, SelfInput } from '../engine/correct';
 import type { Answers, Exercise } from '../engine/exercise';
-import type { Attempt, AttemptMode } from '../storage';
+import { RUBRICS } from '../../content/rubric';
+import type { RubricItem } from '../engine/grading';
+import { applyAttempt, type Attempt, type AttemptMode } from '../storage';
 import { getStore } from './store';
 
 export function buildAttempt(
@@ -46,8 +48,28 @@ export function buildAttempt(
   };
 }
 
-/** Saves (or updates) an attempt in the history. */
-export async function recordAttempt(a: Attempt): Promise<void> {
-  const s = await getStore();
-  await s.putAttempt(a);
+const ITEMS = new Map<string, RubricItem>();
+for (const r of Object.values(RUBRICS))
+  for (const p of r.parts) for (const i of p.items) if (!ITEMS.has(i.id)) ITEMS.set(i.id, i);
+
+/** Rubric item by id (label and theory topic for the review queue and statistics). */
+export function rubricItem(id: string): RubricItem | undefined {
+  return ITEMS.get(id);
+}
+
+let queue: Promise<void> = Promise.resolve();
+
+/**
+ * Saves (or updates) an attempt in the history and applies it to the review queue.
+ * Calls are serialised: the queue is read-modify-written.
+ */
+export function recordAttempt(a: Attempt): Promise<void> {
+  const run = queue.then(async () => {
+    const s = await getStore();
+    await s.putAttempt(a);
+    const review = await s.listReview();
+    await s.putReview(applyAttempt(review, a, (id) => rubricItem(id)?.theory));
+  });
+  queue = run.catch(() => undefined);
+  return run;
 }

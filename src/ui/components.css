@@ -571,3 +571,20 @@ table.tt th {
   font: inherit;
   text-align: left;
 }
+
+/* ---------------------------------------------------------------- review */
+.review-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.review-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 16px 12px;
+  background: var(--surface);
+}
+.review-errors {
+  margin: 4px 0 10px;
+}

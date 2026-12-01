@@ -21,7 +21,7 @@
 
 - [x] 1a. Simulazione — composizione E1…E6 con distribuzioni reali, DSA, niente banca delle ultime 3 (EXM-1/2/5); sessione persistita (schema v2, store `exams`)
 - [x] 1b. Simulazione — pagina: timer, navigazione, salvataggio automatico, Teoria disabilitata (EXM-3, THE-3); consegna, autovalutazione, voto/30 ed esito (EXM-4) — parti S partono da «non svolta» (0 pt)
-- [ ] 2. Ripasso errori — coda Leitner pura e idempotente (REV-1/2), esercizio simile con nuovo seed (REV-3), pagina Ripasso con "Teoria" (REV-4), contatore in home (REV-5)
+- [x] 2. Ripasso errori — coda Leitner pura e idempotente (REV-1/2), esercizio simile con nuovo seed (REV-3), pagina Ripasso con "Teoria" (REV-4), contatore in home (REV-5) — contatore = esercizi da rifare (sorgenti), non voci
 - [ ] 3. Statistiche — medie per tipologia/argomento, andamento voti, top 5 errori, tempi (STA-2); argomento debole → teoria / allenati (STA-3); promemoria backup (STA-7)
 - [ ] 4. Teoria — ricerca (THE-5) e ancora esistente per ogni criterio di rubrica (THE-4), con test
 - [ ] 5. Collaudo — passata UAC MVP, viewport smartphone, 1 simulazione completa di prova

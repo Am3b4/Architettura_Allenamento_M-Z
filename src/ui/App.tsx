@@ -3,7 +3,7 @@ import { href, ROUTES, useLocation, type RouteId } from './router';
 import { Exam } from './pages/Exam';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
-import { Placeholder } from './pages/Placeholder';
+import { Review } from './pages/Review';
 import { Stats } from './pages/Stats';
 import { Theory } from './pages/Theory';
 import { Training } from './pages/Training';
@@ -12,11 +12,7 @@ const PAGES: Record<RouteId, ComponentType<{ params: string[] }>> = {
   home: Home,
   allenamento: Training,
   simulazione: Exam,
-  ripasso: () => (
-    <Placeholder title="Ripasso degli errori" phase="Fase 4">
-      Gli esercizi sbagliati tornano a intervalli crescenti finché non li risolvi senza errori.
-    </Placeholder>
-  ),
+  ripasso: Review,
   statistiche: Stats,
   teoria: Theory,
 };
