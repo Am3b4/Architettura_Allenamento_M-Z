@@ -13,3 +13,5 @@ export * from './detect-bool';
 export * from './exercise';
 export * from './answers';
 export * from './correct';
+export * from './codes';
+export * from './registers';

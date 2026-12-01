@@ -151,7 +151,15 @@ export type Check =
   /** Any expression equivalent to `f` (e.g. E4 "espressione di f"). */
   | { kind: 'equivalent'; f: BoolFunction; field: string }
   /** Several 'boolExpr' fields, each equivalent to its function (e.g. PLA outputs Y, Z). */
-  | { kind: 'equivalentEach'; items: { field: string; f: BoolFunction }[] }
+  | {
+      kind: 'equivalentEach';
+      items: {
+        field: string;
+        f: BoolFunction;
+        /** Typical wrong functions (same vars) → rubric item and note. */
+        typical?: { f: BoolFunction; itemId: string; note: string }[];
+      }[];
+    }
   /**
    * E3 "sequenza più breve": `field` ('sequence') must lead `fsm` from `from` to `to` with
    * the minimum number of symbols. `initialField` ('bits') = the state after the reset,

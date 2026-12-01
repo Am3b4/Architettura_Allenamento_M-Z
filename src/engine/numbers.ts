@@ -174,6 +174,39 @@ function rawAdd(a: BitString, b: BitString, cin: 0 | 1): RawAdd {
   return { bits: res.join(''), carryOut: c as 0 | 1, carries: car.join('') };
 }
 
+export interface RippleAdd {
+  sum: BitString;
+  /** Carry OUT of each full adder, MSB first: c_n … c_1. */
+  carriesOut: string;
+  /** Carry INTO each full adder, MSB first: c_(n-1) … c_0 (c_0 = cin). */
+  carriesIn: string;
+  carryOut: 0 | 1;
+  /** Two's complement overflow: c_n XOR c_(n-1). */
+  overflow: boolean;
+}
+
+/**
+ * Ripple-carry adder of n full adders: a + b + cin, with the carry of every stage. For
+ * a − b pass `invert(b)` and cin = 1 (see `invertBits`).
+ */
+export function rippleCarryAdd(a: BitString, b: BitString, cin: 0 | 1): RippleAdd {
+  checkOperands(a, b);
+  const r = rawAdd(a, b, cin);
+  const carriesOut = String(r.carryOut) + r.carries.slice(0, -1);
+  return {
+    sum: r.bits,
+    carriesOut,
+    carriesIn: r.carries,
+    carryOut: r.carryOut,
+    overflow: carriesOut.length > 1 && carriesOut[0] !== carriesOut[1],
+  };
+}
+
+/** Bitwise NOT. */
+export function invertBits(bits: BitString): BitString {
+  return invert(bits);
+}
+
 /** Two's complement negation: invert then add 1 (modulo 2^n). */
 export function twosComplementNegate(bits: BitString): { bits: BitString; steps: Step[] } {
   const inv = invert(bits);

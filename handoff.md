@@ -20,7 +20,7 @@
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
 - [x] 1. Check generico `values` (valore atteso + errori tipici precalcolati) in modello, correttore, validazione e UI
-- [ ] 2. Motori `src/engine/codes.ts` (BCD, 2-su-5, ASCII, parità, Hamming) e `src/engine/registers.ts` (registri, contatori, interconnessione) con test
+- [x] 2. Motori `src/engine/codes.ts` (BCD, 2-su-5, ASCII, parità, Hamming) e `src/engine/registers.ts` (registri, contatori, interconnessione) con test
 - [ ] 3. Rubriche fuori esame COD, ARIT, REG, CNT, BUS + `KINDS` + argomenti in `content/topics.ts`
 - [ ] 4. Generatori: codici, sommatore/comparatore, registri, contatori, interconnessione
 - [ ] 5. Teoria `cod.md`, `reg.md` (+ sommatore a n bit e comparatore in `comb.md`), valori verificati dai test

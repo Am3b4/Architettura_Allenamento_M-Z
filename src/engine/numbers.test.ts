@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   addBits,
+  invertBits,
+  rippleCarryAdd,
   convertBase,
   fractionToBinary,
   fromBits,
@@ -155,5 +157,27 @@ describe('fixed point', () => {
       const v = i / 8;
       expect(fromFixedPoint(ok(toFixedPoint(v, 3, 3)))).toBe(v);
     }
+  });
+});
+
+describe('rippleCarryAdd', () => {
+  it('gives the carry out of every stage and the overflow', () => {
+    // 0111 + 0101 = 1100: carries out c4..c1 = 0111, overflow (c4 ≠ c3).
+    const r = rippleCarryAdd('0111', '0101', 0);
+    expect(r).toMatchObject({ sum: '1100', carriesOut: '0111', carriesIn: '1110', carryOut: 0 });
+    expect(r.overflow).toBe(true);
+  });
+
+  it('subtracts with the inverted operand and cin = 1, matching subBits', () => {
+    for (let a = 0; a < 64; a++)
+      for (let b = 0; b < 64; b++) {
+        const A = a.toString(2).padStart(6, '0');
+        const B = b.toString(2).padStart(6, '0');
+        const r = rippleCarryAdd(A, invertBits(B), 1);
+        const s = subBits(A, B, 'twosComplement');
+        expect(r.sum).toBe(s.bits);
+        expect(r.overflow).toBe(s.overflow);
+        expect(rippleCarryAdd(A, B, 0).overflow).toBe(addBits(A, B, 'twosComplement').overflow);
+      }
   });
 });

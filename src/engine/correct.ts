@@ -643,9 +643,20 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
       return (check.kind === 'equivalent' ? [check] : check.items).map((it) => ({
         fields: [it.field],
         detect: (v) => {
-          const m = matchesFunction(expr(v(it.field)), it.f);
-          return m.equivalent
-            ? ok()
+          const e = expr(v(it.field));
+          const m = matchesFunction(e, it.f);
+          if (m.equivalent) return ok();
+          const typical =
+            'typical' in it
+              ? it.typical?.find((t) => matchesFunction(e, t.f).equivalent)
+              : undefined;
+          return typical
+            ? {
+                correct: false,
+                wrong: false,
+                errors: [{ itemId: typical.itemId }],
+                notes: [typical.note],
+              }
             : wrong(
                 `Non equivalente: differisce sui mintermini ${m.differences.slice(0, 8).join(', ')}.`,
               );
