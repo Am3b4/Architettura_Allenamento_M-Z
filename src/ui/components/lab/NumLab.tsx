@@ -9,6 +9,7 @@ import {
   toBase,
   toBits,
 } from '../../../engine/numbers';
+import { copyText } from '../../toast';
 
 type Mode = 'basi' | 'ca2' | 'codici';
 
@@ -130,6 +131,30 @@ export function NumLab() {
             {lbl}
           </button>
         ))}
+        <button
+          type="button"
+          class="btn small"
+          onClick={() => {
+            if (mode === 'basi' && baseRes.ok) {
+              copyText(
+                `${rawNum} (base ${fromBase}) → Bin: ${baseRes.b2} | Ott: ${baseRes.b8} | Dec: ${baseRes.b10} | Hex: 0x${baseRes.b16}`,
+                'Conversioni copiate',
+              );
+            } else if (mode === 'ca2' && ca2Res.ok) {
+              copyText(
+                `Ca2 ${width} bit: ${valA} (${ca2Res.aBits}) ${op} ${valB} (${ca2Res.bBits}) = ${ca2Res.rc.sum} (c_in=${ca2Res.cinMsb}, c_out=${ca2Res.coutMsb}, ${ca2Res.rc.overflow ? 'OVERFLOW' : 'ok'})`,
+                'Somma Ca2 copiata',
+              );
+            } else if (mode === 'codici' && codeRes.ok) {
+              copyText(
+                `Dati: ${codeRes.clean} | Gray: ${codeRes.gray} | Parità pari: ${codeRes.even.word} | Hamming: ${codeRes.ham.word}`,
+                'Codici copiati',
+              );
+            }
+          }}
+        >
+          Copia risultato
+        </button>
       </div>
 
       {mode === 'basi' && (

@@ -35,6 +35,10 @@ describe('contrasto WCAG 2.1 AA (NF4)', () => {
   const stylesCss = readFileSync('src/ui/styles.css', 'utf8');
   const rootMatch = /:root\s*\{([\s\S]*?)\}/.exec(stylesCss);
   const darkMatch = /:root\[data-theme='dark'\]\s*\{([\s\S]*?)\}/.exec(stylesCss);
+  const hcLightMatch = /:root\[data-contrast='high'\]\s*\{([\s\S]*?)\}/.exec(stylesCss);
+  const hcDarkMatch = /:root\[data-theme='dark'\]\[data-contrast='high'\]\s*\{([\s\S]*?)\}/.exec(
+    stylesCss,
+  );
 
   const pairs = [
     ['--text', '--bg'],
@@ -62,6 +66,24 @@ describe('contrasto WCAG 2.1 AA (NF4)', () => {
     for (const [fg, bg] of pairs) {
       const ratio = contrastRatio(vars[fg], vars[bg]);
       expect(ratio, `scuro ${fg} su ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('alto contrasto chiaro raggiunge WCAG AAA >= 7.0:1 su tutte le coppie', () => {
+    expect(hcLightMatch).not.toBeNull();
+    const vars = extractVars(hcLightMatch[1]);
+    for (const [fg, bg] of pairs) {
+      const ratio = contrastRatio(vars[fg], vars[bg]);
+      expect(ratio, `alto contrasto chiaro ${fg} su ${bg}`).toBeGreaterThanOrEqual(7.0);
+    }
+  });
+
+  it('alto contrasto scuro raggiunge WCAG AAA >= 7.0:1 su tutte le coppie', () => {
+    expect(hcDarkMatch).not.toBeNull();
+    const vars = extractVars(hcDarkMatch[1]);
+    for (const [fg, bg] of pairs) {
+      const ratio = contrastRatio(vars[fg], vars[bg]);
+      expect(ratio, `alto contrasto scuro ${fg} su ${bg}`).toBeGreaterThanOrEqual(7.0);
     }
   });
 

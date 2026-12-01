@@ -23,9 +23,10 @@
 - [x] 2. Pagina «Laboratorio» (`#/laboratorio`) con IEEE 754 half, K-map 2–4 var, analizzatore booleano, basi/Ca2/codici, automi, waveform SVG e circuiti SVG interattivi
 - [x] 3. Sezione dedicata «Guide da zero» (`#/guide`, `src/ui/pages/Guides.tsx`) separata da Teoria + 7 guide complete da zero `E1–E6 / E6-bis` (`content/theory/guida.*.md`) + Formulario rapido («Bigino») + collegamenti da Home ed ExerciseView
 - [x] 4. Didattica esame: stampa PDF nero su bianco (`@media print` anche dal tema scuro), condivisione link appello/esercizio, aiuti progressivi (3 livelli), diff visivo cella-cella, Sprint lampo (5 domande), piano studio + heatmap 8 settimane
-- [x] 5. Motori & a11y: tema chiaro/scuro/sistema, test contrasto WCAG AA (`scripts/contrast.test.mjs`), scorciatoie tastiera (`?`, `Ctrl+Invio`, `Alt+←/→`), `e3.tab.charff`, `stepChain` E6, `mux2` E4, errore propagato registri/contatori
-- [ ] 6. Verifica manuale nel browser (PWA offline, stampa PDF, contrasti visivi) prima del `git push`
-- [x] 7. Controlli automatici (`lint`, `test`, `build`, `check:copyright`, `check:size`) e allineamento `docs/UAC.md` e `docs/PIANO.md`
+- [x] 5. Motori & a11y: tema chiaro/scuro/sistema, pannello Accessibilità (scala testo, alto contrasto WCAG AAA >= 7:1, lettura DSA), navigazione 2D a frecce nelle griglie, header responsive, test contrasto WCAG AA/AAA (`scripts/contrast.test.mjs`), scorciatoie tastiera (`?`, `Ctrl+Invio`, `Alt+←/→`), `e3.tab.charff`, `stepChain` E6, `mux2` E4, errore propagato registri/contatori, allineamento mantisse E5 (`G/R/S`)
+- [x] 6. QoL & «Trova l’errore»: motore `src/engine/spot-error.ts` + pagina lazy `#/allenamento/trova-errore`, Preferiti locali, «Rifai con nuovi dati», «Svuota risposte», cronometro opzionale, toast accessibili, «Copia risultato» nel Laboratorio
+- [ ] 7. Verifica manuale nel browser (PWA offline, stampa PDF, contrasti visivi, a11y) prima del `git push`
+- [x] 8. Controlli automatici (`lint`, `test`, `build`, `check:copyright`, `check:size`) e allineamento `docs/UAC.md` e `docs/PIANO.md`
 
 ## Decisioni prese (non ridiscutere)
 
@@ -73,9 +74,8 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente. Pushato fino alla chiusura della Fase 6 (`3875fe7`, CI verde e deploy su Pages, 01/12/2026); questo aggiornamento del handoff è solo locale.
+- Push su GitHub: solo con conferma dell'utente. Pushato fino a `85a7d78`; l'ultimo aggiornamento (Accessibilità AAA/DSA, QoL, E5 mantisse allineate e «Trova l'errore») è solo locale.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
-- Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, visibile nella soluzione E5).
 - E2 senza realizzazione: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
 - Le spiegazioni passo-passo della semplificazione E6 sono generiche (forma minima dai motori, non la catena di teoremi): i passaggi si autovalutano.
 - Export/import JSON verificati solo dai test di storage (round-trip), non cliccati nel browser (il download crea un file).
@@ -122,4 +122,4 @@
 | 4 — MVP completo | 01/12/2026 | `5215319` (pushato, CI verde) | Simulazione E1–E6 (distribuzioni reali, DSA, timer, autosave, voto), schema v2, ripasso Leitner, statistiche con andamento voti e backup, test ancore teoria; 496 test; phase-verifier OK (REV-4 segnato parziale per errore: il `topic` della voce è già la teoria del criterio) |
 | 5 — Correzione automatica dei sequenziali | 01/12/2026 | `6fa7d92` (pushato, CI verde) | E1 strutturato (automa per equivalenza, errore propagato, equazioni per simulazione), automa E3 per nome, MUX/ROM/PLA per simulazione + minimo MUX, minimizzazione automi con tabella triangolare (`fsm-min`, FSMMIN); 533 test; phase-verifier OK (COR-9/10, ENG-13/14 soddisfatti) |
 | 6 — Argomenti P2 | 01/12/2026 | `3875fe7` (pushato, CI verde) | Check `values`, motori codes/registers, ripple carry, rubriche e tipologie fuori esame COD/ARIT/REG/CNT/BUS, 8 generatori, teoria cod/reg + comb a n bit; 657 test; phase-verifier OK (THE-7/8) |
-| 7 — Rifinitura e nuove feature | 01/12/2026 | (locale) | PWA offline (`sw.js` + test), tema Chiaro/Scuro/Sistema + contrast WCAG AA, Laboratorio completo (IEEE/K-map/Boole/Num/Automi/Waveform/Circuiti), 7 Guide d’esame E1–E6 + Formulario, stampa PDF, link condivisibili, aiuti, diff visivo, Sprint, heatmap/piano, `e3.tab.charff`, `stepChain`, `mux2`, errore propagato |
+| 7 — Rifinitura e nuove feature | 01/12/2026 | (locale) | PWA offline (`sw.js`), tema + pannello A11y (AAA/DSA/font/frecce 2D), Laboratorio (+ Copia), 7 Guide da zero + Formulario, stampa PDF bianco/nero, aiuti, diff visivo, Sprint, piano studio, Preferiti/QoL/toast, `addHalf` mantisse allineate, «Trova l’errore» |

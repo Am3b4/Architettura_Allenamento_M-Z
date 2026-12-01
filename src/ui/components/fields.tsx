@@ -255,20 +255,29 @@ function TruthTableField(props: FieldProps<Extract<AnswerField, { kind: 'truthTa
     if (k === '0' || k === '1') c = k;
     else if (field.allowDc && (k === '-' || k === 'x' || k === 'X')) c = '-';
     else if (k === 'Backspace' || k === 'Delete') c = ' ';
-    const move = (dr: number) => {
-      const next = document.getElementById(cellId(out, row + dr));
-      next?.focus();
+    const move = (dr: number, dc = 0) => {
+      const colIdx = field.outputs.indexOf(out);
+      const nextOut = field.outputs[colIdx + dc];
+      if (!nextOut) return;
+      const nextRow = Math.max(0, Math.min(rows - 1, row + dr));
+      document.getElementById(cellId(nextOut, nextRow))?.focus();
     };
     if (c !== null) {
       e.preventDefault();
       set(out, row, c);
-      if (c !== ' ') move(1);
+      if (c !== ' ' && row + 1 < rows) move(1);
     } else if (k === 'ArrowDown') {
       e.preventDefault();
       move(1);
     } else if (k === 'ArrowUp') {
       e.preventDefault();
       move(-1);
+    } else if (k === 'ArrowRight') {
+      e.preventDefault();
+      move(0, 1);
+    } else if (k === 'ArrowLeft') {
+      e.preventDefault();
+      move(0, -1);
     }
   };
   const incomplete = err?.error.startsWith('Tavola incompleta');
@@ -609,6 +618,13 @@ function TriangleField(props: FieldProps<Extract<AnswerField, { kind: 'triangle'
     if (e.key === 'Backspace' || e.key === 'Delete') return '';
     return null;
   };
+  const cellId = (i: number, ai: number) => (i === 0 && ai === 0 ? id : `${id}-${i}-${ai}`);
+  const moveCell = (i: number, ai: number, dr: number, dc: number) => {
+    const maxRow = states.length - 2;
+    const nr = Math.max(0, Math.min(maxRow, i + dr));
+    const nc = Math.max(0, Math.min(nr, ai + dc));
+    document.getElementById(cellId(nr, nc))?.focus();
+  };
   const incomplete = err?.error.startsWith('Tabella incompleta');
   return (
     <fieldset class="field">
@@ -617,7 +633,7 @@ function TriangleField(props: FieldProps<Extract<AnswerField, { kind: 'triangle'
       </legend>
       <p class="hint">
         Clic su una cella per scegliere <kbd>X</kbd> (distinguibili) o <kbd>=</kbd> (equivalenti);
-        da tastiera <kbd>x</kbd>, <kbd>=</kbd>, <kbd>Backspace</kbd>.
+        da tastiera <kbd>x</kbd>, <kbd>=</kbd>, <kbd>Backspace</kbd> e frecce.
       </p>
       <div class="scroll-x">
         <table class="tt triangle">
@@ -638,7 +654,7 @@ function TriangleField(props: FieldProps<Extract<AnswerField, { kind: 'triangle'
                     <td key={a}>
                       <button
                         type="button"
-                        id={i === 0 && ai === 0 ? id : undefined}
+                        id={cellId(i, ai)}
                         class={`tt-cell mono${diffCls}`}
                         disabled={disabled}
                         title={
@@ -652,6 +668,26 @@ function TriangleField(props: FieldProps<Extract<AnswerField, { kind: 'triangle'
                           )
                         }
                         onKeyDown={(e) => {
+                          if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            moveCell(i, ai, 1, 0);
+                            return;
+                          }
+                          if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            moveCell(i, ai, -1, 0);
+                            return;
+                          }
+                          if (e.key === 'ArrowRight') {
+                            e.preventDefault();
+                            moveCell(i, ai, 0, 1);
+                            return;
+                          }
+                          if (e.key === 'ArrowLeft') {
+                            e.preventDefault();
+                            moveCell(i, ai, 0, -1);
+                            return;
+                          }
                           const c = keyOf(e);
                           if (c !== null) {
                             e.preventDefault();

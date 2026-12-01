@@ -14,10 +14,12 @@ import type { PartGrade, ResolvedPart } from '../../engine/grading';
 import { progressiveHints } from '../../engine/hints';
 import { formatBool, parseBool, toDisplay } from '../../engine/bool';
 import type { Attempt, AttemptMode } from '../../storage';
-import { rubricOf } from '../catalog';
+import { rubricOf, newVariantId } from '../catalog';
 import { buildAttempt, recordAttempt } from '../attempt';
+import { isBookmarked, toggleBookmark } from '../bookmarks';
 import { href } from '../router';
 import { newId } from '../store';
+import { copyText, showToast } from '../toast';
 import { topicHref, topicLabel } from '../topics-ui';
 import { fid, FieldInput } from './fields';
 import { FigureView } from './FigureView';
@@ -28,6 +30,22 @@ import { TheoryDrawer } from './TheoryDrawer';
 type Phase = 'answering' | 'corrected' | 'seen';
 
 const DIFF = ['', 'facile', 'media', 'difficile'];
+
+const TARGET_MINUTES: Record<string, number> = {
+  E1: 35,
+  E2: 25,
+  E3: 20,
+  E4: 20,
+  E5: 15,
+  E6: 15,
+  'E6-ca2': 15,
+};
+
+function fmtClock(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 const GUIDE_BY_RUBRIC: Record<string, string> = {
   E1: 'guida.e1',
@@ -287,6 +305,9 @@ export function ExerciseView(props: {
   const [theory, setTheory] = useState<string | null>(null);
   const [hintsShown, setHintsShown] = useState<Record<string, number>>({});
   const [copied, setCopied] = useState(false);
+  const [bookmarked, setBookmarked] = useState(false);
+  const [chronoOn, setChronoOn] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [message, setMessage] = useState('');
   const [attempted, setAttempted] = useState(false);
   // State, not refs: identity of the attempt survives re-renders (and hot reloads in dev).
@@ -294,6 +315,26 @@ export function ExerciseView(props: {
   const [ownAttemptId] = useState(() => newId());
   const attemptId = exam ? exam.attemptId : ownAttemptId;
   const duration = useRef(exam?.durationSec ?? 0);
+
+  useEffect(() => {
+    if (exam) return;
+    let alive = true;
+    void isBookmarked(ex.id).then((v) => {
+      if (alive) setBookmarked(v);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ex.id, exam]);
+
+  useEffect(() => {
+    if (exam || !chronoOn || phase !== 'answering') return;
+    const id = setInterval(() => {
+      setElapsedSec(Math.round((Date.now() - started.getTime()) / 1000));
+    }, 1000);
+    setElapsedSec(Math.round((Date.now() - started.getTime()) / 1000));
+    return () => clearInterval(id);
+  }, [exam, chronoOn, phase, started]);
 
   // Answers are frozen once corrected; in the exam, invalid formats count as missing.
   const checked = useMemo(
@@ -342,6 +383,16 @@ export function ExerciseView(props: {
     p.fields.some((f) => parseField(f, answers).status !== 'empty'),
   );
 
+  useEffect(() => {
+    if (exam || phase !== 'answering' || !anyAnswer) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, [exam, phase, anyAnswer]);
+
   const onCorrect = () => {
     setAttempted(true);
     const bad = invalidFields();
@@ -377,20 +428,37 @@ export function ExerciseView(props: {
 
   const copyLink = () => {
     const url = `${window.location.origin}${window.location.pathname}${href('allenamento', 'esercizio', ex.id)}`;
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard
-        .writeText(url)
-        .then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        })
-        .catch(() => window.prompt('Copia questo link:', url));
-    } else {
-      window.prompt('Copia questo link:', url);
-    }
+    copyText(url, 'Link esercizio copiato negli appunti');
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const onBookmark = () => {
+    void toggleBookmark(ex).then((saved) => {
+      setBookmarked(saved);
+      showToast(saved ? 'Aggiunto ai preferiti' : 'Rimosso dai preferiti');
+    });
+  };
+
+  const onClearAnswers = () => {
+    setOwnAnswers({});
+    setOwnSelf({});
+    setHintsShown({});
+    setAttempted(false);
+    setMessage('');
+    showToast('Risposte svuotate');
+  };
+
+  const onNewVariant = () => {
+    const nextId = newVariantId(ex.id);
+    if (!nextId) return;
+    window.location.hash = href('allenamento', 'esercizio', nextId);
+    window.scrollTo(0, 0);
   };
 
   const done = phase !== 'answering';
+  const targetMin = TARGET_MINUTES[ex.rubricId] ?? 15;
+  const canVariant = !exam && ex.id.startsWith('gen:');
   return (
     <article class="exercise">
       <header class="exercise-head">
@@ -398,6 +466,12 @@ export function ExerciseView(props: {
         <p class="meta">
           {ex.examType && <span class="badge">{ex.examType}</span>} {fmtPts(ex.points)} punti ·
           difficoltà {DIFF[ex.difficulty]}
+          {!exam && chronoOn && (
+            <span class="mono">
+              {' '}
+              · ⏱ {fmtClock(elapsedSec)} <span class="muted">(~{targetMin} min)</span>
+            </span>
+          )}
         </p>
         <div class="toolbar">
           <button
@@ -432,6 +506,23 @@ export function ExerciseView(props: {
           )}
           {!exam && (
             <>
+              <button
+                type="button"
+                class="btn share-btn"
+                aria-pressed={bookmarked}
+                onClick={onBookmark}
+              >
+                {bookmarked ? '★ Preferito' : '☆ Preferito'}
+              </button>
+              <button
+                type="button"
+                class="btn share-btn"
+                aria-pressed={chronoOn}
+                onClick={() => setChronoOn((v) => !v)}
+                title="Attiva o nascondi il cronometro personale"
+              >
+                {chronoOn ? '⏱ Nascondi tempo' : '⏱ Cronometro'}
+              </button>
               <button type="button" class="btn share-btn" onClick={copyLink}>
                 {copied ? 'Link copiato ✓' : 'Copia link'}
               </button>
@@ -538,7 +629,19 @@ export function ExerciseView(props: {
             <button type="button" class="btn" onClick={onShowSolution}>
               Mostra soluzione
             </button>
+            {anyAnswer && (
+              <button type="button" class="btn" onClick={onClearAnswers}>
+                Svuota risposte
+              </button>
+            )}
           </>
+        )}
+        {done && canVariant && (
+          <p class="toolbar">
+            <button type="button" class="btn primary" onClick={onNewVariant}>
+              Rifai con nuovi dati
+            </button>
+          </p>
         )}
         {phase === 'seen' && (
           <p class="notice">

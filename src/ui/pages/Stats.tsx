@@ -24,6 +24,7 @@ import { fmtPts } from '../components/rubric';
 import { VoteChart } from '../components/VoteChart';
 import { href } from '../router';
 import { getStore } from '../store';
+import { showToast } from '../toast';
 import { topicHref, topicLabel } from '../topics-ui';
 
 const MODE: Record<Attempt['mode'], string> = {
@@ -111,6 +112,7 @@ export function Stats() {
     await (await getStore()).setMeta('lastExportAt', now);
     setLastExport(now);
     setMessage('Esportazione completata.');
+    showToast('Backup esportato');
   };
 
   const onImport = async (file: File | undefined) => {
@@ -229,7 +231,9 @@ export function Stats() {
               onChange={(e) => {
                 const v = e.currentTarget.value;
                 setExamDate(v);
-                void getStore().then((s) => s.setMeta('examDate', v));
+                void getStore()
+                  .then((s) => s.setMeta('examDate', v))
+                  .then(() => showToast(v ? 'Data appello salvata' : 'Data appello azzerata'));
               }}
             />
           </label>

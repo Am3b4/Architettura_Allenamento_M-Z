@@ -5,6 +5,7 @@ import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
 import { usePwaStatus } from './pwa';
 import { useTheme, type ThemePref } from './theme';
+import { ToastHost } from './toast';
 
 class ErrorBoundary extends Component<
   { routeKey: string; children: ComponentChildren },
@@ -115,6 +116,8 @@ type FormulaComp = typeof import('./components/FormulaDialog').FormulaDialog;
 let cachedFormula: FormulaComp | null = null;
 type ShortcutsComp = typeof import('./components/ShortcutsDialog').ShortcutsDialog;
 let cachedShortcuts: ShortcutsComp | null = null;
+type A11yComp = typeof import('./components/A11yDialog').A11yDialog;
+let cachedA11y: A11yComp | null = null;
 
 export function App() {
   const { route, params } = useLocation();
@@ -124,13 +127,35 @@ export function App() {
   const [FormulaComp, setFormulaComp] = useState<FormulaComp | null>(() => cachedFormula);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [ShortcutsComp, setShortcutsComp] = useState<ShortcutsComp | null>(() => cachedShortcuts);
+  const [a11yOpen, setA11yOpen] = useState(false);
+  const [A11yDialogComp, setA11yDialogComp] = useState<A11yComp | null>(() => cachedA11y);
+  const [navOpen, setNavOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
   const Page = route ? PAGES[route] : NotFound;
   const routeKey = `${route ?? 'null'}/${params.join('/')}`;
   const inExamSession = route === 'simulazione' && params.length > 0 && params[0] !== 'condivisa';
 
   useEffect(() => {
+    setNavOpen(false);
+  }, [routeKey]);
+
+  useEffect(() => {
     if (inExamSession && formulaOpen) setFormulaOpen(false);
   }, [inExamSession, formulaOpen]);
+
+  useEffect(() => {
+    if (!a11yOpen || cachedA11y) return;
+    let alive = true;
+    void import('./components/A11yDialog')
+      .then((m) => {
+        cachedA11y = m.A11yDialog;
+        if (alive) setA11yDialogComp(() => m.A11yDialog);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [a11yOpen]);
 
   useEffect(() => {
     if (!formulaOpen || cachedFormula) return;
@@ -193,9 +218,13 @@ export function App() {
       route && route !== 'home' && label
         ? `${label} — Allenamento Architettura M-Z`
         : 'Allenamento Architettura M-Z';
+    setAnnouncement(label ? `Pagina: ${label}` : 'Pagina non trovata');
   }, [route]);
   return (
     <>
+      <div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
       {/* Niente href="#main": con il router a hash cambierebbe pagina. */}
       <button
         type="button"
@@ -208,7 +237,7 @@ export function App() {
         <a class="brand" href={href('home')}>
           Allenamento Architettura <span class="brand-mz">M-Z</span>
         </a>
-        <nav aria-label="Sezioni">
+        <nav id="site-nav" class={`site-nav${navOpen ? ' open' : ''}`} aria-label="Sezioni">
           <ul class="nav-list">
             {ROUTES.filter((r) => r.id !== 'home').map((r) => (
               <li key={r.id}>
@@ -219,25 +248,46 @@ export function App() {
             ))}
           </ul>
         </nav>
-        {!inExamSession && (
+        <div class="header-actions">
+          {!inExamSession && (
+            <button
+              type="button"
+              class="theme-btn"
+              aria-haspopup="dialog"
+              onClick={() => setFormulaOpen(true)}
+              title="Apri formulario rapido"
+            >
+              Formulario
+            </button>
+          )}
           <button
             type="button"
             class="theme-btn"
-            onClick={() => setFormulaOpen(true)}
-            title="Apri formulario rapido"
+            aria-haspopup="dialog"
+            onClick={() => setA11yOpen(true)}
+            title="Dimensione testo, alto contrasto e lettura facilitata"
           >
-            Formulario
+            Accessibilità
           </button>
-        )}
-        <button
-          type="button"
-          class="theme-btn"
-          aria-label={`${THEME_LABEL[theme]} (clicca per cambiare)`}
-          title={THEME_LABEL[theme]}
-          onClick={() => setTheme(THEME_NEXT[theme])}
-        >
-          {THEME_LABEL[theme]}
-        </button>
+          <button
+            type="button"
+            class="theme-btn"
+            aria-label={`${THEME_LABEL[theme]} (clicca per cambiare)`}
+            title={THEME_LABEL[theme]}
+            onClick={() => setTheme(THEME_NEXT[theme])}
+          >
+            {THEME_LABEL[theme]}
+          </button>
+          <button
+            type="button"
+            class="theme-btn nav-toggle"
+            aria-expanded={navOpen}
+            aria-controls="site-nav"
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            {navOpen ? 'Chiudi menu' : 'Menu'}
+          </button>
+        </div>
       </header>
       {FormulaComp && (
         <FormulaComp open={formulaOpen && !inExamSession} onClose={() => setFormulaOpen(false)} />
@@ -245,6 +295,7 @@ export function App() {
       {ShortcutsComp && (
         <ShortcutsComp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       )}
+      {A11yDialogComp && <A11yDialogComp open={a11yOpen} onClose={() => setA11yOpen(false)} />}
       {pwa.updateAvailable && (
         <div class="notice pwa-banner" role="status">
           <span>È disponibile una nuova versione dell’app.</span>
@@ -266,6 +317,7 @@ export function App() {
           Scorciatoie (?)
         </button>
       </footer>
+      <ToastHost />
     </>
   );
 }

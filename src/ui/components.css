@@ -1089,6 +1089,130 @@ table.triangle tfoot th {
   margin-top: 10px;
 }
 
+/* Accessibilità, toast, preferiti, Trova l'errore */
+.a11y-panel fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 0 0 14px;
+}
+.a11y-preview {
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.a11y-preview h3 {
+  margin-top: 0;
+}
+.toast-host {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  pointer-events: none;
+}
+.toast {
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--border-strong);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+}
+.bookmarks-strip {
+  margin: 14px 0 4px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.bookmarks-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bookmark-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.88rem;
+}
+.bookmark-chip a {
+  text-decoration: none;
+  color: var(--text);
+}
+.bookmark-chip a:hover {
+  text-decoration: underline;
+}
+.spot-filters {
+  margin: 12px 0 6px;
+}
+.spot-stats {
+  margin: 0 0 12px;
+}
+.spot-steps {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.spot-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  text-align: left;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font: inherit;
+  cursor: pointer;
+}
+.spot-step:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.spot-step:disabled {
+  cursor: default;
+}
+.spot-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+.spot-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+.spot-step-bug {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.spot-step-wrong-pick {
+  background: var(--ko-bg);
+  border-color: var(--ko);
+  color: var(--ko);
+}
+
 @media print {
   :root,
   :root[data-theme='dark'],
@@ -1131,6 +1255,7 @@ table.triangle tfoot th {
   .hint-box,
   .share-btn,
   .guide-actions,
+  .toast-host,
   .drawer {
     display: none !important;
   }

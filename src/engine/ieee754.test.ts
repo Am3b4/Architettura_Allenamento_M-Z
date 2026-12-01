@@ -164,6 +164,15 @@ describe('addHalf / subHalf', () => {
     expect(addHalf(0x4ec0, 0x3000).steps.length).toBeGreaterThan(6);
   });
 
+  it('aligns mantissas and shows G/R/S bits in steps', () => {
+    const res = addHalf(0x4ec0, 0x3000);
+    const aligned = res.steps.find((s) => s.label === 'Allineamento mantisse');
+    expect(aligned?.value).toMatch(/^\d{2}\.\d{10} \| \d+ \+ \d{2}\.\d{10} \| \d+$/);
+    expect(aligned?.note).toContain('G=');
+    expect(aligned?.note).toContain('R=');
+    expect(aligned?.note).toContain('S=');
+  });
+
   it('special cases', () => {
     expect(addHalf(0x7c00, 0x3c00).result.hex).toBe('0x7C00');
     expect(addHalf(0x7c00, 0xfc00).result.class).toBe('nan');

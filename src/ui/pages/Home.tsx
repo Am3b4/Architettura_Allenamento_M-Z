@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { backupDue, dueItems, sourceKey, type ExamSession } from '../../storage';
+import { BOOKMARKS_EVENT, listBookmarks, removeBookmark, type Bookmark } from '../bookmarks';
 import { href, type RouteId } from '../router';
 import { getStore } from '../store';
+import { showToast } from '../toast';
 
 const CARDS: { route: RouteId; title: string; text: string }[] = [
   {
@@ -79,6 +81,48 @@ function Status() {
   );
 }
 
+function BookmarksSection() {
+  const [items, setItems] = useState<Bookmark[]>([]);
+  useEffect(() => {
+    void listBookmarks().then(setItems);
+    const onUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<Bookmark[]>).detail;
+      if (Array.isArray(detail)) setItems(detail);
+      else void listBookmarks().then(setItems);
+    };
+    window.addEventListener(BOOKMARKS_EVENT, onUpdate);
+    return () => window.removeEventListener(BOOKMARKS_EVENT, onUpdate);
+  }, []);
+  if (!items.length) return null;
+  return (
+    <section class="bookmarks-strip" aria-label="Esercizi preferiti">
+      <strong>★ Preferiti ({items.length}):</strong>
+      <ul class="bookmarks-list">
+        {items.map((b) => (
+          <li key={b.id} class="bookmark-chip">
+            <a href={href('allenamento', 'esercizio', b.id)}>
+              {b.examType && <span class="badge">{b.examType}</span>} {b.title}
+            </a>
+            <button
+              type="button"
+              class="linklike"
+              aria-label={`Rimuovi ${b.title} dai preferiti`}
+              onClick={() => {
+                void removeBookmark(b.id).then((next) => {
+                  setItems(next);
+                  showToast('Rimosso dai preferiti');
+                });
+              }}
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Home() {
   return (
     <>
@@ -88,6 +132,7 @@ export function Home() {
         Boole e minimizzazione, circuiti combinatori e sequenziali, automi.
       </p>
       <Status />
+      <BookmarksSection />
       <ul class="cards">
         {CARDS.map((c) => (
           <li key={c.route}>
@@ -106,6 +151,9 @@ export function Home() {
           </a>
         ))}
         <span class="spacer" />
+        <a class="btn small" href={href('allenamento', 'trova-errore')}>
+          🔍 Trova l’errore
+        </a>
         <button
           type="button"
           class="btn small"

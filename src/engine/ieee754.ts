@@ -499,11 +499,19 @@ function operation(op: 'add' | 'sub', x: number, y: number, mode: RoundingMode):
   });
   const bigStr = bin(big.m, 11) + '0'.repeat(d);
   const smallStr = '0'.repeat(d) + bin(small.m, 11);
-  steps.push({ label: 'Mantissa con bit nascosto (esponente maggiore)', value: bin(big.m, 11) });
+  const tail = smallStr.slice(11);
+  const gBit = tail[0] ?? '0';
+  const rBit = tail[1] ?? '0';
+  const sBit = tail.slice(2).includes('1') ? '1' : '0';
+  steps.push({
+    label: 'Mantissa con bit nascosto (esponente maggiore)',
+    value: bin(big.m, 11),
+  });
   steps.push({
     label: 'Mantissa con bit nascosto, dopo lo shift',
     value: smallStr.slice(0, 11),
-    note: d > 0 ? `Bit usciti a destra: ${smallStr.slice(11)}` : 'Nessuno shift.',
+    note:
+      d > 0 ? `Bit usciti a destra: ${tail} (G=${gBit}, R=${rBit}, S=${sBit}).` : 'Nessuno shift.',
   });
   const tBig = (big.sign ? -1 : 1) * big.m * 2 ** d;
   const tSmall = (small.sign ? -1 : 1) * small.m;
@@ -512,12 +520,26 @@ function operation(op: 'add' | 'sub', x: number, y: number, mode: RoundingMode):
   const width = 12 + d;
   const mag = Math.abs(total);
   const magStr = bin(mag, width);
+  const fmtAligned = (s: string) => {
+    const rest = s.slice(12);
+    return rest
+      ? `${s.slice(0, 2)}.${s.slice(2, 12)} | ${rest}`
+      : `${s.slice(0, 2)}.${s.slice(2, 12)}`;
+  };
+  steps.push({
+    label: 'Allineamento mantisse',
+    value: `${fmtAligned('0' + bigStr)} ${same ? '+' : '−'} ${fmtAligned('0' + smallStr)}`,
+    note:
+      d > 0
+        ? `Colonne di guardia: G=${gBit}, R=${rBit}, S=${sBit}.`
+        : 'Larghezza uniforme (12 bit).',
+  });
   steps.push({
     label: same ? 'Somma delle mantisse' : 'Differenza delle mantisse (maggiore − minore)',
     value: magStr,
     note: same
-      ? `${bigStr} + ${smallStr} (segni uguali)`
-      : `Segni opposti: si sottrae il modulo minore dal maggiore; il segno è quello dell'operando con modulo maggiore.`,
+      ? `${'0' + bigStr} + ${'0' + smallStr} = ${magStr} (segni uguali)`
+      : `${'0' + bigStr} − ${'0' + smallStr} = ${magStr} (segni opposti: modulo maggiore − modulo minore)`,
   });
   let value: number;
   if (total === 0) {

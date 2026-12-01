@@ -10,6 +10,7 @@ import {
   parseHalf,
   subHalf,
 } from '../../../engine/ieee754';
+import { copyText } from '../../toast';
 
 const PRESETS: { label: string; value: string }[] = [
   { label: '+0', value: '0' },
@@ -129,6 +130,24 @@ export function IeeeLab() {
             {p.label}
           </button>
         ))}
+        <button
+          type="button"
+          class="btn small"
+          onClick={() => {
+            const lines = [
+              `IEEE 754 Half-Precision: ${decoded.hex} (${decoded.fields.sign} ${decoded.fields.exponent} ${decoded.fields.mantissa})`,
+              `Classe: ${decoded.class} | Valore: ${Number.isNaN(decoded.value) ? 'NaN' : Object.is(decoded.value, -0) ? '-0' : String(decoded.value)}`,
+            ];
+            if (opResult) {
+              lines.push(
+                `${opA} ${opKind === 'add' ? '+' : '-'} ${opB} = ${opResult.result.hex} (${opResult.result.fields.sign} ${opResult.result.fields.exponent} ${opResult.result.fields.mantissa}) = ${String(opResult.result.value)}`,
+              );
+            }
+            copyText(lines.join('\n'), 'Risultato IEEE 754 copiato');
+          }}
+        >
+          Copia risultato
+        </button>
       </div>
 
       <div class="bit-strip" role="group" aria-label="16 bit IEEE 754 half-precision">

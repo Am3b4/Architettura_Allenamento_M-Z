@@ -1,5 +1,6 @@
 // Allenamento (PRD F3): selection form, session of N exercises, single exercise by id.
 
+import type { ComponentType } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { AREAS, topic } from '../../../content/topics';
 import type { Difficulty } from '../../engine/exercise';
@@ -280,6 +281,9 @@ function Setup() {
         >
           Sprint lampo (5 domande)
         </button>
+        <a class="btn" href={href('allenamento', 'trova-errore')}>
+          Trova l’errore
+        </a>
       </p>
     </form>
   );
@@ -410,9 +414,31 @@ function SingleExercise(props: { id: string; attemptId?: string }) {
   );
 }
 
+let cachedSpot: ComponentType | null = null;
+
+function LazySpotError() {
+  const [Comp, setComp] = useState<ComponentType | null>(() => cachedSpot);
+  useEffect(() => {
+    if (cachedSpot) return;
+    let alive = true;
+    void import('./SpotError')
+      .then((m) => {
+        cachedSpot = m.SpotError;
+        if (alive) setComp(() => m.SpotError);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!Comp) return <p>Caricamento…</p>;
+  return <Comp />;
+}
+
 export function Training(props: { params: string[] }) {
   const [first, id, attemptId] = props.params;
   if (first === 'sessione') return <SessionView />;
+  if (first === 'trova-errore') return <LazySpotError />;
   if (first === 'esercizio' && id)
     return (
       <SingleExercise

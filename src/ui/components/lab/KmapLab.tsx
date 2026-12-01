@@ -1,9 +1,10 @@
 import { Fragment } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { canonical, fromPatterns, parseBool, toDisplay } from '../../../engine/bool';
+import { canonical, formatBool, fromPatterns, parseBool, toDisplay } from '../../../engine/bool';
 import { checkMinimal, minimizePos, minimizeSop } from '../../../engine/minimize';
 import type { BoolFunction, Pattern, Tri } from '../../../engine/types';
 import { kmapCellIndex, kmapLayout, patternToRects } from '../../../figures/kmap';
+import { copyText } from '../../toast';
 import { BoolView } from '../Md';
 
 const GROUP_COLORS = [
@@ -22,6 +23,7 @@ function KmapGrid(props: {
   essential?: Set<Pattern>;
   activePat?: number | null;
   onCellClick?: (idx: number) => void;
+  onCellSet?: (idx: number, val: Tri) => void;
   interactive?: boolean;
 }) {
   const layout = useMemo(() => kmapLayout(props.vars), [props.vars]);
@@ -30,6 +32,12 @@ function KmapGrid(props: {
   const CELL = 56;
   const W = cols * CELL;
   const H = rows * CELL;
+  const cellId = (r: number, c: number) => `kmap-${props.vars.join('')}-${r}-${c}`;
+  const move = (r: number, c: number, dr: number, dc: number) => {
+    const nr = (r + dr + rows) % rows;
+    const nc = (c + dc + cols) % cols;
+    document.getElementById(cellId(nr, nc))?.focus();
+  };
 
   return (
     <div class="scroll-x">
@@ -58,10 +66,37 @@ function KmapGrid(props: {
                 return props.interactive && props.onCellClick ? (
                   <button
                     key={idx}
+                    id={cellId(r, c)}
                     type="button"
                     class="kmap-cell mono"
                     aria-label={`Mintermine ${idx}: ${val === '-' ? 'don’t care' : val}`}
                     onClick={() => props.onCellClick!(idx)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        move(r, c, 0, 1);
+                      } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        move(r, c, 0, -1);
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        move(r, c, 1, 0);
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        move(r, c, -1, 0);
+                      } else if (props.onCellSet) {
+                        if (e.key === '0') {
+                          e.preventDefault();
+                          props.onCellSet(idx, 0);
+                        } else if (e.key === '1') {
+                          e.preventDefault();
+                          props.onCellSet(idx, 1);
+                        } else if (e.key === '-' || e.key === 'x' || e.key === 'X') {
+                          e.preventDefault();
+                          props.onCellSet(idx, '-');
+                        }
+                      }
+                    }}
                   >
                     <span class="kmap-val">{txt}</span>
                     <sub class="kmap-idx">{idx}</sub>
@@ -180,6 +215,15 @@ export function KmapLab() {
   const expr = useMemo(() => fromPatterns(patterns, vars, form), [patterns, vars, form]);
   const essential = useMemo(() => new Set(minRes.essential), [minRes]);
 
+  const setCell = (idx: number, val: Tri) => {
+    setValues((prev) => {
+      const next = [...prev];
+      next[idx] = val;
+      return next;
+    });
+    setCoverIdx(0);
+  };
+
   const toggleCell = (idx: number) => {
     setValues((prev) => {
       const next = [...prev];
@@ -256,6 +300,26 @@ export function KmapLab() {
         >
           Azzera mappa
         </button>
+        <button
+          type="button"
+          class="btn small"
+          onClick={() => {
+            const sop = minimizeSop(f);
+            const pos = minimizePos(f);
+            const sopText = sop.solutions[0]?.length
+              ? formatBool(fromPatterns(sop.solutions[0], vars, 'sop'))
+              : '0';
+            const posText = pos.solutions[0]?.length
+              ? formatBool(fromPatterns(pos.solutions[0], vars, 'pos'))
+              : '1';
+            copyText(
+              `K-map (${vars.join(', ')}): ${can.sopText} | ${can.posText}\nSOP minima: ${sopText}\nPOS minima: ${posText}`,
+              'Risultato K-map copiato',
+            );
+          }}
+        >
+          Copia risultato
+        </button>
       </div>
 
       <div class="kmap-area">
@@ -267,6 +331,7 @@ export function KmapLab() {
           activePat={activePat}
           interactive
           onCellClick={toggleCell}
+          onCellSet={setCell}
         />
 
         <div class="kmap-info">

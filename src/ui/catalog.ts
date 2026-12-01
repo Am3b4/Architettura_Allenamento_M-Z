@@ -6,7 +6,7 @@ import { RUBRICS } from '../../content/rubric';
 import { topic } from '../../content/topics';
 import type { Difficulty, Exercise } from '../engine/exercise';
 import type { TopicId } from '../engine/grading';
-import { GENERATORS, newSeed, regenerate, rng } from '../generators';
+import { generatedId, GENERATORS, newSeed, parseGeneratedId, regenerate, rng } from '../generators';
 
 type Rng = ReturnType<typeof rng>;
 
@@ -133,6 +133,15 @@ export function pickExercises(sel: Selection, seed = newSeed()): Exercise[] {
 export function loadExercise(id: string): Exercise | null {
   if (id.startsWith('gen:')) return regenerate(id);
   return getBankExercise(id) ?? null;
+}
+
+/** For a generated `gen:...` id, produces a new variant with a fresh seed. */
+export function newVariantId(id: string): string | null {
+  const p = parseGeneratedId(id);
+  if (!p) return null;
+  let next = newSeed();
+  if (next === p.seed) next = (next + 1) >>> 0;
+  return generatedId(p.gen, p.difficulty, next);
 }
 
 export function rubricOf(ex: Exercise) {

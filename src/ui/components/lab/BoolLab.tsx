@@ -16,6 +16,7 @@ import {
 import { gateCount } from '../../../engine/detect-bool';
 import { minimizePos, minimizeSop } from '../../../engine/minimize';
 import type { Tri } from '../../../engine/types';
+import { copyText } from '../../toast';
 import { BoolView } from '../Md';
 
 const KEYS = [
@@ -153,6 +154,25 @@ export function BoolLab() {
             {lbl}
           </button>
         ))}
+        {analysis?.ok && (
+          <button
+            type="button"
+            class="btn small"
+            onClick={() => {
+              const txt = [
+                `f = ${formatBool(analysis.expr)}`,
+                `Σm(${analysis.canon.minterms.join(', ')}) | ΠM(${analysis.canon.maxterms.join(', ')})`,
+                `SOP minima: ${analysis.sopExprs.map(formatBool).join(' · ')}`,
+                `POS minima: ${analysis.posExprs.map(formatBool).join(' · ')}`,
+                `All-NAND (${analysis.nandGates}): ${formatBool(analysis.nandExpr)}`,
+                `All-NOR (${analysis.norGates}): ${formatBool(analysis.norExpr)}`,
+              ].join('\n');
+              copyText(txt, 'Analisi booleana copiata');
+            }}
+          >
+            Copia risultato
+          </button>
+        )}
       </div>
 
       {analysis && !analysis.ok && (

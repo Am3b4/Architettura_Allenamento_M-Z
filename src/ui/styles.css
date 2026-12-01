@@ -61,6 +61,107 @@
   color-scheme: dark;
 }
 
+:root[data-contrast='high'] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --text: #000000;
+  --muted: #3d4450;
+  --border: #3d4450;
+  --border-strong: #000000;
+  --accent: #003d99;
+  --accent-text: #ffffff;
+  --notice-bg: #fff5cc;
+  --notice-text: #3d2c00;
+  --ok: #0b5122;
+  --ok-bg: #e6f7eb;
+  --ko: #8b0000;
+  --ko-bg: #fde8e6;
+  --partial-bg: #fff5cc;
+  color-scheme: light;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-theme='dark']) {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --muted: #3d4450;
+    --border: #3d4450;
+    --border-strong: #000000;
+    --accent: #003d99;
+    --accent-text: #ffffff;
+    --notice-bg: #fff5cc;
+    --notice-text: #3d2c00;
+    --ok: #0b5122;
+    --ok-bg: #e6f7eb;
+    --ko: #8b0000;
+    --ko-bg: #fde8e6;
+    --partial-bg: #fff5cc;
+    color-scheme: light;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-contrast='high'] {
+    --bg: #000000;
+    --surface: #0b0e14;
+    --text: #ffffff;
+    --muted: #d0d7e2;
+    --border: #9aa4b2;
+    --border-strong: #ffffff;
+    --accent: #8fc1ff;
+    --accent-text: #000000;
+    --notice-bg: #292000;
+    --notice-text: #ffe57f;
+    --ok: #7ff0a2;
+    --ok-bg: #082411;
+    --ko: #ff9e92;
+    --ko-bg: #2d0907;
+    --partial-bg: #292000;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'][data-contrast='high'] {
+  --bg: #000000;
+  --surface: #0b0e14;
+  --text: #ffffff;
+  --muted: #d0d7e2;
+  --border: #9aa4b2;
+  --border-strong: #ffffff;
+  --accent: #8fc1ff;
+  --accent-text: #000000;
+  --notice-bg: #292000;
+  --notice-text: #ffe57f;
+  --ok: #7ff0a2;
+  --ok-bg: #082411;
+  --ko: #ff9e92;
+  --ko-bg: #2d0907;
+  --partial-bg: #292000;
+  color-scheme: dark;
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #000000;
+    --surface: #0b0e14;
+    --text: #ffffff;
+    --muted: #d0d7e2;
+    --border: #9aa4b2;
+    --border-strong: #ffffff;
+    --accent: #8fc1ff;
+    --accent-text: #000000;
+    --notice-bg: #292000;
+    --notice-text: #ffe57f;
+    --ok: #7ff0a2;
+    --ok-bg: #082411;
+    --ko: #ff9e92;
+    --ko-bg: #2d0907;
+    --partial-bg: #292000;
+    color-scheme: dark;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -70,6 +171,68 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 72px;
+}
+
+:root[data-font='lg'] {
+  font-size: 112.5%;
+}
+
+:root[data-font='xl'] {
+  font-size: 125%;
+}
+
+:root[data-reading='dsa'] body {
+  letter-spacing: 0.04em;
+  word-spacing: 0.14em;
+  line-height: 1.78;
+}
+
+:root[data-reading='dsa'] .statement,
+:root[data-reading='dsa'] .theory-body,
+:root[data-reading='dsa'] .part p {
+  max-width: 68ch;
+  text-align: left;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (forced-colors: active) {
+  .btn,
+  .card,
+  .tt-cell,
+  .kmap-cell,
+  .theme-btn {
+    border: 1px solid ButtonText;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {
@@ -128,11 +291,18 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 24px;
+  gap: 8px 16px;
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .theme-btn {
-  margin-left: auto;
   min-height: 44px;
   padding: 6px 12px;
   border: 1px solid var(--border-strong);
@@ -145,6 +315,28 @@ kbd {
 }
 .theme-btn:hover {
   border-color: var(--accent);
+}
+
+.nav-toggle {
+  display: none;
+}
+
+@media (max-width: 780px) {
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+  }
+  .site-nav {
+    display: none;
+    flex-basis: 100%;
+    order: 4;
+  }
+  .site-nav.open {
+    display: block;
+  }
+  .header-actions {
+    margin-left: auto;
+  }
 }
 
 .brand {
