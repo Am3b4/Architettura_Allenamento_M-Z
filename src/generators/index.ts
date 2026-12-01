@@ -1,6 +1,7 @@
 // Generatori parametrici di esercizi con seed (PRD F2). Usano solo src/engine/.
 import type { Difficulty, Exercise } from '../engine/exercise';
 import { BOOL_GENERATORS } from './bool';
+import { CIRCUIT_GENERATORS } from './circuits';
 import { NUMBER_GENERATORS } from './numbers';
 import { parseGeneratedId, type Generator } from './types';
 
@@ -11,7 +12,11 @@ export { buildSynthesis } from './synthesis';
 export { validateExercise } from './validate';
 
 /** Tutti i generatori, nell'ordine in cui compaiono nella pagina Allenamento. */
-export const GENERATORS: Generator[] = [...NUMBER_GENERATORS, ...BOOL_GENERATORS];
+export const GENERATORS: Generator[] = [
+  ...NUMBER_GENERATORS,
+  ...BOOL_GENERATORS,
+  ...CIRCUIT_GENERATORS,
+];
 
 export function generator(id: string): Generator | undefined {
   return GENERATORS.find((g) => g.id === id);

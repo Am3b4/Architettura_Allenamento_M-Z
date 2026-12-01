@@ -5,7 +5,8 @@ import { useMemo, useState } from 'preact/hooks';
 import type { Figure } from '../../engine/types';
 import { renderFigure } from '../../figures';
 
-const STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
+const STEPS = [1, 1.35, 1.75, 2.25, 3];
+export const FIT = 1.35;
 
 export function FigureView(props: { figure: Figure }) {
   const { figure } = props;
@@ -14,7 +15,11 @@ export function FigureView(props: { figure: Figure }) {
   // null = fit to the available width.
   const [zoom, setZoom] = useState<number | null>(null);
   const idx = zoom === null ? -1 : STEPS.indexOf(zoom);
-  const style = zoom === null ? undefined : { width: `${Math.round(natural * zoom)}px` };
+  // "Adatta": a bit larger than the natural size, never wider than the frame.
+  const style =
+    zoom === null
+      ? { width: `${Math.round(natural * FIT)}px`, maxWidth: '100%' }
+      : { width: `${Math.round(natural * zoom)}px` };
   return (
     <figure class="figure">
       <div class={`figure-frame${zoom === null ? ' fit' : ''}`}>

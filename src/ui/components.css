@@ -492,12 +492,8 @@ table.tt th {
 }
 .figure-inner svg {
   display: block;
-  max-width: 100%;
-  height: auto;
-}
-.figure-frame:not(.fit) .figure-inner svg {
   width: 100%;
-  max-width: none;
+  height: auto;
 }
 .figure figcaption {
   display: flex;

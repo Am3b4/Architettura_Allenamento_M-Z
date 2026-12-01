@@ -106,7 +106,9 @@ export type Check =
    */
   | { kind: 'simplified'; f: BoolFunction; form?: 'sop' | 'pos'; field: string }
   /** Any expression equivalent to `f` (e.g. E4 "espressione di f"). */
-  | { kind: 'equivalent'; f: BoolFunction; field: string };
+  | { kind: 'equivalent'; f: BoolFunction; field: string }
+  /** Several 'boolExpr' fields, each equivalent to its function (e.g. PLA outputs Y, Z). */
+  | { kind: 'equivalentEach'; items: { field: string; f: BoolFunction }[] };
 
 export interface ExercisePart {
   /** Unique within the exercise (e.g. 'a', 'b'). */

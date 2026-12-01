@@ -46,7 +46,9 @@ export function figureHtml(kind: 'netlist' | 'fsm', json: string): string {
   } catch {
     svg = '<p class="muted">Figura non disponibile (dati non validi).</p>';
   }
-  return `<figure class="figure"><div class="figure-frame fit"><div class="figure-inner">${svg}</div></div></figure>\n`;
+  const natural = Number(/width="(\d+)"/.exec(svg)?.[1] ?? 0);
+  const style = natural ? ` style="width:${Math.round(natural * 1.35)}px;max-width:100%"` : '';
+  return `<figure class="figure"><div class="figure-frame fit"><div class="figure-inner"${style}>${svg}</div></div></figure>\n`;
 }
 
 marked.use({

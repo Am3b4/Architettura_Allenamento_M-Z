@@ -21,7 +21,7 @@
 
 - [x] 1. Renderer SVG da netlist (porte 2–4 ingressi, MUX, PLA, FF con clock e set/reset; layout a livelli) + test — `src/figures/netlist.ts`, invarianti geometrici testati su 300 netlist casuali
 - [x] 2. Figura nel modello esercizio + componente UI (leggibile su desktop, zoomabile su mobile) — `Figure` in `types.ts`, `FigureView` con zoom, blocchi ```netlist/```fsm nel Markdown, renderer automi `src/figures/fsm.ts`
-- [ ] 3. Generatore E4 analisi combinatoria da figura (porte, PLA, MUX): espressione automatica
+- [x] 3. Generatore E4 analisi combinatoria da figura (porte, PLA, MUX): espressione automatica — `comb-figure` in `src/generators/circuits.ts`, check `equivalentEach` per Y/Z della PLA
 - [ ] 4. Generatore E3 analisi sequenziale da figura (2–3 FF D/JK/T, stato iniziale, sequenza più breve): equazioni e tabella stati futuri automatiche, automa in autovalutazione
 - [ ] 5. Banca E1 (~12 esercizi originali, autovalutazione, soluzione completa con schema SVG)
 - [ ] 6. Esercizi MUX/ROM/PLA (E2/E4) in autovalutazione

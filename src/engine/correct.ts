@@ -341,19 +341,18 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
         { fields: [check.field], detect: (v) => detectSimplified(expr(v(check.field)), check) },
       ];
     case 'equivalent':
-      return [
-        {
-          fields: [check.field],
-          detect: (v) => {
-            const m = matchesFunction(expr(v(check.field)), check.f);
-            return m.equivalent
-              ? ok()
-              : wrong(
-                  `Non equivalente: differisce sui mintermini ${m.differences.slice(0, 8).join(', ')}.`,
-                );
-          },
+    case 'equivalentEach':
+      return (check.kind === 'equivalent' ? [check] : check.items).map((it) => ({
+        fields: [it.field],
+        detect: (v) => {
+          const m = matchesFunction(expr(v(it.field)), it.f);
+          return m.equivalent
+            ? ok()
+            : wrong(
+                `Non equivalente: differisce sui mintermini ${m.differences.slice(0, 8).join(', ')}.`,
+              );
         },
-      ];
+      }));
   }
 }
 

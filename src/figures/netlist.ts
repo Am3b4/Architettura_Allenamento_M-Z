@@ -855,7 +855,7 @@ function drawMux(node: LNode, c: Extract<Component, { kind: 'mux' }>): string {
   c.data.forEach((_, i) => {
     parts.push(text(x + 3, y + 12 + i * PIN + 3.5, i.toString(2).padStart(s, '0'), { size: 9 }));
   });
-  parts.push(text(x + w / 2 + 3, y + bodyH / 2 + 3, 'MUX', { size: 8, anchor: 'middle' }));
+  parts.push(text(x + w - 3, y + inset + 9, 'MUX', { size: 7, anchor: 'end' }));
   node.selects!.forEach((sp, j) => {
     parts.push(text(x + sp.px, y + sp.edgeDy - 3, `s${s - 1 - j}`, { size: 8, anchor: 'middle' }));
     if (isConst(sp.signal))

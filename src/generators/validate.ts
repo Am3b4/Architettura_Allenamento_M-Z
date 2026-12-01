@@ -13,6 +13,7 @@ function checkFields(check: NonNullable<Exercise['parts'][number]['check']>): st
     case 'halfDecode':
     case 'minimalSop':
     case 'minimalPos':
+    case 'equivalentEach':
       return check.items.map((i) => i.field);
     case 'halfOperation':
       return check.items.flatMap((i) =>

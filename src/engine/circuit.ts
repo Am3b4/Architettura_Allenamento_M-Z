@@ -363,7 +363,8 @@ const or = (args: BoolExpr[]): BoolExpr =>
 
 /**
  * Expression of `signal` in terms of primary inputs and FF q outputs (not simplified).
- * Gates map to the matching node; MUX → OR of (selector literals · data); PLA → OR of its
+ * Gates map to the matching node; MUX → OR of (selector literals · data), data 0 omitted and
+ * data 1 giving the literals alone; PLA → OR of its
  * products; ROM → canonical SOP over the address expressions; qn → not(q).
  */
 export function extractExpr(n: Netlist, signal: string): BoolExpr {
@@ -412,9 +413,12 @@ export function extractExpr(n: Netlist, signal: string): BoolExpr {
       }
       case 'mux': {
         const sel = c.select.map(sig);
-        const terms = c.data.map((d, i) => {
+        // Data 0 → no term; data 1 → only the selector literals.
+        const terms: BoolExpr[] = [];
+        c.data.forEach((d, i) => {
+          if (d === '0') return;
           const lits = sel.map((s, k) => literal(s, ((i >> (sel.length - 1 - k)) & 1) === 1));
-          return and([...lits, sig(d)]);
+          terms.push(and(d === '1' ? lits : [...lits, sig(d)]));
         });
         return or(terms);
       }
