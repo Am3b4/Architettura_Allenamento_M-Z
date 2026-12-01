@@ -8,9 +8,9 @@
 | Campo | Valore |
 |---|---|
 | Ultimo aggiornamento | 01/12/2026 |
-| Fase completata | **Fase 3 — Tipologie sequenziali e figure** |
-| **Prossima fase** | **Fase 4 — MVP completo** (simulazione d'esame, ripasso errori, statistiche; vedi `docs/PIANO.md`) |
-| Stato della fase in corso | **Fase 4 in corso** (avviata 01/12/2026) |
+| Fase completata | **Fase 4 — MVP completo** |
+| **Prossima fase** | **Fase 5 — Correzione automatica dei sequenziali** (UAC-COR-9/10, UAC-ENG-13/14; vedi `docs/PIANO.md`) |
+| Stato della fase in corso | non iniziata |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,12 +19,7 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [x] 1a. Simulazione — composizione E1…E6 con distribuzioni reali, DSA, niente banca delle ultime 3 (EXM-1/2/5); sessione persistita (schema v2, store `exams`)
-- [x] 1b. Simulazione — pagina: timer, navigazione, salvataggio automatico, Teoria disabilitata (EXM-3, THE-3); consegna, autovalutazione, voto/30 ed esito (EXM-4) — parti S partono da «non svolta» (0 pt)
-- [x] 2. Ripasso errori — coda Leitner pura e idempotente (REV-1/2), esercizio simile con nuovo seed (REV-3), pagina Ripasso con "Teoria" (REV-4), contatore in home (REV-5) — contatore = esercizi da rifare (sorgenti), non voci
-- [x] 3. Statistiche — medie per tipologia/argomento, andamento voti, top 5 errori, tempi (STA-2); argomento debole → teoria / allenati (STA-3); promemoria backup (STA-7) — argomenti senza esercizi ripiegano sui fratelli (`trainingTopics`)
-- [x] 4. Teoria — ricerca (THE-5) e ancora esistente per ogni criterio di rubrica (THE-4), con test — già soddisfatti, aggiunti test di copertura ancore e "JK"
-- [x] 5. Collaudo — passata UAC MVP, viewport smartphone, 1 simulazione completa di prova — flusso completo provato nel browser (avvio, autosave+reload, consegna, autovalutazione, voto, scadenza, DSA 3, pausa, mobile 375 px); **prova reale da 2 h 30 a cura dell'utente**
+- [ ] (da compilare all'avvio della fase)
 
 ## Decisioni prese (non ridiscutere)
 
@@ -64,7 +59,7 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente. Pushato fino a `8aef54e` (Fase 2, CI verde); **i commit successivi (handoff Fase 2 e tutta la Fase 3) sono solo locali**.
+- Push su GitHub: solo con conferma dell'utente. Pushato fino a `8aef54e` (Fase 2, CI verde); **i commit successivi (handoff Fase 2, Fasi 3 e 4) sono solo locali**: il sito online è ancora quello della Fase 2.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, visibile nella soluzione E5).
 - E2 senza MUX: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
@@ -75,24 +70,27 @@
 - E3: rilevato solo "riga errata" nella tabella; l'errore "equazione caratteristica del FF sbagliata" (`e3.tab.charff`) non è riconosciuto in automatico. Il generatore E3 non usa FF SR.
 - E4 da figura: manca la variante d'esame "realizza f con due livelli di MUX 2-a-1" (esame 02/2026); E1 interamente in autovalutazione (input strutturato in Fase 5).
 - Originalità: le figure PLA/circuito degli esami non sono nel testo estratto e non sono state confrontate con la banca (rischio basso: gli esercizi PLA della banca sono sintesi di funzioni diverse).
-
 - Fase 4: manca la **simulazione reale cronometrata** (2 h 30) come prova d'uso: da fare dall'utente.
+- Senza test automatici (verificati solo nel browser): timer, salvataggio automatico al ricaricamento, pausa, consegna allo scadere (EXM-3/4), grafico dei voti.
 - Simulazione: dopo un ricaricamento si torna all'esercizio E1 (l'indice corrente non è salvato); il tempo per esercizio conta solo gli esercizi visualizzati.
 - Ripasso: se il tentativo A viene risalvato dopo che un tentativo B ha toccato la stessa voce, l'effetto di A non viene annullato ma riapplicato (caso raro: autovalutazione modificata a posteriori).
 - `src/ui/pages/Placeholder.tsx` non è più usato (creato in Fase 0: cancellarlo richiede conferma).
 
 ## Note per la prossima sessione
 
-- Fase 4: la simulazione usa solo tipologie E1–E6; le fonti per tipologia sono generatori (`src/generators/index.ts`: `comb-figure`, `seq-analysis`, …) e banca (`content/bank/index.ts`). E1 esiste solo in banca (12 esercizi): per simulazioni ripetute serve attenzione alle ripetizioni. Il timer default è 2 h 30 m (decisione presa).
+- Fase 5: oggi E1 (banca `content/bank/e1.ts`, `buildSeqSynthesis`) e l'automa di E3 sono in autovalutazione (`grading: 'self'`); in simulazione le parti S partono da «non svolta». Un nuovo tipo di campo/check va gestito in `src/engine/answers.ts`, `correct.ts` (`itemsOf`) e `src/ui/components/fields.tsx`; `correctExercise` lo userà in allenamento, ripasso e simulazione senza altre modifiche.
+- Ogni salvataggio di tentativo passa da `recordAttempt` (`src/ui/attempt.ts`): storico + coda di ripasso, in serie. Non chiamare `store.putAttempt` direttamente dalla UI, o il ripasso non si aggiorna.
+- Modalità esame di `ExerciseView`: prop `exam` (risposte e autovalutazione controllate dalla pagina `Exam.tsx`).
+- Il browser di anteprima contiene dati di prova della Fase 4 (simulazioni, tentativi, ripassi retrodatati): azzerarli dalla pagina Statistiche se disturbano.
 - Aprire un esercizio preciso nel browser: `#/allenamento/esercizio/<id con : codificato %3A>` (es. `gen%3Aseq-analysis%3A2%3A77`, `bank%3Ae1-05`). Dopo aver registrato un nuovo generatore serve un ricaricamento completo (l'HMR non basta).
 - Il ricaricamento a caldo di Vite rimonta l'esercizio: tentativi duplicati nello storico durante lo sviluppo sono normali (azzera dalla pagina Statistiche).
 - I subagent `content-writer` lasciano a volte script temporanei (es. `tmp_s/`, `tmp-explore.ts`, `content/theory/tmp_seq/`) e possono lasciare comandi di shell appesi (fermarli con TaskStop): controllare `git status` prima del commit.
 - I test vanno in `src/**/*.test.ts` o `content/**/*.test.ts`. Niente `@types/node`: per leggere sorgenti nei test usare l'import `?raw` di Vite, non `node:fs`.
 - Node 22: `Math.f16round` non esiste (il test IEEE usa un riferimento RNE proprio).
-- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~15 s (463 test): per iterare lanciare solo il file interessato.
+- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~20 s (496 test): per iterare lanciare solo il file interessato.
 - `gh` non è installato; git usa Git Credential Manager (HTTPS). Esito delle run CI leggibile senza login: `curl -s "https://api.github.com/repos/Am3b4/Architettura_Allenamento_M-Z/actions/runs?per_page=1"`.
 - Preview locale: `.claude/launch.json` (config `dev`, porta 5173); la pagina è sotto `/Architettura_Allenamento_M-Z/`, non `/`.
-- In heredoc bash i backslash nelle regex JS si perdono: per file con `\` usare lo strumento Edit/Write.
+- In heredoc bash i backslash nelle regex JS si perdono: per file con `\` usare lo strumento Edit/Write. Mai `cat > file` senza heredoc (resta appeso su stdin).
 - I testi estratti dai PDF sono in `.local/testi/` e il digest compatto degli esami in `.local/esami-digest.md` (cartella ignorata da git). Le figure degli esami non sono nel testo: per vederle renderizzare la pagina del PDF con PyMuPDF (`fitz`).
 - Nei testi estratti le espressioni booleane con soprassegno sono illeggibili: guardare il PDF se servono.
 
@@ -105,3 +103,4 @@
 | 1 — Motori | 30/11/2026 | `43fdf5d` (pushato, CI verde) | numbers, ieee754, bool, minimize, circuit, fsm, grading + rubrica e rilevatori; 148 test; verifica phase-verifier OK (ENG-11 parziale per piano) |
 | 2 — Prima versione usabile | 30/11/2026 | `8aef54e` (pushato, CI verde) | Tassonomia, modello esercizio e correttore, 6 generatori, banca E2 (10), storage IndexedDB, pagine Allenamento/Teoria/Statistiche, 8 schede di teoria; 313 test; phase-verifier OK (TRN-1/3, THE-5 completati con test in chiusura) |
 | 3 — Tipologie sequenziali e figure | 01/12/2026 | `be49664` + chiusura (solo locali, non pushati) | Renderer SVG netlist/automi, figure con zoom, E4 da figura, E3 generato, banca E1 (12) ed E2 MSI (6), teoria msi/ff/fsm/seq; 463 test; phase-verifier OK (FIG-1 verificato a mano nel browser, PLT-3 allineato in UAC.md) |
+| 4 — MVP completo | 01/12/2026 | `4aff255` + chiusura (solo locali, non pushati) | Simulazione E1–E6 (distribuzioni reali, DSA, timer, autosave, voto), schema v2, ripasso Leitner, statistiche con andamento voti e backup, test ancore teoria; 496 test; phase-verifier OK (REV-4 segnato parziale per errore: il `topic` della voce è già la teoria del criterio) |
