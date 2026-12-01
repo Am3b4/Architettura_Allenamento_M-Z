@@ -297,9 +297,14 @@ kbd {
 .header-actions {
   margin-left: auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
+  order: 2;
+}
+
+.site-nav {
+  order: 1;
 }
 
 .theme-btn {
@@ -311,6 +316,7 @@ kbd {
   color: var(--text);
   font: inherit;
   font-size: 0.875rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 .theme-btn:hover {
@@ -321,10 +327,22 @@ kbd {
   display: none;
 }
 
+/* Schermi medi: brand + pulsanti sulla prima riga, link di navigazione su una riga propria. */
+@media (min-width: 781px) and (max-width: 1180px) {
+  .site-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
 @media (max-width: 780px) {
   .nav-toggle {
     display: inline-flex;
     align-items: center;
+  }
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .site-nav {
     display: none;
@@ -333,9 +351,6 @@ kbd {
   }
   .site-nav.open {
     display: block;
-  }
-  .header-actions {
-    margin-left: auto;
   }
 }
 
