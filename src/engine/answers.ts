@@ -6,7 +6,7 @@ import { parseBool, parseIndexList, variables } from './bool';
 import type { AnswerField, Answers } from './exercise';
 import { parseHalf } from './ieee754';
 import { parseInBase } from './numbers';
-import type { BoolExpr, ParseResult, Tri } from './types';
+import type { BoolExpr, Fsm, ParseResult, Tri } from './types';
 
 export type FieldValue =
   | { kind: 'bits'; value: string }
@@ -19,7 +19,12 @@ export type FieldValue =
   | { kind: 'truthTable'; values: Record<string, Tri[]> }
   | { kind: 'indexList'; form: 'sop' | 'pos' | 'unknown'; indices: number[] }
   | { kind: 'choice'; value: string }
-  | { kind: 'sequence'; symbols: string[] };
+  | { kind: 'sequence'; symbols: string[] }
+  | { kind: 'fsm'; fsm: Fsm }
+  /** Code of each state of the automaton field (all states coded). */
+  | { kind: 'encoding'; codes: Record<string, string> }
+  /** Pair key (`a|b`) → 'x' (distinguishable) or '=' (equivalent). */
+  | { kind: 'triangle'; cells: Record<string, string> };
 
 export type FieldParse =
   | { status: 'empty' }
@@ -144,10 +149,162 @@ export function parseSequence(text: string, width: number): ParseResult<string[]
   return { ok: true, value: symbols };
 }
 
+// ---------------------------------------------------------------- automata
+
+const STATE_NAME = /^[A-Za-z0-9_]{1,12}$/;
+
+/** Number of rows of an 'fsmTable' field (at least 1). */
+export function fsmRowCount(id: string, answers: Answers): number {
+  const n = Number(answers[`${id}.n`] ?? '1');
+  return Number.isInteger(n) && n > 0 ? Math.min(n, 32) : 1;
+}
+
+/** State names written in an 'fsmTable' field (non-empty, in row order, no duplicates). */
+export function stateNamesOf(id: string, answers: Answers): string[] {
+  const out: string[] = [];
+  for (let k = 0; k < fsmRowCount(id, answers); k++) {
+    const name = (answers[`${id}.${k}.name`] ?? '').trim();
+    if (name && STATE_NAME.test(name) && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
+
+function parseFsmTable(
+  field: Extract<AnswerField, { kind: 'fsmTable' }>,
+  answers: Answers,
+): FieldParse {
+  const { id, inputs, outputWidth } = field;
+  const get = (k: string) => (answers[`${id}.${k}`] ?? '').trim();
+  const n = fsmRowCount(id, answers);
+  const rows: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const filled = [get(`${k}.name`), get(`${k}.out`), ...inputs.map((x) => get(`${k}.${x}`))];
+    if (filled.some((v) => v !== '')) rows.push(k);
+  }
+  const model = get('model');
+  if (rows.length === 0 && model === '') return EMPTY;
+  if (model !== 'mealy' && model !== 'moore') return invalid('Scegli il modello: Mealy o Moore.');
+  if (rows.length === 0) return invalid('Scrivi almeno uno stato.');
+  const names: string[] = [];
+  for (const k of rows) {
+    const name = get(`${k}.name`);
+    if (!name) return invalid(`Riga ${k + 1}: manca il nome dello stato.`);
+    if (!STATE_NAME.test(name))
+      return invalid(`Riga ${k + 1}: nome di stato non valido (usa lettere, cifre o _).`);
+    if (names.includes(name)) return invalid(`Lo stato ${name} compare due volte.`);
+    names.push(name);
+  }
+  const outRe = new RegExp(`^[01]{${outputWidth}}$`);
+  const next: Record<string, Record<string, string>> = {};
+  const mealyOut: Record<string, Record<string, string>> = {};
+  const mooreOut: Record<string, string> = {};
+  for (const k of rows) {
+    const s = get(`${k}.name`);
+    next[s] = {};
+    mealyOut[s] = {};
+    if (model === 'moore') {
+      const o = get(`${k}.out`).replace(/\s/g, '');
+      if (!o) return invalid(`Stato ${s}: manca l’uscita.`);
+      if (!outRe.test(o)) return invalid(`Stato ${s}: l’uscita ha ${outputWidth} bit.`);
+      mooreOut[s] = o;
+    }
+    for (const x of inputs) {
+      const cell = get(`${k}.${x}`);
+      if (!cell) return invalid(`Tabella incompleta: stato ${s}, ingresso ${x}.`);
+      let target = cell;
+      if (model === 'mealy') {
+        const m = /^([^/\s]+)\s*\/\s*([01]+)$/.exec(cell);
+        if (!m)
+          return invalid(
+            `Stato ${s}, ingresso ${x}: scrivi stato futuro / uscita (es. ${names[0]}/${'0'.repeat(outputWidth)}).`,
+          );
+        if (m[2]!.length !== outputWidth)
+          return invalid(`Stato ${s}, ingresso ${x}: l’uscita ha ${outputWidth} bit.`);
+        target = m[1]!;
+        mealyOut[s]![x] = m[2]!;
+      }
+      if (!names.includes(target))
+        return invalid(`Stato ${s}, ingresso ${x}: lo stato ${target} non è nella tabella.`);
+      next[s]![x] = target;
+    }
+  }
+  const base = { states: names, inputs: [...inputs], initial: names[0]!, next };
+  const fsm: Fsm =
+    model === 'mealy'
+      ? { kind: 'mealy', ...base, output: mealyOut }
+      : { kind: 'moore', ...base, output: mooreOut };
+  return { status: 'ok', value: { kind: 'fsm', fsm } };
+}
+
+/** Answers of an 'fsmTable' field describing `fsm` (initial state first). */
+export function fsmToAnswers(id: string, fsm: Fsm): Answers {
+  const order = fsm.initial
+    ? [fsm.initial, ...fsm.states.filter((s) => s !== fsm.initial)]
+    : fsm.states;
+  const a: Answers = { [`${id}.model`]: fsm.kind, [`${id}.n`]: String(order.length) };
+  order.forEach((s, k) => {
+    a[`${id}.${k}.name`] = s;
+    if (fsm.kind === 'moore') a[`${id}.${k}.out`] = fsm.output[s] ?? '';
+    for (const x of fsm.inputs) {
+      const t = fsm.next[s]?.[x];
+      if (t === undefined) continue;
+      a[`${id}.${k}.${x}`] = fsm.kind === 'mealy' ? `${t}/${fsm.output[s]?.[x] ?? ''}` : t;
+    }
+  });
+  return a;
+}
+
+function parseEncoding(
+  field: Extract<AnswerField, { kind: 'encoding' }>,
+  answers: Answers,
+): FieldParse {
+  const states = stateNamesOf(field.fsmField, answers);
+  const w = field.vars.length;
+  const codes: Record<string, string> = {};
+  const missing: string[] = [];
+  for (const s of states) {
+    const c = clean(answers[`${field.id}.${s}`]);
+    if (!c) {
+      missing.push(s);
+      continue;
+    }
+    if (!/^[01]+$/.test(c)) return invalid(`Codice di ${s}: usa solo 0 e 1.`);
+    if (c.length !== w)
+      return invalid(`Codice di ${s}: servono ${w} bit (${field.vars.join('')}).`);
+    codes[s] = c;
+  }
+  if (Object.keys(codes).length === 0) return EMPTY;
+  if (missing.length) return invalid(`Manca il codice di ${missing.join(', ')}.`);
+  return { status: 'ok', value: { kind: 'encoding', codes } };
+}
+
+function parseTriangle(
+  field: Extract<AnswerField, { kind: 'triangle' }>,
+  answers: Answers,
+): FieldParse {
+  const cells: Record<string, string> = {};
+  let empty = 0;
+  const { states } = field;
+  for (let i = 0; i < states.length; i++)
+    for (let j = i + 1; j < states.length; j++) {
+      const key = `${states[i]}|${states[j]}`;
+      const v = (answers[`${field.id}.${key}`] ?? '').trim().toLowerCase();
+      if (v === '') empty++;
+      else if (v === 'x' || v === '=') cells[key] = v;
+      else return invalid(`Coppia ${states[i]}, ${states[j]}: usa X oppure =.`);
+    }
+  if (Object.keys(cells).length === 0) return EMPTY;
+  if (empty) return invalid(`Tabella incompleta: ${empty} coppie da decidere.`);
+  return { status: 'ok', value: { kind: 'triangle', cells } };
+}
+
 /** Parses one field of an exercise from the answers (empty / invalid / ok). */
 export function parseField(field: AnswerField, answers: Answers): FieldParse {
   if (field.kind === 'ieee') return parseIeee(field.id, answers);
   if (field.kind === 'truthTable') return parseTable(field, answers);
+  if (field.kind === 'fsmTable') return parseFsmTable(field, answers);
+  if (field.kind === 'encoding') return parseEncoding(field, answers);
+  if (field.kind === 'triangle') return parseTriangle(field, answers);
   const text = (answers[field.id] ?? '').trim();
   if (text === '') return EMPTY;
   switch (field.kind) {

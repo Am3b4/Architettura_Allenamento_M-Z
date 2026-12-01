@@ -1,4 +1,4 @@
-// Builder for "sequential synthesis" exercises (rubric E1, self-assessment): from the
+// Builder for "sequential synthesis" exercises (rubric E1, automatic except the circuit): from the
 // designed automaton, a state encoding and the flip-flop types it computes with the engines
 // the next-state table, the excitation table, the minimal equations (unused codes = don't
 // care) and the final circuit (gates or ROM), then checks that the circuit realises the
@@ -6,7 +6,14 @@
 
 import { canonical, formatBool, fromPatterns, functionFromTable } from '../engine/bool';
 import { FF_PINS } from '../engine/circuit';
-import type { Difficulty, Exercise, ExercisePart } from '../engine/exercise';
+import { fsmToAnswers } from '../engine/answers';
+import type { Difficulty, Exercise, ExercisePart, SeqRef } from '../engine/exercise';
+import {
+  encodedTable,
+  excitationColumns,
+  nextStateColumns,
+  pinColumns,
+} from '../engine/seq-correct';
 import { analyzeSequential, excitationTable, ffExcitation, fsmEquivalent } from '../engine/fsm';
 import type { TopicId } from '../engine/grading';
 import { minimizeSop } from '../engine/minimize';
@@ -235,7 +242,7 @@ export function encodeFsm(fsm: Fsm, encoding: Record<string, string>): Fsm {
 
 const T = (...xs: TopicId[]) => xs;
 
-/** Builds an E1 exercise (all parts self-assessed, rubric 'E1'). */
+/** Builds an E1 exercise (rubric 'E1'): parts a–d corrected automatically, circuit self-assessed. */
 export function buildSeqSynthesis(spec: SeqSynthesisSpec): Exercise {
   const res = synthesizeSequential(spec);
   const { fsm, encoding, inputs, outputs, ffTypes } = spec;
@@ -346,41 +353,120 @@ export function buildSeqSynthesis(spec: SeqSynthesisSpec): Exercise {
     }
   }
 
+  // Structured answers (UAC-COR-9): fields and model answers from the reference solution.
+  const ref: SeqRef = {
+    fsm,
+    encoding,
+    stateVars: res.stateVars,
+    inputs: [...inputs],
+    outputs: [...outputs],
+    ffTypes: [...ffTypes],
+  };
+  const shape = { stateVars: res.stateVars, inputs: [...inputs], outputs: [...outputs] };
+  const vars = [...res.stateVars, ...inputs];
+  const nextCols = encodedTable(fsm, encoding, shape);
+  const excCols = excitationColumns(nextCols, ffTypes, shape);
+  const colText = (c: Tri[]) => c.map(String).join('');
+  const links = { fsmField: 'A', encodingField: 'C' };
+  const eqSignals = Object.keys(res.equations);
+
   const parts: ExercisePart[] = [
     {
       id: 'a',
       rubricPart: 'automa',
-      prompt: 'Disegna l’automa che risolve il problema (indica se è di Mealy o di Moore).',
-      fields: [],
-      grading: 'self',
+      prompt: `Progetta l’automa e scrivilo come **tabella di transizione**: una riga per stato (la prima è lo stato iniziale), una colonna per simbolo d’ingresso (${inText}). ${
+        isMoore
+          ? 'Per Moore scrivi l’uscita nella colonna dello stato e nelle celle solo lo stato futuro.'
+          : 'Per Mealy scrivi in ogni cella stato futuro / uscita, es. `B/0`.'
+      }`,
+      fields: [
+        {
+          id: 'A',
+          label: 'Automa',
+          kind: 'fsmTable',
+          inputs: symbols,
+          outputWidth: outputs.length,
+        },
+      ],
+      grading: 'auto',
+      check: { kind: 'automaton', field: 'A', fsm, model: fsm.kind, minimal: true },
       solution: automaSteps,
+      expected: fsmToAnswers('A', fsm),
       topics: T('seq.synth', isMoore ? 'fsm.moore' : 'fsm.mealy'),
     },
     {
       id: 'b',
       rubricPart: 'tabella',
-      prompt: 'Scegli una codifica degli stati e scrivi la tabella degli stati futuri.',
-      fields: [],
-      grading: 'self',
+      prompt: `Scegli una codifica degli stati del tuo automa (${stateText}) e scrivi la tabella degli stati futuri. Le righe dei codici non usati sono *don’t care* (–).`,
+      fields: [
+        {
+          id: 'C',
+          label: `Codifica (${stateText})`,
+          kind: 'encoding',
+          fsmField: 'A',
+          vars: res.stateVars,
+        },
+        {
+          id: 'S',
+          label: 'Tabella degli stati futuri',
+          kind: 'truthTable',
+          vars,
+          outputs: nextStateColumns(shape),
+          allowDc: true,
+        },
+      ],
+      grading: 'auto',
+      check: { kind: 'seqTable', ref, ...links, field: 'S' },
       solution: tabellaSteps,
+      expected: {
+        ...Object.fromEntries(fsm.states.map((s) => [`C.${s}`, encoding[s]!])),
+        ...Object.fromEntries(Object.entries(nextCols).map(([k, c]) => [`S.${k}`, colText(c)])),
+      },
       topics: T('seq.synth'),
     },
     {
       id: 'c',
       rubricPart: 'eccitazione',
-      prompt: `Scrivi la tabella di eccitazione dei flip-flop richiesti (${types.join(', ')}).`,
-      fields: [],
-      grading: 'self',
+      prompt: `Scrivi la tabella di eccitazione dei flip-flop richiesti (${types.join(', ')}): per ogni riga i valori dei loro ingressi (– dove indifferente).`,
+      fields: [
+        {
+          id: 'E',
+          label: 'Tabella di eccitazione',
+          kind: 'truthTable',
+          vars,
+          outputs: pinColumns(ffTypes),
+          allowDc: true,
+        },
+      ],
+      grading: 'auto',
+      check: { kind: 'seqExcitation', ref, ...links, tableField: 'S', field: 'E' },
       solution: eccSteps,
+      expected: Object.fromEntries(Object.entries(excCols).map(([k, c]) => [`E.${k}`, colText(c)])),
       topics: T('ff.excit'),
     },
     {
       id: 'd',
       rubricPart: 'equazioni',
-      prompt: 'Ricava le equazioni minime degli ingressi dei flip-flop e delle uscite.',
-      fields: [],
-      grading: 'self',
+      prompt: 'Ricava le equazioni minime (SOP) degli ingressi dei flip-flop e delle uscite.',
+      fields: eqSignals.map((sig) => ({
+        id: `F_${sig}`,
+        label: sig,
+        kind: 'boolExpr' as const,
+        vars,
+      })),
+      grading: 'auto',
+      check: {
+        kind: 'seqEquations',
+        ref,
+        ...links,
+        tableField: 'S',
+        excitationField: 'E',
+        items: eqSignals.map((sig) => ({ field: `F_${sig}`, signal: sig })),
+      },
       solution: eqSteps,
+      expected: Object.fromEntries(
+        eqSignals.map((sig) => [`F_${sig}`, formatBool(res.equations[sig]!)]),
+      ),
       topics: T('min.kmap', 'min.dc'),
     },
     {

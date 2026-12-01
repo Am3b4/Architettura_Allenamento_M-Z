@@ -3,9 +3,10 @@
 // Answers record (see src/engine/exercise.ts); format errors are shown live and are
 // never counted as mistakes.
 
-import { parseField } from '../../engine/answers';
+import { fsmRowCount, parseField, stateNamesOf } from '../../engine/answers';
 import { parseBool, toDisplay } from '../../engine/bool';
 import type { AnswerField, Answers } from '../../engine/exercise';
+import { FigureView } from './FigureView';
 import { BoolView, Md } from './Md';
 
 export interface FieldProps<F extends AnswerField = AnswerField> {
@@ -296,6 +297,256 @@ function ChoiceField(props: FieldProps<Extract<AnswerField, { kind: 'choice' }>>
   );
 }
 
+/** Automaton as a transition table: one row per state, the first is the initial state. */
+function FsmTableField(props: FieldProps<Extract<AnswerField, { kind: 'fsmTable' }>>) {
+  const { field, answers, onChange, disabled } = props;
+  const id = fid(field.id);
+  const err = errorOf(field, answers);
+  const parsed = parseField(field, answers);
+  const n = fsmRowCount(field.id, answers);
+  const model = answers[`${field.id}.model`] ?? '';
+  const cols = ['name', 'out', ...field.inputs];
+  const key = (k: number, c: string) => `${field.id}.${k}.${c}`;
+  const setN = (v: number) => onChange(`${field.id}.n`, String(v));
+  const removeRow = (k: number) => {
+    for (let j = k; j < n - 1; j++)
+      for (const c of cols) onChange(key(j, c), answers[key(j + 1, c)] ?? '');
+    for (const c of cols) onChange(key(n - 1, c), '');
+    setN(Math.max(1, n - 1));
+  };
+  const input = (k: number, c: string, label: string, size: number, placeholder = '') => (
+    <input
+      type="text"
+      class="mono"
+      size={size}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck={false}
+      aria-label={label}
+      placeholder={placeholder}
+      value={answers[key(k, c)] ?? ''}
+      disabled={disabled}
+      onInput={(e) => onChange(key(k, c), e.currentTarget.value)}
+    />
+  );
+  const w = field.outputWidth;
+  return (
+    <fieldset class="field fsm-table" aria-describedby={err ? `${id}-err` : undefined}>
+      <legend>
+        <Md src={field.label} inline /> <Verdict verdict={props.verdict} />
+      </legend>
+      <div class="choice">
+        {(['mealy', 'moore'] as const).map((m) => (
+          <label key={m} class="choice-opt">
+            <input
+              type="radio"
+              name={`${id}-model`}
+              checked={model === m}
+              disabled={disabled}
+              onChange={() => onChange(`${field.id}.model`, m)}
+            />{' '}
+            {m === 'mealy' ? 'Mealy' : 'Moore'}
+          </label>
+        ))}
+      </div>
+      <p class="hint">
+        Prima riga = stato iniziale. Nomi liberi (lettere, cifre).{' '}
+        {model === 'moore'
+          ? 'Nelle celle lo stato futuro; l’uscita nella colonna «Uscita».'
+          : `Nelle celle stato futuro / uscita, es. B/${'0'.repeat(w)}.`}
+      </p>
+      <div class="scroll-x">
+        <table class="tt fsm-grid">
+          <thead>
+            <tr>
+              <th scope="col">Stato</th>
+              {model === 'moore' && <th scope="col">Uscita</th>}
+              {field.inputs.map((x) => (
+                <th scope="col" key={x} class="mono">
+                  {x}
+                </th>
+              ))}
+              <th scope="col">
+                <span class="sr-only">Azioni</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: n }, (_, k) => {
+              const name = (answers[key(k, 'name')] ?? '').trim() || `riga ${k + 1}`;
+              return (
+                <tr key={k}>
+                  <td>
+                    {input(k, 'name', `Nome dello stato, riga ${k + 1}`, 4, k === 0 ? 'A' : '')}
+                  </td>
+                  {model === 'moore' && <td>{input(k, 'out', `Uscita di ${name}`, w + 1)}</td>}
+                  {field.inputs.map((x) => (
+                    <td key={x}>
+                      {input(
+                        k,
+                        x,
+                        `${name}, ingresso ${x}: ${model === 'moore' ? 'stato futuro' : 'stato futuro / uscita'}`,
+                        model === 'moore' ? 4 : 5 + w,
+                      )}
+                    </td>
+                  ))}
+                  <td>
+                    {n > 1 && !disabled && (
+                      <button
+                        type="button"
+                        class="link-btn"
+                        aria-label={`Elimina ${name}`}
+                        onClick={() => removeRow(k)}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!disabled && n < 16 && (
+        <button type="button" class="link-btn" onClick={() => setN(n + 1)}>
+          + Aggiungi stato
+        </button>
+      )}
+      <FormatError id={id} error={err?.error} />
+      {parsed.status === 'ok' && parsed.value.kind === 'fsm' && (
+        <details class="fsm-preview">
+          <summary>Anteprima del diagramma</summary>
+          <FigureView figure={{ kind: 'fsm', fsm: parsed.value.fsm, caption: 'Il tuo automa' }} />
+        </details>
+      )}
+    </fieldset>
+  );
+}
+
+/** One code per state of the automaton written in another field. */
+function EncodingField(props: FieldProps<Extract<AnswerField, { kind: 'encoding' }>>) {
+  const { field, answers, onChange, disabled } = props;
+  const id = fid(field.id);
+  const err = errorOf(field, answers);
+  const states = stateNamesOf(field.fsmField, answers);
+  const w = field.vars.length;
+  return (
+    <fieldset class="field">
+      <legend>
+        <Md src={field.label} inline /> <Verdict verdict={props.verdict} />
+      </legend>
+      {states.length === 0 ? (
+        <p class="hint">Scrivi prima gli stati dell’automa: qui comparirà un codice per ognuno.</p>
+      ) : (
+        <div class="ieee-row">
+          {states.map((s) => (
+            <label key={s} class="ieee-part">
+              <span class="mono">{s}</span>
+              <input
+                type="text"
+                class="mono"
+                size={w + 2}
+                autocomplete="off"
+                spellcheck={false}
+                inputMode="numeric"
+                placeholder={`${w} bit`}
+                value={answers[`${field.id}.${s}`] ?? ''}
+                disabled={disabled}
+                aria-invalid={err ? true : undefined}
+                aria-describedby={err ? `${id}-err` : undefined}
+                onInput={(e) => onChange(`${field.id}.${s}`, e.currentTarget.value)}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+      <FormatError id={id} error={err?.error} />
+    </fieldset>
+  );
+}
+
+const TRI_CYCLE = ['', 'x', '='];
+
+/** Triangular table of state pairs: X = distinguishable, = equivalent. */
+function TriangleField(props: FieldProps<Extract<AnswerField, { kind: 'triangle' }>>) {
+  const { field, answers, onChange, disabled } = props;
+  const id = fid(field.id);
+  const err = errorOf(field, answers);
+  const { states } = field;
+  const k = (a: string, b: string) => `${field.id}.${a}|${b}`;
+  const keyOf = (e: KeyboardEvent): string | null => {
+    if (e.key === 'x' || e.key === 'X') return 'x';
+    if (e.key === '=') return '=';
+    if (e.key === 'Backspace' || e.key === 'Delete') return '';
+    return null;
+  };
+  return (
+    <fieldset class="field">
+      <legend>
+        <Md src={field.label} inline /> <Verdict verdict={props.verdict} />
+      </legend>
+      <p class="hint">
+        Clic su una cella per scegliere <kbd>X</kbd> (distinguibili) o <kbd>=</kbd> (equivalenti);
+        da tastiera <kbd>x</kbd>, <kbd>=</kbd>, <kbd>Backspace</kbd>.
+      </p>
+      <div class="scroll-x">
+        <table class="tt triangle">
+          <tbody>
+            {states.slice(1).map((b, i) => (
+              <tr key={b}>
+                <th scope="row" class="mono">
+                  {b}
+                </th>
+                {states.slice(0, i + 1).map((a) => {
+                  const v = (answers[k(a, b)] ?? '').toLowerCase();
+                  const label = v === 'x' ? 'distinguibili' : v === '=' ? 'equivalenti' : 'vuoto';
+                  return (
+                    <td key={a}>
+                      <button
+                        type="button"
+                        class="tt-cell mono"
+                        disabled={disabled}
+                        aria-label={`Coppia ${a}, ${b}: ${label}`}
+                        onClick={() =>
+                          onChange(
+                            k(a, b),
+                            TRI_CYCLE[(TRI_CYCLE.indexOf(v) + 1) % TRI_CYCLE.length]!,
+                          )
+                        }
+                        onKeyDown={(e) => {
+                          const c = keyOf(e);
+                          if (c !== null) {
+                            e.preventDefault();
+                            onChange(k(a, b), c);
+                          }
+                        }}
+                      >
+                        {v === 'x' ? 'X' : v}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td />
+              {states.slice(0, -1).map((a) => (
+                <th scope="col" key={a} class="mono">
+                  {a}
+                </th>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <FormatError id={id} error={err?.error} />
+    </fieldset>
+  );
+}
+
 const BASE_NAME: Record<number, string> = {
   2: 'binario',
   8: 'ottale',
@@ -329,6 +580,12 @@ export function FieldInput(props: FieldProps) {
       return <TruthTableField {...props} field={f} />;
     case 'choice':
       return <ChoiceField {...props} field={f} />;
+    case 'fsmTable':
+      return <FsmTableField {...props} field={f} />;
+    case 'encoding':
+      return <EncodingField {...props} field={f} />;
+    case 'triangle':
+      return <TriangleField {...props} field={f} />;
     case 'sequence':
       return (
         <TextField

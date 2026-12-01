@@ -3,7 +3,7 @@
 // stored, regenerated from its id and corrected without functions attached.
 
 import type { TopicId } from './grading';
-import type { BoolFunction, Figure, Fsm, Step } from './types';
+import type { BoolFunction, Figure, FlipFlopType, Fsm, Step } from './types';
 
 export type ExamType = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6';
 export type Difficulty = 1 | 2 | 3;
@@ -42,7 +42,23 @@ export type AnswerField =
   /** Closed choice (e.g. overflow sì/no, "non rappresentabile"). */
   | (FieldBase & { kind: 'choice'; options: { value: string; label: string }[] })
   /** Sequence of input symbols of `width` bits each: "01, 11, 10" (E3 sequenza più breve). */
-  | (FieldBase & { kind: 'sequence'; width: number });
+  | (FieldBase & { kind: 'sequence'; width: number })
+  /**
+   * Automaton as a transition table with free state names (E1, E3); the first row is the
+   * initial state. Sub-keys: `A.model` ('mealy' | 'moore'), `A.n` (rows), `A.<k>.name`,
+   * `A.<k>.out` (Moore output), `A.<k>.<symbol>` = next state ("B") or, for Mealy, "B/01".
+   */
+  | (FieldBase & { kind: 'fsmTable'; inputs: string[]; outputWidth: number })
+  /**
+   * State encoding of the automaton written in field `fsmField`: one code of `vars.length`
+   * bits per state, sub-key `C.<state name>`.
+   */
+  | (FieldBase & { kind: 'encoding'; fsmField: string; vars: string[] })
+  /**
+   * Triangular table of state pairs (minimisation of automata): sub-key `T.<a>|<b>` =
+   * 'x' (distinguishable) or '=' (equivalent), pairs of `states` with a before b.
+   */
+  | (FieldBase & { kind: 'triangle'; states: string[] });
 
 export type FieldKind = AnswerField['kind'];
 
@@ -123,7 +139,56 @@ export type Check =
       to: string;
       field: string;
       initialField?: string;
-    };
+    }
+  /**
+   * Automaton ('fsmTable' field) by equivalence with `fsm` (UAC-COR-9). `model` = model the
+   * statement asks for; `minimal` = missing or redundant states are an error (synthesis);
+   * `byName` = states named by their codes, compared cell by cell (analysis, E3).
+   */
+  | {
+      kind: 'automaton';
+      field: string;
+      fsm: Fsm;
+      model?: 'mealy' | 'moore';
+      minimal?: boolean;
+      byName?: boolean;
+    }
+  /** E1 "codifica e tabella": encoding + next-state table of the student's automaton. */
+  | { kind: 'seqTable'; ref: SeqRef; fsmField: string; encodingField: string; field: string }
+  /** E1 excitation table ('truthTable' with pin columns), against the student's table. */
+  | {
+      kind: 'seqExcitation';
+      ref: SeqRef;
+      fsmField: string;
+      encodingField: string;
+      tableField: string;
+      field: string;
+    }
+  /** E1 equations ('boolExpr' per FF pin / output), by simulation of the FFs. */
+  | {
+      kind: 'seqEquations';
+      ref: SeqRef;
+      fsmField: string;
+      encodingField: string;
+      tableField: string;
+      excitationField: string;
+      items: { field: string; signal: string }[];
+    }
+  /** Minimisation of `fsm`: triangular table ('triangle') and number of states ('integer'). */
+  | { kind: 'fsmMinimize'; fsm: Fsm; tableField: string; countField?: string };
+
+/**
+ * Reference solution of a sequential synthesis, shared by its checks: designed automaton,
+ * encoding and flip-flops. Bits are MSB first; state variables are named as in the tables.
+ */
+export interface SeqRef {
+  fsm: Fsm;
+  encoding: Record<string, string>;
+  stateVars: string[];
+  inputs: string[];
+  outputs: string[];
+  ffTypes: FlipFlopType[];
+}
 
 export interface ExercisePart {
   /** Unique within the exercise (e.g. 'a', 'b'). */

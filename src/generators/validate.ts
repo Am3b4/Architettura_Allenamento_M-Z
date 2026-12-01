@@ -29,6 +29,20 @@ function checkFields(check: NonNullable<Exercise['parts'][number]['check']>): st
       return check.items.map((i) => i.field);
     case 'shortestSequence':
       return [check.field, check.initialField].filter((x): x is string => !!x);
+    case 'seqTable':
+      return [check.field, check.fsmField, check.encodingField];
+    case 'seqExcitation':
+      return [check.field, check.fsmField, check.encodingField, check.tableField];
+    case 'seqEquations':
+      return [
+        ...check.items.map((i) => i.field),
+        check.fsmField,
+        check.encodingField,
+        check.tableField,
+        check.excitationField,
+      ];
+    case 'fsmMinimize':
+      return [check.tableField, check.countField].filter((x): x is string => !!x);
     default:
       return [check.field];
   }

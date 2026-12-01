@@ -10,7 +10,7 @@
 | Ultimo aggiornamento | 01/12/2026 |
 | Fase completata | **Fase 4 — MVP completo** |
 | **Prossima fase** | **Fase 5 — Correzione automatica dei sequenziali** (UAC-COR-9/10, UAC-ENG-13/14; vedi `docs/PIANO.md`) |
-| Stato della fase in corso | non iniziata |
+| Stato della fase in corso | **in corso** (Fase 5) |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,7 +19,12 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [ ] (da compilare all'avvio della fase)
+- [x] 1. Input strutturato E1: campo automa `fsmTable` (stati liberi), codifica `encoding`, tabella stati futuri ed eccitazione (griglie), equazioni per ogni ingresso FF e uscita; UI.
+- [x] 2. Correzione E1: automa per equivalenza (controesempio, conteggio transizioni/uscite errate, minimalità, modello); tabelle cella per cella con errore propagato; equazioni per simulazione + minimalità; banca E1 in automatico (circuito resta S); automa di E3 in automatico.
+  - Fatto insieme all'1: `src/engine/seq-correct.ts`, campi `fsmTable`/`encoding`/`triangle`; E3 automa confrontato per nome (stati = codici). Collaudato nel browser (bank:e1-01).
+- [ ] 3. MUX / ROM / PLA: campi d'input, verifica per simulazione, numero minimo di MUX nel motore; banca E2-MSI in automatico.
+- [ ] 4. Minimizzazione di automi: motore con tabella triangolare (UAC-ENG-14) + esercizio con tabella triangolare verificabile.
+- [ ] 5. Collaudo nel browser (allenamento e simulazione) e test per UAC-COR-9/10, UAC-ENG-13/14.
 
 ## Decisioni prese (non ridiscutere)
 

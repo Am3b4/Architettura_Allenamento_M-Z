@@ -6,6 +6,7 @@ export * from './bool';
 export * from './minimize';
 export * from './circuit';
 export * from './fsm';
+export * from './fsm-min';
 export * from './grading';
 export * from './detect-numbers';
 export * from './detect-bool';

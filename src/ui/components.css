@@ -266,6 +266,30 @@ table.tt th {
   font: inherit;
   cursor: pointer;
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+table.fsm-grid td {
+  padding: 2px 4px;
+}
+table.fsm-grid input {
+  width: auto;
+  min-height: 36px;
+  padding: 4px 6px;
+}
+table.triangle tbody th,
+table.triangle tfoot th {
+  border: none;
+  color: var(--muted);
+}
+.fsm-preview {
+  margin-top: 8px;
+}
 
 /* Esercizio */
 .exercise-head h2 {

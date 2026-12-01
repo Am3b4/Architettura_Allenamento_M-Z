@@ -3,6 +3,7 @@
 // comes from the engines (fsm.ts analyzeSequential / BFS, circuit.ts extraction).
 // Deterministic in (seed, difficulty).
 
+import { fsmToAnswers } from '../engine/answers';
 import { formatBool, functionFromExpr } from '../engine/bool';
 import { extractExpr, FF_PINS } from '../engine/circuit';
 import type { AnswerField, Difficulty, Exercise, ExercisePart } from '../engine/exercise';
@@ -274,9 +275,19 @@ function generateE3(seed: number, difficulty: Difficulty): Exercise {
     {
       id: 'c',
       rubricPart: 'automa',
-      prompt: `Disegna l’automa (diagramma degli stati) e indica se è di Mealy o di Moore.`,
-      fields: [],
-      grading: 'self',
+      prompt: `Scrivi l’automa come **tabella di transizione** (gli stati sono i codici ${stateText}, una colonna per simbolo d’ingresso ${inText}) e indica se è di Mealy o di Moore. Per Mealy ogni cella è stato futuro / uscita (es. \`01/1\`), per Moore l’uscita va nella colonna dello stato.`,
+      fields: [
+        {
+          id: 'AUT',
+          label: 'Automa',
+          kind: 'fsmTable',
+          inputs: [...a.fsm.inputs],
+          outputWidth: n.outputs.length,
+        },
+      ],
+      grading: 'auto',
+      check: { kind: 'automaton', field: 'AUT', fsm: a.fsm, byName: true },
+      expected: fsmToAnswers('AUT', a.fsm),
       solution: [
         {
           label: 'Tipo di automa',

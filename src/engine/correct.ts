@@ -2,7 +2,7 @@
 // detector matching the part's Check and maps the found errors onto the rubric items of
 // that part. Grading (points) is then done by grading.ts.
 
-import { parseField, type FieldParse, type FieldValue } from './answers';
+import { parseField, stateNamesOf, type FieldParse, type FieldValue } from './answers';
 import { cost as exprCost, matchesFunction } from './bool';
 import { detectCanonical, detectMinimalPos, detectMinimalSop, detectOnly } from './detect-bool';
 import {
@@ -14,7 +14,21 @@ import {
   detectTwosOverflow,
   detectTwosRepresentation,
 } from './detect-numbers';
-import type { Answers, Check, Exercise, ExercisePart } from './exercise';
+import type { Answers, Check, Exercise, ExercisePart, SeqRef } from './exercise';
+import { checkTriangularTable, minimizeFsm } from './fsm-min';
+import {
+  columnFunction,
+  detectAutomaton,
+  detectAutomatonByName,
+  detectEncoding,
+  detectExcitation,
+  detectSeqEquation,
+  detectStateTable,
+  encodedTable,
+  excitationColumns,
+  pinColumns,
+  type SeqShape,
+} from './seq-correct';
 import {
   gradeExercise,
   gradePart,
@@ -417,6 +431,127 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
       });
       return items;
     }
+    case 'automaton':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            if (a.kind !== 'fsm') return wrong();
+            if (check.byName) return detectAutomatonByName(a.fsm, check.fsm);
+            return detectAutomaton(a.fsm, check.fsm, {
+              ...(check.model ? { model: check.model } : {}),
+              ...(check.minimal ? { minimal: true } : {}),
+            });
+          },
+        },
+      ];
+    case 'seqTable': {
+      const ctx = seqContext(check, ex, answers);
+      return [
+        {
+          fields: [check.encodingField],
+          detect: (v) => {
+            const a = v(check.encodingField);
+            if (a.kind !== 'encoding') return wrong();
+            return detectEncoding(
+              stateNamesOf(check.fsmField, answers),
+              a.codes,
+              check.ref.stateVars.length,
+            );
+          },
+        },
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            if (a.kind !== 'truthTable') return wrong();
+            return detectStateTable(ctx.encoded(), a.values, ctx.shape);
+          },
+        },
+      ];
+    }
+    case 'seqExcitation': {
+      const ctx = seqContext(check, ex, answers);
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            if (a.kind !== 'truthTable') return wrong();
+            return detectExcitation(
+              ctx.next(check.tableField),
+              check.ref.ffTypes,
+              a.values,
+              ctx.shape,
+            );
+          },
+        },
+      ];
+    }
+    case 'seqEquations': {
+      const ctx = seqContext(check, ex, answers);
+      const pins = new Set(pinColumns(check.ref.ffTypes));
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => {
+          const next = ctx.next(check.tableField);
+          const cols: Tri[][] = [];
+          if (pins.has(it.signal)) {
+            const exc = otherField(ex, check.excitationField, answers);
+            const own = exc?.kind === 'truthTable' ? exc.values[it.signal] : undefined;
+            if (own) cols.push(own);
+            cols.push(excitationColumns(next, check.ref.ffTypes, ctx.shape)[it.signal]!);
+          } else {
+            if (next[it.signal]) cols.push(next[it.signal]!);
+            cols.push(ctx.encoded()[it.signal]!);
+          }
+          return detectSeqEquation(
+            expr(v(it.field)),
+            it.signal,
+            cols.map((c) => columnFunction(c, ctx.shape)),
+          );
+        },
+      }));
+    }
+    case 'fsmMinimize': {
+      const items: Item[] = [
+        {
+          fields: [check.tableField],
+          detect: (v) => {
+            const a = v(check.tableField);
+            if (a.kind !== 'triangle') return wrong();
+            const r = checkTriangularTable(check.fsm, a.cells);
+            const bad = [...r.wrong, ...r.missing];
+            if (!bad.length) return ok();
+            return {
+              correct: false,
+              wrong: bad.length > Object.keys(a.cells).length / 2,
+              errors: [{ itemId: 'fmin.cell', count: bad.length }],
+              notes: [`Coppie decise male: ${bad.map((k) => k.replace('|', ', ')).join('; ')}.`],
+            };
+          },
+        },
+      ];
+      if (check.countField) {
+        const id = check.countField;
+        items.push({
+          fields: [id],
+          detect: (v) => {
+            const a = v(id);
+            const n = minimizeFsm(check.fsm).classes.length;
+            if (a.kind === 'integer' && a.value === n) return ok();
+            return {
+              correct: false,
+              wrong: false,
+              errors: [{ itemId: 'fmin.count' }],
+              notes: [`L’automa minimo ha ${n} stati.`],
+            };
+          },
+        });
+      }
+      return items;
+    }
     case 'equivalent':
     case 'equivalentEach':
       return (check.kind === 'equivalent' ? [check] : check.items).map((it) => ({
@@ -461,6 +596,43 @@ function detectSimplified(e: BoolExpr, check: Extract<Check, { kind: 'simplified
   return ok();
 }
 
+/** Parsed value of another field of the exercise, if valid. */
+function otherField(ex: Exercise, id: string, answers: Answers): FieldValue | undefined {
+  const p = parseField(findField(ex, id), answers);
+  return p.status === 'ok' ? p.value : undefined;
+}
+
+/**
+ * What the later parts of a synthesis are compared with (propagated error, PRD §7): the
+ * student's automaton and encoding when both are valid, otherwise the reference; the
+ * student's next-state table when filled in, otherwise the one of that automaton.
+ */
+function seqContext(
+  check: { ref: SeqRef; fsmField: string; encodingField: string },
+  ex: Exercise,
+  answers: Answers,
+) {
+  const { ref } = check;
+  const shape: SeqShape = { stateVars: ref.stateVars, inputs: ref.inputs, outputs: ref.outputs };
+  const fsmV = otherField(ex, check.fsmField, answers);
+  const encV = otherField(ex, check.encodingField, answers);
+  let fsm = ref.fsm;
+  let encoding = ref.encoding;
+  if (fsmV?.kind === 'fsm' && encV?.kind === 'encoding') {
+    const d = detectEncoding(fsmV.fsm.states, encV.codes, ref.stateVars.length);
+    if (d.correct) {
+      fsm = fsmV.fsm;
+      encoding = encV.codes;
+    }
+  }
+  const encoded = () => encodedTable(fsm, encoding, shape);
+  const next = (tableField: string): Record<string, Tri[]> => {
+    const t = otherField(ex, tableField, answers);
+    return t?.kind === 'truthTable' ? t.values : encoded();
+  };
+  return { shape, encoded, next };
+}
+
 function findField(ex: Exercise, id: string) {
   for (const p of ex.parts) {
     const f = p.fields.find((x) => x.id === id);
@@ -477,6 +649,7 @@ const FALLBACK: Record<string, string[]> = {
   notmin: ['cover'],
   term: ['form'],
   confused: ['form'],
+  output: ['transition'],
 };
 
 /**

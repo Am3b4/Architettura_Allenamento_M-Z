@@ -2,7 +2,7 @@
 // correction + self-assessment, rubric, theory (UAC-TRN-4/5, COR-*, RUB-1, THE-3).
 
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { parseField } from '../../engine/answers';
+import { parseField, stateNamesOf } from '../../engine/answers';
 import {
   correctExercise,
   dropInvalid,
@@ -59,6 +59,47 @@ function ExpectedValue(props: { field: AnswerField; expected: Answers }) {
     }
     case 'choice':
       return <span>{field.options.find((o) => o.value === expected[field.id])?.label ?? '—'}</span>;
+    case 'fsmTable': {
+      const p = parseField(field, expected);
+      if (p.status !== 'ok' || p.value.kind !== 'fsm') return <span>—</span>;
+      const f = p.value.fsm;
+      return (
+        <span class="mono">
+          {f.kind === 'mealy' ? 'Mealy' : 'Moore'}
+          {f.states.map((s) => (
+            <span key={s} style={{ display: 'block' }}>
+              {s}
+              {f.kind === 'moore' ? ` [${f.output[s]}]` : ''}:{' '}
+              {f.inputs
+                .map(
+                  (x) => `${x}→${f.next[s]![x]}${f.kind === 'mealy' ? `/${f.output[s]![x]}` : ''}`,
+                )
+                .join(', ')}
+            </span>
+          ))}
+        </span>
+      );
+    }
+    case 'encoding':
+      return (
+        <span class="mono">
+          {stateNamesOf(field.fsmField, expected)
+            .map((s) => `${s} = ${expected[`${field.id}.${s}`] ?? '?'}`)
+            .join(', ')}
+        </span>
+      );
+    case 'triangle':
+      return (
+        <span class="mono">
+          {field.states
+            .flatMap((a, i) =>
+              field.states
+                .slice(i + 1)
+                .map((b) => `${a}${b}: ${expected[`${field.id}.${a}|${b}`] === '=' ? '=' : 'X'}`),
+            )
+            .join(' · ')}
+        </span>
+      );
     default:
       return <span class="mono">{expected[field.id] ?? '—'}</span>;
   }
