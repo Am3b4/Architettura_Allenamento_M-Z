@@ -98,36 +98,36 @@ describe('cod (valori verificati col motore)', () => {
     has('`101100100110`');
   });
 
-  it('Hamming: correzione di 0110101', () => {
-    const w = hammingEncode('0101');
-    expect(w).toBe('0100101');
-    const rx = flipAt(w, 2);
-    expect(rx).toBe('0110101');
+  it('Hamming: correzione di 0010100', () => {
+    const w = hammingEncode('1110');
+    expect(w).toBe('0010110');
+    const rx = flipAt(w, 5);
+    expect(rx).toBe('0010100');
     expect(hammingChecks(rx).map((c) => [c.parityPosition, c.bits, c.ok])).toEqual([
-      [1, '0111', false],
-      [2, '1101', false],
-      [4, '0101', true],
+      [1, '0110', true],
+      [2, '0100', false],
+      [4, '0100', false],
     ]);
-    expect(hammingSyndrome(rx)).toBe(3);
+    expect(hammingSyndrome(rx)).toBe(6);
     expect(hammingCorrect(rx)).toMatchObject({
-      errorPosition: 3,
-      corrected: '0100101',
-      data: '0101',
+      errorPosition: 6,
+      corrected: '0010110',
+      data: '1110',
     });
-    for (const s of ['0101', '0100101', '0110101']) has(`\`${s}\``);
-    has('Sindrome `1 + 2 = 3`');
-    has('(posizioni 1, 3, 5, 7: `0 1 1 1`)');
-    has('(posizioni 2, 3, 6, 7: `1 1 0 1`)');
-    has('(posizioni 4, 5, 6, 7: `0 1 0 1`)');
+    for (const s of ['1110', '0010110', '0010100']) has(`\`${s}\``);
+    has('Sindrome `2 + 4 = 6`');
+    has('(posizioni 1, 3, 5, 7: `0 1 1 0`)');
+    has('(posizioni 2, 3, 6, 7: `0 1 0 0`)');
+    has('(posizioni 4, 5, 6, 7: `0 1 0 0`)');
   });
 
   it('errori tipici: sindrome invertita e numerazione da destra', () => {
-    // c4 c2 c1 = 011 (3); letto al contrario c1 c2 c4 = 110 (6)
-    const failing = hammingChecks('0110101').map((c) => (c.ok ? '0' : '1'));
-    expect(failing.join('')).toBe('110');
-    expect(parseInt(failing.reverse().join(''), 2)).toBe(3);
+    // c4 c2 c1 = 110 (6); letto al contrario c1 c2 c4 = 011 (3)
+    const failing = hammingChecks('0010100').map((c) => (c.ok ? '0' : '1'));
+    expect(failing.join('')).toBe('011');
     expect(parseInt(failing.reverse().join(''), 2)).toBe(6);
-    has('la posizione 6 invece della 3');
+    expect(parseInt(failing.reverse().join(''), 2)).toBe(3);
+    has('la posizione 3 invece della 6');
     expect(typicalHammingFromRight('0011')).toBe('1100001');
     has('darebbe `1100001` invece di `1000011`');
   });

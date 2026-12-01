@@ -35,8 +35,14 @@ function typicals(value: string, list: Typical[]): Typical[] {
   return list.filter((t) => !seen.has(t.value) && seen.add(t.value));
 }
 
+/** Data used by the course examples and exercises (Lez. 7): never drawn, for originality. */
+const COURSE_DATA = new Set(['0100', '0110', '1011', '1001', '100110', '110010', '1001101']);
+
 function randBits(r: Rng, n: number): string {
-  return Array.from({ length: n }, () => (r.chance(0.5) ? '1' : '0')).join('');
+  for (;;) {
+    const s = Array.from({ length: n }, () => (r.chance(0.5) ? '1' : '0')).join('');
+    if (!COURSE_DATA.has(s)) return s;
+  }
 }
 
 function flipBit(bits: string, i: number): string {

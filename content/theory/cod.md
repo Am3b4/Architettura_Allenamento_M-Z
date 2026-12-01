@@ -35,7 +35,7 @@ Esempio: si riceve `1011010110101100000` (parola precedente con un bit alterato)
 
 ## Codice di Hamming {#hamming}
 
-Il codice di Hamming corregge un errore singolo. Le posizioni dei bit si numerano da **1, partendo da sinistra**. I **bit di controllo** stanno nelle posizioni che sono potenze di 2 (1, 2, 4, 8, ...); i bit del messaggio occupano le altre posizioni, nell'ordine. Per k bit di messaggio servono r bit di controllo con `2^r ≥ k + r + 1`: 4 bit di messaggio richiedono 3 controlli (parola di 7 bit), 8 bit ne richiedono 4 (parola di 12 bit).
+Il codice di Hamming corregge un errore singolo. Le posizioni dei bit si numerano da **1, partendo da sinistra**. I **bit di controllo** occupano le posizioni 1, 2, 4, 8, … (le potenze di 2) (1, 2, 4, 8, ...); i bit del messaggio occupano le altre posizioni, nell'ordine. Per k bit di messaggio servono r bit di controllo con `2^r ≥ k + r + 1`: 4 bit di messaggio richiedono 3 controlli (parola di 7 bit), 8 bit ne richiedono 4 (parola di 12 bit).
 
 **Quali posizioni controlla ogni bit.** Il controllo in posizione `p` copre tutte le posizioni il cui numero, scritto in binario, ha il bit corrispondente a `p` uguale a 1. In una parola di 7 bit:
 
@@ -51,7 +51,7 @@ Ogni controllo è scelto in modo che i bit coperti abbiano **parità pari** (com
 
 ### Esempio svolto: correzione di un errore singolo {#esempio-hamming}
 
-Messaggio `0101`, parola trasmessa `0100101`. Si riceve `0110101`. Il controllo `c1` (posizioni 1, 3, 5, 7: `0 1 1 1`) fallisce, come `c2` (posizioni 2, 3, 6, 7: `1 1 0 1`). Il controllo `c4` (posizioni 4, 5, 6, 7: `0 1 0 1`) è rispettato. Sindrome `1 + 2 = 3`: l'errore è in posizione 3. Parola corretta `0100101`, messaggio `0101`.
+Messaggio `1110`, parola trasmessa `0010110`. Si riceve `0010100`. Il controllo `c1` (posizioni 1, 3, 5, 7: `0 1 1 0`) è rispettato; falliscono `c2` (posizioni 2, 3, 6, 7: `0 1 0 0`) e `c4` (posizioni 4, 5, 6, 7: `0 1 0 0`). Sindrome `2 + 4 = 6`: l'errore è in posizione 6. Parola corretta `0010110`, messaggio `1110`.
 
 Altro esempio di codifica, 8 bit: `10010110` diventa la parola di 12 bit `101100100110`.
 
@@ -73,6 +73,6 @@ Esempio: il codice `{00101, 01110, 10011}`. Le distanze tra le coppie (1-2, 1-3,
 - **Posizioni numerate da destra** (stima −20): in Hamming la posizione 1 è il bit più a sinistra. Per il messaggio `0011` numerare da destra darebbe `1100001` invece di `1000011`.
 - **Bit di controllo in coda** (stima −20): i controlli vanno nelle posizioni 1, 2, 4, ..., non dopo il messaggio.
 - **Controlli con parità dispari** (stima −20): in Hamming i bit coperti devono avere parità pari.
-- **Sindrome letta al contrario** (stima −15): nell'esempio sopra i controlli falliti sono `c1` e `c2`; leggere i bit della sindrome in ordine inverso darebbe la posizione 6 invece della 3.
+- **Posizioni contate da destra nella correzione** (stima −15): i controlli ricalcolati sulla parola letta da destra indicano una posizione sbagliata. Simile l'errore di leggere i bit della sindrome in ordine inverso: nell'esempio sopra i controlli falliti sono `c2` e `c4` e si otterrebbe la posizione 3 invece della 6.
 - **Posizione dell'errore errata** (stima −15) e **bit errato nella parola corretta o nei dati estratti** (stima −10 per occorrenza): dopo la correzione estrai i dati dalle sole posizioni che non sono potenze di 2.
 - **Distanza minima errata** (stima −10) e **capacità errata** (stima −5 per occorrenza): confronta tutte le coppie; con `d` si rilevano `d − 1` errori e se ne correggono `⌊(d − 1)/2⌋`, non `d/2`.

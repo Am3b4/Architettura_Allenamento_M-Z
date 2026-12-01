@@ -146,7 +146,7 @@ Dati N registri, un **trasferimento** copia il contenuto di un registro sorgente
 
 - **Sorgente e destinazione fisse**: un collegamento diretto e un segnale di caricamento sul registro destinazione.
 - **Sorgente variabile, destinazione fissa**: un **MUX** con N ingressi (uno per registro) davanti alla destinazione; servono ⌈log₂ N⌉ bit di selezione ([multiplexer](#/teoria/msi/mux)) più il caricamento.
-- **Sorgente fissa, destinazione variabile**: l'uscita della sorgente arriva a tutti; un **decoder** ([decoder](#/teoria/msi/decoder)) traduce l'indice della destinazione in N linee, in AND con un segnale globale di scrittura (`write`) che abilita il caricamento.
+- **Sorgente fissa, destinazione variabile**: l'uscita della sorgente arriva a tutti; un **decoder** ([decoder](#/teoria/msi/decoder)) traduce l'indice della destinazione in N linee; ciascuna abilita il caricamento del proprio registro solo quando è attivo anche il segnale `write`, comune a tutti.
 - **Mesh (rete completamente connessa)**: ogni registro ha davanti un proprio MUX che raccoglie le uscite di tutti. Si possono eseguire **più trasferimenti nello stesso ciclo**: ogni destinazione sceglie la sua sorgente. Tutti i registri leggono i valori *precedenti* al clock, quindi due registri si scambiano il contenuto in un solo ciclo.
 - **Bus condiviso**: un unico insieme di linee; ogni registro lo pilota con buffer a tre stati (`da_Ri`) e lo legge con un caricamento (`in_Ri`). In un ciclo c'è **una sola sorgente** (due `da_Ri` attivi sarebbero un conflitto), ma più destinazioni possono caricare lo stesso dato.
 

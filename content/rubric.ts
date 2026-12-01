@@ -806,7 +806,7 @@ const COD: ExamRubric = {
       items: [
         {
           id: 'cod.ham.synright',
-          label: 'Sindrome letta con i bit in ordine inverso',
+          label: 'Posizioni contate da destra nel calcolo della sindrome',
           penalty: 15,
           theory: 'cod.hamming',
         },
