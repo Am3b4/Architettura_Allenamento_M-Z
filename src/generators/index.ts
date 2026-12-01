@@ -10,6 +10,7 @@ export type { Generator } from './types';
 export { generatedId, parseGeneratedId } from './types';
 export { rng, newSeed } from './random';
 export { buildSynthesis } from './synthesis';
+export { buildSeqSynthesis, synthesizeSequential } from './seq-synthesis';
 export { validateExercise } from './validate';
 
 /** Tutti i generatori, nell'ordine in cui compaiono nella pagina Allenamento. */

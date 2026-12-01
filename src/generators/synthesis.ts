@@ -4,10 +4,11 @@
 // from the engines (bool.ts, minimize.ts), never typed by hand.
 
 import { canonical, formatBool, fromPatterns, functionFromTable } from '../engine/bool';
+import { simulateComb, validateNetlist } from '../engine/circuit';
 import type { Difficulty, Exercise, ExercisePart } from '../engine/exercise';
 import type { TopicId } from '../engine/grading';
 import { minimizePos, minimizeSop } from '../engine/minimize';
-import type { BoolFunction, Step, Tri } from '../engine/types';
+import type { BoolFunction, Netlist, Step, Tri } from '../engine/types';
 
 export interface SynthesisSpec {
   /** Exercise id ('gen:...' or 'bank:...'). */
@@ -27,6 +28,18 @@ export interface SynthesisSpec {
   topics?: TopicId[];
   /** Forms asked after the truth table (default both). */
   forms?: ('sop' | 'pos')[];
+  /**
+   * Optional "realizzazione" part (self-assessed): e.g. "realizza f con il numero minimo di
+   * MUX 2-a-1", ROM or PLA. The netlist (same input names, outputs among `outputs`) is
+   * checked against the truth table on every row that is not a don't care.
+   */
+  realization?: {
+    prompt: string;
+    netlist: Netlist;
+    /** Extra solution steps (choice of the selectors, residues, ROM words…). */
+    steps?: Step[];
+    topics?: TopicId[];
+  };
 }
 
 const column = (values: Tri[]) => values.map(String).join('');
@@ -131,6 +144,43 @@ export function buildSynthesis(spec: SynthesisSpec): Exercise {
       solution: steps,
       expected,
       topics: ['min.kmap', form === 'sop' ? 'min.sop' : 'min.pos', ...(hasDc ? ['min.dc'] : [])],
+    });
+  }
+
+  // --- realization (MUX / ROM / PLA / gates), self-assessed with the drawn solution
+  if (spec.realization) {
+    const { netlist } = spec.realization;
+    const problems = validateNetlist(netlist);
+    if (problems.length) throw new Error(`${spec.id}: ${problems.join(' ')}`);
+    if (netlist.inputs.join() !== inputs.join())
+      throw new Error(`${spec.id}: la realizzazione deve avere gli ingressi ${inputs.join(', ')}`);
+    for (let row = 0; row < rows; row++) {
+      const env: Record<string, 0 | 1> = {};
+      inputs.forEach((x, k) => (env[x] = ((row >> (inputs.length - 1 - k)) & 1) as 0 | 1));
+      const v = simulateComb(netlist, env);
+      for (const o of netlist.outputs) {
+        const k = outputs.indexOf(o);
+        if (k < 0) throw new Error(`${spec.id}: uscita ${o} non prevista`);
+        const want = cols[k]![row];
+        if (want !== '-' && v[o] !== want)
+          throw new Error(`${spec.id}: la realizzazione di ${o} sbaglia la riga ${row}`);
+      }
+    }
+    parts.push({
+      id: 'real',
+      rubricPart: 'realizzazione',
+      prompt: spec.realization.prompt,
+      fields: [],
+      grading: 'self',
+      solution: [
+        ...(spec.realization.steps ?? []),
+        {
+          label: 'Schema',
+          value: '',
+          figure: { kind: 'netlist', netlist, caption: 'Realizzazione' },
+        },
+      ],
+      topics: spec.realization.topics ?? ['msi.mux'],
     });
   }
 
