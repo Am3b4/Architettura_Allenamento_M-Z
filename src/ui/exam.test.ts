@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BANK } from '../../content/bank';
 import { EXAM_DISTRIBUTIONS, EXAM_TYPES } from '../../content/exam';
 import { RUBRICS } from '../../content/rubric';
+import { topic } from '../../content/topics';
 import { correctExercise, dropInvalid, resolveExercise } from '../engine/correct';
 import { roundScore } from '../engine/grading';
 import type { ExamSession } from '../storage';
@@ -16,8 +17,10 @@ import {
   remainingSec,
   stopClock,
 } from './exam';
+import { KINDS } from './catalog';
 
-const P2 = ['CONV'];
+/** Training-only types (UAC-THE-8): conversions, automaton minimisation, P2 topics. */
+const P2 = KINDS.filter((k) => !k.exam).map((k) => k.rubricId);
 
 describe('composizione della simulazione (UAC-EXM-1)', () => {
   it('le distribuzioni osservate sommano a 30', () => {
@@ -38,6 +41,7 @@ describe('composizione della simulazione (UAC-EXM-1)', () => {
         const ex = examExercise(it);
         expect(ex, it.exerciseId).not.toBeNull();
         expect(ex!.examType).toBe(it.examType);
+        expect(ex!.topics.filter((t) => topic(t)?.priority === 'P2')).toEqual([]);
         expect(ex!.points).toBe(it.points);
         // The rubric rescales to the points of the simulation.
         const parts = Object.values(resolveExercise(RUBRICS[ex!.rubricId as 'E1'], ex!));

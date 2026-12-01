@@ -1,5 +1,6 @@
 // Generatori parametrici di esercizi con seed (PRD F2). Usano solo src/engine/.
 import type { Difficulty, Exercise } from '../engine/exercise';
+import { ARITH_GENERATORS } from './arith';
 import { BOOL_GENERATORS } from './bool';
 import { CIRCUIT_GENERATORS } from './circuits';
 import { FSM_MIN_GENERATORS } from './fsm-min';
@@ -21,6 +22,7 @@ export const GENERATORS: Generator[] = [
   ...CIRCUIT_GENERATORS,
   ...SEQUENTIAL_GENERATORS,
   ...FSM_MIN_GENERATORS,
+  ...ARITH_GENERATORS,
 ];
 
 export function generator(id: string): Generator | undefined {

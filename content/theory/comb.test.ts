@@ -9,6 +9,7 @@ import {
 } from '../../src/engine/bool';
 import type { BoolFunction } from '../../src/engine/types';
 import { checkMinimal, minimizePos, minimizeSop } from '../../src/engine/minimize';
+import { invertBits, rippleCarryAdd } from '../../src/engine/numbers';
 import md from './comb.md?raw';
 
 const P = (s: string) => {
@@ -124,5 +125,27 @@ describe('comb (valori verificati col motore)', () => {
     // mutua esclusione e copertura
     for (let i = 0; i < 16; i++)
       expect([G, E, L].filter((f) => f.on.includes(i)).length, `riga ${i}`).toBe(1);
+  });
+
+  it('ripple carry: esempi di somma e sottrazione a 4 bit', () => {
+    const add = rippleCarryAdd('0111', '0101', 0);
+    expect(add).toMatchObject({ sum: '1100', carriesOut: '0111', overflow: true });
+    expect(md).toContain('`c4 c3 c2 c1 = 0111`, somma `S = 1100`');
+    const sub = rippleCarryAdd('0110', invertBits('0011'), 1);
+    expect(invertBits('0011')).toBe('1100');
+    expect(sub).toMatchObject({ sum: '0011', carriesOut: '1100', carryOut: 1, overflow: false });
+    expect(md).toContain('`c4 c3 c2 c1 = 1100`, somma `S = 0011`');
+  });
+
+  it('comparatore a 3 bit: G per enumerazione', () => {
+    const vars = ['a2', 'a1', 'a0', 'b2', 'b1', 'b0'];
+    const g = "a2 b2' + XNOR(a2,b2) a1 b1' + XNOR(a2,b2) XNOR(a1,b1) a0 b0'";
+    expect(md).toContain(`\`b:${g}\``);
+    const f = functionFromExpr(P(g), vars);
+    const on = [];
+    for (let m = 0; m < 64; m++) if (m >> 3 > (m & 7)) on.push(m);
+    expect(f.on).toEqual(on);
+    // esempio A = 101, B = 100
+    expect(f.on).toContain(0b101100);
   });
 });

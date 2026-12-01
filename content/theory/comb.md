@@ -95,6 +95,34 @@ Il **comparatore a 2 bit** confronta `A = ab` con `B = cd` (`a` e `c` sono i bit
 
 Per due numeri a più bit si confronta prima la coppia più significativa e, solo se uguale, si passa alla successiva.
 
+## Sommatore a n bit (ripple carry) {#ripple-carry}
+
+Un sommatore **ripple carry** a `n` bit è una catena di `n` full adder FA0 … FA(n−1). FA0 riceve i bit meno significativi `a0`, `b0` e il riporto entrante `c0`; ogni FAi calcola il bit di somma `si` e il riporto `c(i+1)`, che entra nel full adder successivo.
+
+- **Riporti entranti** `c(n−1) … c0` e **riporti uscenti** `cn … c1` sono la stessa catena spostata di una posizione: il riporto uscente da FAi è quello entrante in FA(i+1). Quando un esercizio chiede i riporti "uscenti", il primo a destra è `c1`, non `c0`.
+- **Ritardo**: ogni full adder deve aspettare il riporto del precedente, quindi il tempo di calcolo cresce linearmente con `n` (da qui il nome: il riporto "si propaga a onde").
+- **Sottrazione con lo stesso circuito**: `A − B = A + B̄ + 1`. Si invertono i bit di `B` (una XOR per bit con il segnale "sottrai") e si pone `c0 = 1`: il +1 del complemento a 2 entra come riporto iniziale, senza un secondo sommatore.
+- **Overflow in Ca2**: `V = cn ⊕ c(n−1)`, cioè si ha overflow quando il riporto che entra nel bit di segno è diverso da quello che ne esce. Il riporto uscente `cn` da solo dice solo se c'è stato riporto oltre l'ultimo bit (utile per i naturali), non se il risultato in Ca2 è sbagliato.
+
+### Esempio svolto: somma e sottrazione a 4 bit {#esempio-ripple}
+
+1. `A = 0111` (7), `B = 0101` (5), `c0 = 0`. Dal bit meno significativo: riporti uscenti `c4 c3 c2 c1 = 0111`, somma `S = 1100`. In Ca2 `1100` vale −4: c'è overflow, infatti `c4 ⊕ c3 = 0 ⊕ 1 = 1` (7 + 5 = 12 non sta in 4 bit con segno).
+2. `A = 0110` (6) meno `B = 0011` (3): al sommatore arrivano `A`, `B̄ = 1100` e `c0 = 1`. Riporti uscenti `c4 c3 c2 c1 = 1100`, somma `S = 0011` (3). Il riporto uscente è `c4 = 1` ma **non** c'è overflow, perché `c4 ⊕ c3 = 1 ⊕ 1 = 0`.
+
+## Comparatore a n bit {#comparatore-n-bit}
+
+Per `A = a(n−1) … a0` e `B = b(n−1) … b0` si definisce per ogni posizione il bit di uguaglianza `ei = XNOR(ai, bi)` (vale 1 se i due bit sono uguali). Allora:
+
+- `E` (A = B) è il prodotto di tutti gli `ei`.
+- `G` (A > B) è una somma di `n` termini: il termine della posizione `i` è `ai·b̄i` moltiplicato per gli `ej` di **tutte le posizioni più significative**. Il primo bit diverso, partendo da sinistra, decide il confronto.
+- `L` (A < B) si ottiene scambiando i ruoli: `āi·bi` al posto di `ai·b̄i` (oppure `L = (G + E)'`).
+
+A 3 bit: `b:a2 b2' + XNOR(a2,b2) a1 b1' + XNOR(a2,b2) XNOR(a1,b1) a0 b0'`.
+
+Esempio: `A = 101`, `B = 100`. Posizione 2: bit uguali (`e2 = 1`); posizione 1: uguali (`e1 = 1`); posizione 0: `a0 = 1`, `b0 = 0`, quindi il terzo termine vale 1 e `G = 1`, `E = 0`.
+
+Lo stesso schema si realizza anche **in cascata**: un blocco per ogni bit (o gruppo di bit) riceve dal blocco più significativo l'informazione "finora uguali / già maggiore / già minore" e la aggiorna. Un errore frequente è ripartire dai bit meno significativi: un bit basso conta solo se tutti quelli più alti sono uguali.
+
 ## Errori tipici {#errori-tipici}
 
 - **Porta letta male** (E4, stima −10 per occorrenza): NAND e NOR scambiati con AND e OR, oppure ingressi con pallino non complementati. Verifica con la tavola colonna per colonna.

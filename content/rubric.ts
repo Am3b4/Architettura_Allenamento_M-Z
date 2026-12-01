@@ -738,6 +738,405 @@ const CONV: ExamRubric = {
   ],
 };
 
+/** Allenamento fuori esame (P2, Fase 6): codici: parità, ascii, hamming. */
+const COD: ExamRubric = {
+  id: 'COD',
+  title: 'Codici: parità, ASCII, Hamming',
+  unit: 'percent',
+  points: 3,
+  parts: [
+    {
+      id: 'parita',
+      label: 'Parità e ASCII',
+      weight: 25,
+      items: [
+        {
+          id: 'cod.par.kind',
+          label: 'Parità pari e dispari scambiate',
+          penalty: 15,
+          theory: 'cod.parity',
+        },
+        {
+          id: 'cod.par.bit',
+          label: 'Bit di parità o di codice errato',
+          penalty: 10,
+          theory: 'cod.parity',
+          perOccurrence: true,
+          max: 25,
+        },
+      ],
+    },
+    {
+      id: 'hamming',
+      label: 'Parola di Hamming',
+      weight: 35,
+      items: [
+        {
+          id: 'cod.ham.order',
+          label: 'Posizioni numerate da destra invece che da sinistra',
+          penalty: 20,
+          theory: 'cod.hamming',
+        },
+        {
+          id: 'cod.ham.place',
+          label: 'Bit di controllo in coda invece che nelle posizioni potenze di 2',
+          penalty: 20,
+          theory: 'cod.hamming',
+        },
+        {
+          id: 'cod.ham.oddpar',
+          label: 'Bit di controllo calcolati con parità dispari',
+          penalty: 20,
+          theory: 'cod.hamming',
+        },
+        {
+          id: 'cod.ham.bit',
+          label: 'Bit errato nella parola',
+          penalty: 10,
+          theory: 'cod.hamming',
+          perOccurrence: true,
+          max: 35,
+        },
+      ],
+    },
+    {
+      id: 'correzione',
+      label: 'Rilevazione e correzione',
+      weight: 25,
+      items: [
+        {
+          id: 'cod.ham.synright',
+          label: 'Sindrome letta con i bit in ordine inverso',
+          penalty: 15,
+          theory: 'cod.hamming',
+        },
+        {
+          id: 'cod.ham.syn',
+          label: 'Posizione dell’errore errata',
+          penalty: 15,
+          theory: 'cod.hamming',
+        },
+        {
+          id: 'cod.ham.fix',
+          label: 'Bit errato nella parola corretta o nei dati estratti',
+          penalty: 10,
+          theory: 'cod.hamming',
+          perOccurrence: true,
+          max: 25,
+        },
+      ],
+    },
+    {
+      id: 'distanza',
+      label: 'Distanza e capacità del codice',
+      weight: 15,
+      items: [
+        {
+          id: 'cod.dist.min',
+          label: 'Distanza minima errata',
+          penalty: 10,
+          theory: 'cod.distance',
+        },
+        {
+          id: 'cod.dist.cap',
+          label: 'Numero di errori rilevabili o correggibili errato',
+          penalty: 5,
+          theory: 'cod.distance',
+          perOccurrence: true,
+          max: 15,
+        },
+      ],
+    },
+  ],
+};
+
+/** Allenamento fuori esame (P2, Fase 6): sommatori e comparatori. */
+const ARIT: ExamRubric = {
+  id: 'ARIT',
+  title: 'Sommatori e comparatori',
+  unit: 'percent',
+  points: 3,
+  parts: [
+    {
+      id: 'riporti',
+      label: 'Riporti',
+      weight: 25,
+      items: [
+        {
+          id: 'arit.carry.shift',
+          label: 'Riporti entranti scritti al posto di quelli uscenti',
+          penalty: 15,
+          theory: 'comb.adder.ripple',
+        },
+        {
+          id: 'arit.carry',
+          label: 'Riporto errato',
+          penalty: 5,
+          theory: 'comb.adder.ripple',
+          perOccurrence: true,
+          max: 25,
+        },
+      ],
+    },
+    {
+      id: 'somma',
+      label: 'Somma',
+      weight: 35,
+      items: [
+        {
+          id: 'arit.nocarry',
+          label: 'Riporti ignorati (somma bit a bit)',
+          penalty: 25,
+          theory: 'comb.adder.ripple',
+        },
+        {
+          id: 'arit.sub.cin',
+          label: 'Sottrazione senza il riporto entrante c0 = 1',
+          penalty: 20,
+          theory: 'comb.adder.ripple',
+        },
+        {
+          id: 'arit.sum',
+          label: 'Bit della somma errato',
+          penalty: 5,
+          theory: 'comb.adder.ripple',
+          perOccurrence: true,
+          max: 35,
+        },
+      ],
+    },
+    {
+      id: 'overflow',
+      label: 'Overflow',
+      weight: 10,
+      items: [
+        {
+          id: 'arit.ovf',
+          label: 'Overflow letto dal solo riporto uscente',
+          penalty: 10,
+          theory: 'num.ca2.overflow',
+        },
+      ],
+    },
+    {
+      id: 'comparatore',
+      label: 'Comparatore',
+      weight: 30,
+      items: [
+        {
+          id: 'arit.cmp.order',
+          label: 'Confronto a partire dai bit meno significativi',
+          penalty: 20,
+          theory: 'comb.comparator.n',
+        },
+        {
+          id: 'arit.cmp.xor',
+          label: 'XOR al posto di XNOR per l’uguaglianza dei bit',
+          penalty: 20,
+          theory: 'comb.comparator.n',
+        },
+      ],
+    },
+  ],
+};
+
+/** Allenamento fuori esame (P2, Fase 6): registri: scorrimento, rotazione, registro universale. */
+const REG: ExamRubric = {
+  id: 'REG',
+  title: 'Registri: scorrimento, rotazione, registro universale',
+  unit: 'percent',
+  points: 3,
+  parts: [
+    {
+      id: 'contenuto',
+      label: 'Contenuto del registro',
+      weight: 100,
+      items: [
+        {
+          id: 'reg.dir',
+          label: 'Scorrimento o rotazione nella direzione opposta',
+          penalty: 25,
+          theory: 'reg.shift',
+        },
+        {
+          id: 'reg.rot',
+          label: 'Rotazione confusa con scorrimento (o viceversa)',
+          penalty: 25,
+          theory: 'reg.shift',
+        },
+        { id: 'reg.serial', label: 'Bit entrante errato', penalty: 15, theory: 'reg.shift' },
+        {
+          id: 'reg.arith',
+          label: 'Scorrimento logico al posto di quello aritmetico',
+          penalty: 20,
+          theory: 'reg.shift',
+        },
+        {
+          id: 'reg.code',
+          label: 'Codice di controllo del registro universale letto male',
+          penalty: 25,
+          theory: 'reg.universal',
+        },
+        {
+          id: 'reg.bit',
+          label: 'Bit errato',
+          penalty: 10,
+          theory: 'reg.register',
+          perOccurrence: true,
+          max: 100,
+        },
+      ],
+    },
+  ],
+};
+
+/** Allenamento fuori esame (P2, Fase 6): contatori sincroni e asincroni. */
+const CNT: ExamRubric = {
+  id: 'CNT',
+  title: 'Contatori sincroni e asincroni',
+  unit: 'percent',
+  points: 4,
+  parts: [
+    {
+      id: 'sequenza',
+      label: 'Sequenza di conteggio',
+      weight: 30,
+      items: [
+        {
+          id: 'cnt.nowrap',
+          label: 'Il conteggio non riparte al raggiungimento del modulo',
+          penalty: 15,
+          theory: 'reg.counter',
+        },
+        {
+          id: 'cnt.async.reset',
+          label: 'Reset asincrono trattato come sincrono (stato k contato)',
+          penalty: 15,
+          theory: 'reg.counter.async',
+        },
+        {
+          id: 'cnt.dir',
+          label: 'Direzione di conteggio invertita',
+          penalty: 15,
+          theory: 'reg.counter',
+        },
+        {
+          id: 'cnt.state',
+          label: 'Stato errato',
+          penalty: 5,
+          theory: 'reg.counter',
+          perOccurrence: true,
+          max: 30,
+        },
+      ],
+    },
+    {
+      id: 'tabella',
+      label: 'Tabella degli stati futuri ed eccitazioni',
+      weight: 30,
+      items: [
+        {
+          id: 'cnt.tab.row',
+          label: 'Riga errata',
+          penalty: 5,
+          theory: 'reg.counter',
+          perOccurrence: true,
+          max: 30,
+        },
+        {
+          id: 'cnt.tab.dc',
+          label: 'Codici non usati non trattati come indifferenze',
+          penalty: 10,
+          theory: 'min.dc',
+        },
+      ],
+    },
+    {
+      id: 'equazioni',
+      label: 'Equazioni degli ingressi dei FF',
+      weight: 40,
+      items: [
+        {
+          id: 'cnt.eq.notequiv',
+          label: 'Equazione non equivalente',
+          penalty: 20,
+          theory: 'reg.counter',
+          perOccurrence: true,
+          max: 40,
+        },
+        {
+          id: 'cnt.eq.notmin',
+          label: 'Equazione non minima',
+          penalty: 10,
+          theory: 'min.sop',
+          perOccurrence: true,
+          max: 20,
+        },
+      ],
+    },
+  ],
+};
+
+/** Allenamento fuori esame (P2, Fase 6): interconnessione tra registri. */
+const BUS: ExamRubric = {
+  id: 'BUS',
+  title: 'Interconnessione tra registri',
+  unit: 'percent',
+  points: 3,
+  parts: [
+    {
+      id: 'controllo',
+      label: 'Segnali di controllo',
+      weight: 50,
+      items: [
+        {
+          id: 'bus.sel.swap',
+          label: 'Selettori di sorgente e destinazione scambiati',
+          penalty: 25,
+          theory: 'reg.bus',
+        },
+        {
+          id: 'bus.sel',
+          label: 'Selettore errato',
+          penalty: 15,
+          theory: 'reg.bus',
+          perOccurrence: true,
+          max: 50,
+        },
+        {
+          id: 'bus.load',
+          label: 'Segnale di caricamento errato',
+          penalty: 10,
+          theory: 'reg.bus',
+          perOccurrence: true,
+          max: 50,
+        },
+      ],
+    },
+    {
+      id: 'contenuto',
+      label: 'Contenuto dei registri',
+      weight: 50,
+      items: [
+        {
+          id: 'bus.order',
+          label: 'Trasferimenti dello stesso ciclo eseguiti uno dopo l’altro',
+          penalty: 25,
+          theory: 'reg.bus',
+        },
+        {
+          id: 'bus.reg',
+          label: 'Registro con contenuto errato',
+          penalty: 10,
+          theory: 'reg.bus',
+          perOccurrence: true,
+          max: 50,
+        },
+      ],
+    },
+  ],
+};
+
 /** Rubriche per tipologia d'esame (E6-ca2 = variante "Complemento a 2" di E6) e di allenamento. */
 const FSMMIN: ExamRubric = {
   id: 'FSMMIN',
@@ -802,10 +1201,22 @@ const FSMMIN: ExamRubric = {
   ],
 };
 
-export const RUBRICS = { E1, E2, E3, E4, E5, E6, 'E6-ca2': E6_CA2, CONV, FSMMIN } satisfies Record<
-  string,
-  ExamRubric
->;
+export const RUBRICS = {
+  E1,
+  E2,
+  E3,
+  E4,
+  E5,
+  E6,
+  'E6-ca2': E6_CA2,
+  CONV,
+  FSMMIN,
+  COD,
+  ARIT,
+  REG,
+  CNT,
+  BUS,
+} satisfies Record<string, ExamRubric>;
 
 export type RubricId = keyof typeof RUBRICS;
 

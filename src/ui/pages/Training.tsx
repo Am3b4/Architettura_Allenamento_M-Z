@@ -106,7 +106,12 @@ function Setup() {
                 checked={kinds.includes(k.rubricId)}
                 onChange={() => toggle(kinds, setKinds, k.rubricId)}
               />{' '}
-              {k.exam && <span class="badge">{k.exam}</span>} {k.label}
+              {k.exam ? (
+                <span class="badge">{k.exam}</span>
+              ) : (
+                <span class="badge badge-off">fuori esame</span>
+              )}{' '}
+              {k.label}
             </label>
           ))}
           <p class="hint">

@@ -19,6 +19,11 @@ export const KINDS: { rubricId: string; label: string; exam: string | null }[] =
   { rubricId: 'E6-ca2', label: 'Complemento a 2', exam: 'E6' },
   { rubricId: 'CONV', label: 'Conversioni tra basi', exam: null },
   { rubricId: 'FSMMIN', label: 'Minimizzazione di automi', exam: null },
+  { rubricId: 'COD', label: 'Codici: parità, ASCII, Hamming', exam: null },
+  { rubricId: 'ARIT', label: 'Sommatori e comparatori', exam: null },
+  { rubricId: 'REG', label: 'Registri a scorrimento e universale', exam: null },
+  { rubricId: 'CNT', label: 'Contatori', exam: null },
+  { rubricId: 'BUS', label: 'Interconnessione tra registri', exam: null },
 ];
 
 interface Source {

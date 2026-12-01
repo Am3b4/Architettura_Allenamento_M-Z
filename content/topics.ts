@@ -81,6 +81,7 @@ export const TOPICS: Topic[] = [
   t('cod.ascii', 'ASCII', 'cod', 'ascii', 'P2'),
   t('cod.parity', 'Parità', 'cod', 'parita', 'P2'),
   t('cod.hamming', 'Hamming', 'cod', 'hamming', 'P2'),
+  t('cod.distance', 'Distanza di Hamming, rilevazione e correzione', 'cod', 'distanza', 'P2'),
   // Algebra di Boole
   t('bool.alg', 'Assiomi e teoremi', 'bool.alg', 'teoremi'),
   t('bool.dual', 'Dualità e complemento', 'bool.alg', 'dualita'),
@@ -100,6 +101,8 @@ export const TOPICS: Topic[] = [
   t('comb.synth', 'Sintesi da specifica', 'comb', 'sintesi'),
   t('comb.adder', 'Half e full adder', 'comb', 'sommatori'),
   t('comb.comparator', 'Comparatore', 'comb', 'comparatore'),
+  t('comb.adder.ripple', 'Sommatore a n bit (ripple carry)', 'comb', 'ripple-carry', 'P2'),
+  t('comb.comparator.n', 'Comparatore a n bit', 'comb', 'comparatore-n-bit', 'P2'),
   // Moduli MSI
   t('msi.decoder', 'Codificatore e decodificatore', 'msi', 'decoder'),
   t('msi.mux', 'Multiplexer e sintesi con MUX', 'msi', 'mux'),
@@ -121,7 +124,10 @@ export const TOPICS: Topic[] = [
   t('seq.shortest', 'Sequenza di ingresso più breve', 'seq', 'sequenza-piu-breve'),
   // Registri, contatori, interconnessione (P2)
   t('reg.register', 'Registri', 'reg', 'registri', 'P2'),
-  t('reg.counter', 'Contatori', 'reg', 'contatori', 'P2'),
+  t('reg.shift', 'Scorrimento e rotazione', 'reg', 'scorrimento', 'P2'),
+  t('reg.universal', 'Registro universale', 'reg', 'universale', 'P2'),
+  t('reg.counter', 'Contatori sincroni', 'reg', 'contatori', 'P2'),
+  t('reg.counter.async', 'Contatori asincroni', 'reg', 'asincroni', 'P2'),
   t('reg.bus', 'Interconnessione', 'reg', 'interconnessione', 'P2'),
 ];
 
