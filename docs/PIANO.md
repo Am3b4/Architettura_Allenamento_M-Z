@@ -103,6 +103,8 @@ Test: casi di riferimento degli UAC + test a proprietà (es. encode∘decode = i
 
 Codici (BCD, 2-su-5, ASCII, parità, Hamming), comparatore e sommatori, registri (universale, scorrimento, rotazione), contatori (mod 2ⁿ, mod k, up/down, preselezionabili, asincroni), interconnessione tra registri. Teoria + generatori/banca. Questi esercizi sono tipologie **"fuori esame"**: disponibili in Allenamento, **esclusi** dalla Simulazione (UAC-THE-8).
 
+Svolta (01/12/2026): solo generatori (nessuna banca), rubriche `COD`, `ARIT`, `REG`, `CNT`, `BUS`. BCD e 2-su-5 non sono nelle slide del corso: solo una breve sezione di teoria, senza esercizi.
+
 ## Fase 7 — Rifinitura
 
 PWA offline (UAC-PLT-8), strumenti interattivi (convertitore IEEE passo-passo, K-map interattiva), miglioramenti accessibilità, eventuale editor grafico di circuiti.

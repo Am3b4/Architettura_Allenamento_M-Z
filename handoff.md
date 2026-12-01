@@ -8,9 +8,9 @@
 | Campo | Valore |
 |---|---|
 | Ultimo aggiornamento | 01/12/2026 |
-| Fase completata | **Fase 5 — Correzione automatica dei sequenziali** |
-| **Prossima fase** | **Fase 6 — Argomenti P2** (UAC-THE-7; vedi `docs/PIANO.md`) |
-| Stato della fase in corso | **Fase 6 in corso** |
+| Fase completata | **Fase 6 — Argomenti P2** |
+| **Prossima fase** | **Fase 7 — Rifinitura** (PWA offline UAC-PLT-8, strumenti interattivi, accessibilità; vedi `docs/PIANO.md`) |
+| Stato della fase in corso | non iniziata |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,12 +19,7 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [x] 1. Check generico `values` (valore atteso + errori tipici precalcolati) in modello, correttore, validazione e UI
-- [x] 2. Motori `src/engine/codes.ts` (BCD, 2-su-5, ASCII, parità, Hamming) e `src/engine/registers.ts` (registri, contatori, interconnessione) con test
-- [x] 3. Rubriche fuori esame COD, ARIT, REG, CNT, BUS + `KINDS` + argomenti in `content/topics.ts`
-- [x] 4. Generatori: codici, sommatore/comparatore, registri, contatori, interconnessione
-- [x] 5. Teoria `cod.md`, `reg.md` (+ sommatore a n bit e comparatore in `comb.md`), valori verificati dai test
-- [x] 6. Esclusione dalla simulazione (test UAC-THE-8), originalità, verifica nel browser
+- [ ] (da compilare all'avvio della fase)
 
 ## Decisioni prese (non ridiscutere)
 
@@ -72,7 +67,7 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente. Pushato fino alla chiusura della Fase 5 (`6fa7d92`, CI verde e deploy su Pages, 01/12/2026); questo aggiornamento del handoff è solo locale.
+- Push su GitHub: solo con conferma dell'utente. Pushato fino alla chiusura della Fase 5 (`6fa7d92`, CI verde e deploy su Pages, 01/12/2026); **la Fase 6 è solo locale** (da pushare con conferma).
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, visibile nella soluzione E5).
 - E2 senza realizzazione: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
@@ -96,7 +91,9 @@
 ## Note per la prossima sessione
 
 - Nuovo tipo di campo/check: `src/engine/exercise.ts`, `answers.ts` (parse), `correct.ts` (`itemsOf`), `src/generators/validate.ts` (`checkFields`), `src/ui/components/fields.tsx` e `ExpectedValue` in `ExerciseView.tsx` (soluzione attesa). Campi a righe variabili usano `<id>.n` (`fsmRowCount`, `listCount`).
-- Fase 6 (P2): nuovi argomenti vanno in `content/topics.ts`, `KINDS` in `src/ui/catalog.ts` e, se serve una rubrica fuori esame, come `CONV`/`FSMMIN` in `content/rubric.ts`.
+- Nuovi esercizi a risposta esatta: check `values` con errori tipici calcolati dal motore (esempi in `src/generators/arith.ts`, `codes.ts`, `registers.ts`, `counters.ts`); `validateExercise` controlla che gli id degli errori esistano nella parte di rubrica. Tipologie fuori esame: `KINDS` con `exam: null` + rubrica in `content/rubric.ts`.
+- Convenzioni di codici/registri/contatori/interconnessione: nei commenti in testa a `src/engine/codes.ts` e `src/engine/registers.ts`.
+- Errori in console con un `?t=` vecchio nell'URL del modulo sono residui dell'HMR: confrontare con `performance.getEntriesByType('resource')` prima di indagare.
 - Ogni salvataggio di tentativo passa da `recordAttempt` (`src/ui/attempt.ts`): storico + coda di ripasso, in serie. Non chiamare `store.putAttempt` direttamente dalla UI, o il ripasso non si aggiorna.
 - Modalità esame di `ExerciseView`: prop `exam` (risposte e autovalutazione controllate dalla pagina `Exam.tsx`).
 - Il browser di anteprima contiene dati di prova della Fase 4 (simulazioni, tentativi, ripassi retrodatati): azzerarli dalla pagina Statistiche se disturbano.
@@ -124,3 +121,4 @@
 | 3 — Tipologie sequenziali e figure | 01/12/2026 | `9e21d8b` (pushato) | Renderer SVG netlist/automi, figure con zoom, E4 da figura, E3 generato, banca E1 (12) ed E2 MSI (6), teoria msi/ff/fsm/seq; 463 test; phase-verifier OK (FIG-1 verificato a mano nel browser, PLT-3 allineato in UAC.md) |
 | 4 — MVP completo | 01/12/2026 | `5215319` (pushato, CI verde) | Simulazione E1–E6 (distribuzioni reali, DSA, timer, autosave, voto), schema v2, ripasso Leitner, statistiche con andamento voti e backup, test ancore teoria; 496 test; phase-verifier OK (REV-4 segnato parziale per errore: il `topic` della voce è già la teoria del criterio) |
 | 5 — Correzione automatica dei sequenziali | 01/12/2026 | `6fa7d92` (pushato, CI verde) | E1 strutturato (automa per equivalenza, errore propagato, equazioni per simulazione), automa E3 per nome, MUX/ROM/PLA per simulazione + minimo MUX, minimizzazione automi con tabella triangolare (`fsm-min`, FSMMIN); 533 test; phase-verifier OK (COR-9/10, ENG-13/14 soddisfatti) |
+| 6 — Argomenti P2 | 01/12/2026 | `4075b98` + chiusura (solo locale) | Check `values`, motori codes/registers, ripple carry, rubriche e tipologie fuori esame COD/ARIT/REG/CNT/BUS, 8 generatori, teoria cod/reg + comb a n bit; 657 test; phase-verifier OK (THE-7/8) |
