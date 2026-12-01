@@ -7,10 +7,10 @@
 
 | Campo | Valore |
 |---|---|
-| Ultimo aggiornamento | 30/11/2026 |
-| Fase completata | **Fase 2 — Prima versione usabile** |
-| **Prossima fase** | **Fase 3 — Tipologie sequenziali e figure** (vedi `docs/PIANO.md`) |
-| Stato della fase in corso | **in corso** (Fase 3, avviata 01/12/2026) |
+| Ultimo aggiornamento | 01/12/2026 |
+| Fase completata | **Fase 3 — Tipologie sequenziali e figure** |
+| **Prossima fase** | **Fase 4 — MVP completo** (simulazione d'esame, ripasso errori, statistiche; vedi `docs/PIANO.md`) |
+| Stato della fase in corso | non iniziata |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,14 +19,7 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [x] 1. Renderer SVG da netlist (porte 2–4 ingressi, MUX, PLA, FF con clock e set/reset; layout a livelli) + test — `src/figures/netlist.ts`, invarianti geometrici testati su 300 netlist casuali
-- [x] 2. Figura nel modello esercizio + componente UI (leggibile su desktop, zoomabile su mobile) — `Figure` in `types.ts`, `FigureView` con zoom, blocchi ```netlist/```fsm nel Markdown, renderer automi `src/figures/fsm.ts`
-- [x] 3. Generatore E4 analisi combinatoria da figura (porte, PLA, MUX): espressione automatica — `comb-figure` in `src/generators/circuits.ts`, check `equivalentEach` per Y/Z della PLA
-- [x] 4. Generatore E3 analisi sequenziale da figura (2–3 FF D/JK/T, stato iniziale, sequenza più breve): equazioni e tabella stati futuri automatiche, automa in autovalutazione — `seq-analysis` in `src/generators/sequential.ts`; nuovo campo `sequence` + check `shortestSequence`; diagramma dell’automa nella soluzione
-- [x] 5. Banca E1 (~12 esercizi originali, autovalutazione, soluzione completa con schema SVG) — `content/bank/e1.ts` (12, builder `buildSeqSynthesis`, automi verificati contro un riferimento JS), originalità OK
-- [x] 6. Esercizi MUX/ROM/PLA (E2/E4) in autovalutazione — `content/bank/e2-msi.ts` (6, parte "realizzazione" con schema verificato); E4 MUX/PLA già nel generatore `comb-figure`
-- [x] 7. Teoria: schede `msi`, `ff`, `fsm`, `seq` (content-writer in parallelo) + originality-check — esempio ROM di `msi` rifatto dopo il controllo (coincideva con Lez. 21)
-- [x] 8. Catalogo: tutte le 6 tipologie allenabili; verifica nel browser — sessione E1+E3+E4 e correzione E3 provate nel browser; 463 test, bundle 129 KB gzip
+- [ ] (da compilare all'avvio della fase)
 
 ## Decisioni prese (non ridiscutere)
 
@@ -51,37 +44,40 @@
 - Link alla teoria: `#/teoria/<scheda>/<ancora>` (segmento di percorso, non `#ancora`); in un esercizio la teoria si apre in un `<dialog>` laterale (l'esercizio resta montato, UAC-THE-3), e i link tra schede restano nel pannello.
 - Markdown con `marked` (~12 KB gzip); `` `b:expr` `` = espressione con soprassegni, `{#ancora}` nei titoli; formato in `docs/CONTENUTI.md`.
 - Rubrica `CONV` (conversioni tra basi, fuori dalle tipologie d'esame) aggiunta in `content/rubric.ts`.
-- Selezione per tipologia in Allenamento: E6 separato in "Algebra di Boole" (`E6`) e "Complemento a 2" (`E6-ca2`); E4 per ora = "analisi da espressione" (figura in Fase 3).
+- Selezione per tipologia in Allenamento: E6 separato in "Algebra di Boole" (`E6`) e "Complemento a 2" (`E6-ca2`); tutte le tipologie E1–E6 presenti (`KINDS` in `src/ui/catalog.ts`).
 - `testTimeout` Vitest = 20 s (i test di proprietà superano i 5 s su macchina carica).
 - `formatBool` stampa NAND/NOR a un argomento come `NAND(x)` (round-trip con `checkOnly`); convenzione POS: pattern = cubo di zeri (`'10-'` = (a' + b)).
 - Figure (Fase 3): `src/figures/` = TS puro che produce stringhe SVG (regola ESLint dei motori estesa); tipo `Figure` (`netlist` | `fsm`) in `src/engine/types.ts`, usabile in `Exercise.figure` e `Step.figure`; nel Markdown blocchi ```` ```netlist ````/```` ```fsm ```` con JSON. Layout a colonne per livello, retroazioni dei FF sotto il circuito, clock come stub "CLK" su ogni FF (niente filo di clock comune).
 - E3 generato: tabella degli stati futuri = campo `truthTable` con colonne `y1+`, `y0+`, `z`; nuovo campo `sequence` + check `shortestSequence` (stato di reset e sequenza minima); solo FF D/JK/T (niente SR, evita combinazioni vietate nella tabella); automa in autovalutazione con diagramma nella soluzione.
 - E4 da figura: generatore `comb-figure` (porte / MUX 4-a-1 / PLA con Y, Z e f = Y + Z); il vecchio `comb-analysis` (da espressione) resta come esercizio di base. `extractExpr` dei MUX omette i dati 0 e non scrive il fattore 1.
+- E1 = banca curata in autovalutazione (`content/bank/e1.ts`, 12 esercizi) costruita con `buildSeqSynthesis` (`src/generators/seq-synthesis.ts`): da automa + codifica + tipi di FF calcola tabelle, eccitazioni, equazioni minime (codici non usati = don't care) e circuito (porte o ROM), e lancia un errore se il circuito non realizza l'automa. I test della banca confrontano ogni automa con un riferimento JS della specifica su tutte le sequenze corte.
+- E2 con realizzazione: `buildSynthesis` ha il campo facoltativo `realization` (netlist MUX/ROM/PLA verificata sulla tavola, parte "realizzazione" in autovalutazione); banca `content/bank/e2-msi.ts` (`bank:e2-11…16`).
+- Originalità (UAC-PLT-3): `originality: 'ok'` = approvato da `originality-check`; contenuti nuovi restano `'pending'` fino al controllo.
 - Commit locali automatici a ogni checkpoint e in chiusura fase: **autorizzati dall'utente (30/11/2026)**. Push, creazione repo e Pages: sempre con conferma.
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente. Fase 2 pushata fino a `8aef54e` (30/11/2026): CI verde, deploy su Pages verificato; i commit successivi sono locali.
+- Push su GitHub: solo con conferma dell'utente. Pushato fino a `8aef54e` (Fase 2, CI verde); **i commit successivi (handoff Fase 2 e tutta la Fase 3) sono solo locali**.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, visibile nella soluzione E5).
 - E2 senza MUX: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
 - Le spiegazioni passo-passo della semplificazione E6 sono generiche (forma minima dai motori, non la catena di teoremi): i passaggi si autovalutano.
 - Export/import JSON verificati solo dai test di storage (round-trip), non cliccati nel browser (il download crea un file).
-- UAC-ENG-11 **parziale per piano**: fatta solo la parte motore (simulazione + espressione estratta equivalente); il renderer SVG delle netlist è in Fase 3 (UAC-FIG-*).
-- `circuit.ts` ha un proprio `evalExpr` che duplica `bool.evaluate` (piccolo debito, unificare quando si tocca il modulo).
-- Rilevatori automatici per E5, E6-ca2, conversioni, tavola di verità (`detectTruthColumn` in `correct.ts`), SOP/POS/canoniche/NAND-NOR; E3 (equazioni/tabella stati) da aggiungere in Fase 3.
-- Senza test automatici (verificati solo nel browser): anteprima espressioni (COR-2), checklist di autovalutazione (COR-6), pannello Teoria (THE-3). UAC-TRN-3 verificato su dati di test, non su uno storico reale.
-- E4 ("analisi da espressione") non ha ancora la figura né la parte "espressione dal circuito": arrivano con i renderer SVG in Fase 3.
+- Senza test automatici (verificati solo nel browser): anteprima espressioni (COR-2), checklist di autovalutazione (COR-6), pannello Teoria (THE-3), leggibilità e zoom delle figure su mobile (FIG-1). UAC-TRN-3 verificato su dati di test, non su uno storico reale.
+- Diagramma degli automi (`src/figures/fsm.ts`): con 4+ stati e molte transizioni le etichette al centro si affollano (leggibile ma migliorabile: layout o etichette sfalsate).
+- E3: rilevato solo "riga errata" nella tabella; l'errore "equazione caratteristica del FF sbagliata" (`e3.tab.charff`) non è riconosciuto in automatico. Il generatore E3 non usa FF SR.
+- E4 da figura: manca la variante d'esame "realizza f con due livelli di MUX 2-a-1" (esame 02/2026); E1 interamente in autovalutazione (input strutturato in Fase 5).
+- Originalità: le figure PLA/circuito degli esami non sono nel testo estratto e non sono state confrontate con la banca (rischio basso: gli esercizi PLA della banca sono sintesi di funzioni diverse).
 
 ## Note per la prossima sessione
 
-- Fase 3: nuovi esercizi = un generatore in `src/generators/` (interfaccia `Generator`, registrato in `src/generators/index.ts`) o un file di banca in `content/bank/`; se serve un nuovo tipo di controllo aggiungere una variante a `Check` (`src/engine/exercise.ts`) e il caso in `correct.ts` + `validate.ts`. Le parti `grading: 'self'` mostrano da sole la checklist di tutti gli item della parte di rubrica (pronto per E1/E3). Nuove schede di teoria: formato e test come in `docs/CONTENUTI.md` (le ancore richieste sono in `content/topics.ts`; schede `ff`, `fsm`, `seq`, `msi` mancanti).
-- Catalogo di allenamento: `src/ui/catalog.ts` (`KINDS` = voci della pagina; aggiungere E1/E3 lì).
+- Fase 4: la simulazione usa solo tipologie E1–E6; le fonti per tipologia sono generatori (`src/generators/index.ts`: `comb-figure`, `seq-analysis`, …) e banca (`content/bank/index.ts`). E1 esiste solo in banca (12 esercizi): per simulazioni ripetute serve attenzione alle ripetizioni. Il timer default è 2 h 30 m (decisione presa).
+- Aprire un esercizio preciso nel browser: `#/allenamento/esercizio/<id con : codificato %3A>` (es. `gen%3Aseq-analysis%3A2%3A77`, `bank%3Ae1-05`). Dopo aver registrato un nuovo generatore serve un ricaricamento completo (l'HMR non basta).
 - Il ricaricamento a caldo di Vite rimonta l'esercizio: tentativi duplicati nello storico durante lo sviluppo sono normali (azzera dalla pagina Statistiche).
-- I subagent `content-writer` lasciano a volte script temporanei (es. `tmp_s/`, `src/engine/_x.test.ts`): controllare `git status` prima del commit.
+- I subagent `content-writer` lasciano a volte script temporanei (es. `tmp_s/`, `tmp-explore.ts`, `content/theory/tmp_seq/`) e possono lasciare comandi di shell appesi (fermarli con TaskStop): controllare `git status` prima del commit.
 - I test vanno in `src/**/*.test.ts` o `content/**/*.test.ts`. Niente `@types/node`: per leggere sorgenti nei test usare l'import `?raw` di Vite, non `node:fs`.
 - Node 22: `Math.f16round` non esiste (il test IEEE usa un riferimento RNE proprio).
-- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~12 s (313 test): per iterare lanciare solo il file interessato.
+- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~15 s (463 test): per iterare lanciare solo il file interessato.
 - `gh` non è installato; git usa Git Credential Manager (HTTPS). Esito delle run CI leggibile senza login: `curl -s "https://api.github.com/repos/Am3b4/Architettura_Allenamento_M-Z/actions/runs?per_page=1"`.
 - Preview locale: `.claude/launch.json` (config `dev`, porta 5173); la pagina è sotto `/Architettura_Allenamento_M-Z/`, non `/`.
 - In heredoc bash i backslash nelle regex JS si perdono: per file con `\` usare lo strumento Edit/Write.
@@ -96,3 +92,4 @@
 | 0 — Setup | 30/11/2026 | `6ea4734` (ultimo deploy) + chiusura locale | Toolchain, router, CI verde, Pages online; repo rinominato `Architettura_Allenamento_M-Z` |
 | 1 — Motori | 30/11/2026 | `43fdf5d` (pushato, CI verde) | numbers, ieee754, bool, minimize, circuit, fsm, grading + rubrica e rilevatori; 148 test; verifica phase-verifier OK (ENG-11 parziale per piano) |
 | 2 — Prima versione usabile | 30/11/2026 | `8aef54e` (pushato, CI verde) | Tassonomia, modello esercizio e correttore, 6 generatori, banca E2 (10), storage IndexedDB, pagine Allenamento/Teoria/Statistiche, 8 schede di teoria; 313 test; phase-verifier OK (TRN-1/3, THE-5 completati con test in chiusura) |
+| 3 — Tipologie sequenziali e figure | 01/12/2026 | `be49664` + chiusura (solo locali, non pushati) | Renderer SVG netlist/automi, figure con zoom, E4 da figura, E3 generato, banca E1 (12) ed E2 MSI (6), teoria msi/ff/fsm/seq; 463 test; phase-verifier OK (FIG-1 verificato a mano nel browser, PLT-3 allineato in UAC.md) |
