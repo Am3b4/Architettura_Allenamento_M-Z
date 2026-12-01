@@ -22,7 +22,7 @@
 - [x] 1. Check generico `values` (valore atteso + errori tipici precalcolati) in modello, correttore, validazione e UI
 - [x] 2. Motori `src/engine/codes.ts` (BCD, 2-su-5, ASCII, parità, Hamming) e `src/engine/registers.ts` (registri, contatori, interconnessione) con test
 - [x] 3. Rubriche fuori esame COD, ARIT, REG, CNT, BUS + `KINDS` + argomenti in `content/topics.ts`
-- [ ] 4. Generatori: codici, sommatore/comparatore, registri, contatori, interconnessione
+- [x] 4. Generatori: codici, sommatore/comparatore, registri, contatori, interconnessione
 - [x] 5. Teoria `cod.md`, `reg.md` (+ sommatore a n bit e comparatore in `comb.md`), valori verificati dai test
 - [ ] 6. Esclusione dalla simulazione (test UAC-THE-8), originalità, verifica nel browser
 
