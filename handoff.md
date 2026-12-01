@@ -67,7 +67,7 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente. Pushato fino alla chiusura della Fase 5 (`6fa7d92`, CI verde e deploy su Pages, 01/12/2026); **la Fase 6 è solo locale** (da pushare con conferma).
+- Push su GitHub: solo con conferma dell'utente. Pushato fino alla chiusura della Fase 6 (`3875fe7`, CI verde e deploy su Pages, 01/12/2026); questo aggiornamento del handoff è solo locale.
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, visibile nella soluzione E5).
 - E2 senza realizzazione: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
@@ -121,4 +121,4 @@
 | 3 — Tipologie sequenziali e figure | 01/12/2026 | `9e21d8b` (pushato) | Renderer SVG netlist/automi, figure con zoom, E4 da figura, E3 generato, banca E1 (12) ed E2 MSI (6), teoria msi/ff/fsm/seq; 463 test; phase-verifier OK (FIG-1 verificato a mano nel browser, PLT-3 allineato in UAC.md) |
 | 4 — MVP completo | 01/12/2026 | `5215319` (pushato, CI verde) | Simulazione E1–E6 (distribuzioni reali, DSA, timer, autosave, voto), schema v2, ripasso Leitner, statistiche con andamento voti e backup, test ancore teoria; 496 test; phase-verifier OK (REV-4 segnato parziale per errore: il `topic` della voce è già la teoria del criterio) |
 | 5 — Correzione automatica dei sequenziali | 01/12/2026 | `6fa7d92` (pushato, CI verde) | E1 strutturato (automa per equivalenza, errore propagato, equazioni per simulazione), automa E3 per nome, MUX/ROM/PLA per simulazione + minimo MUX, minimizzazione automi con tabella triangolare (`fsm-min`, FSMMIN); 533 test; phase-verifier OK (COR-9/10, ENG-13/14 soddisfatti) |
-| 6 — Argomenti P2 | 01/12/2026 | `4075b98` + chiusura (solo locale) | Check `values`, motori codes/registers, ripple carry, rubriche e tipologie fuori esame COD/ARIT/REG/CNT/BUS, 8 generatori, teoria cod/reg + comb a n bit; 657 test; phase-verifier OK (THE-7/8) |
+| 6 — Argomenti P2 | 01/12/2026 | `3875fe7` (pushato, CI verde) | Check `values`, motori codes/registers, ripple carry, rubriche e tipologie fuori esame COD/ARIT/REG/CNT/BUS, 8 generatori, teoria cod/reg + comb a n bit; 657 test; phase-verifier OK (THE-7/8) |
