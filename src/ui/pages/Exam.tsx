@@ -90,25 +90,29 @@ function Start() {
             }
           />
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={config.dsa}
-            onChange={(e) => setConfig({ ...config, dsa: e.currentTarget.checked })}
-          />{' '}
-          Prova DSA: solo i primi{' '}
-          <select
-            value={config.dsaCount}
-            disabled={!config.dsa}
-            onChange={(e) =>
-              setConfig({ ...config, dsaCount: Number(e.currentTarget.value) as 3 | 4 })
-            }
-          >
-            <option value={3}>3</option>
-            <option value={4}>4</option>
-          </select>{' '}
-          esercizi, voto riscalato su 30
-        </label>
+        <div>
+          <label>
+            <input
+              type="checkbox"
+              checked={config.dsa}
+              onChange={(e) => setConfig({ ...config, dsa: e.currentTarget.checked })}
+            />{' '}
+            Prova DSA (voto riscalato su 30)
+          </label>{' '}
+          <label>
+            esercizi svolti:{' '}
+            <select
+              value={config.dsaCount}
+              disabled={!config.dsa}
+              onChange={(e) =>
+                setConfig({ ...config, dsaCount: Number(e.currentTarget.value) as 3 | 4 })
+              }
+            >
+              <option value={3}>i primi 3</option>
+              <option value={4}>i primi 4</option>
+            </select>
+          </label>
+        </div>
         <label>
           <input
             type="checkbox"

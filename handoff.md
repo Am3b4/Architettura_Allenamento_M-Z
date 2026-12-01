@@ -24,7 +24,7 @@
 - [x] 2. Ripasso errori — coda Leitner pura e idempotente (REV-1/2), esercizio simile con nuovo seed (REV-3), pagina Ripasso con "Teoria" (REV-4), contatore in home (REV-5) — contatore = esercizi da rifare (sorgenti), non voci
 - [x] 3. Statistiche — medie per tipologia/argomento, andamento voti, top 5 errori, tempi (STA-2); argomento debole → teoria / allenati (STA-3); promemoria backup (STA-7) — argomenti senza esercizi ripiegano sui fratelli (`trainingTopics`)
 - [x] 4. Teoria — ricerca (THE-5) e ancora esistente per ogni criterio di rubrica (THE-4), con test — già soddisfatti, aggiunti test di copertura ancore e "JK"
-- [ ] 5. Collaudo — passata UAC MVP, viewport smartphone, 1 simulazione completa di prova
+- [x] 5. Collaudo — passata UAC MVP, viewport smartphone, 1 simulazione completa di prova — flusso completo provato nel browser (avvio, autosave+reload, consegna, autovalutazione, voto, scadenza, DSA 3, pausa, mobile 375 px); **prova reale da 2 h 30 a cura dell'utente**
 
 ## Decisioni prese (non ridiscutere)
 
@@ -75,6 +75,11 @@
 - E3: rilevato solo "riga errata" nella tabella; l'errore "equazione caratteristica del FF sbagliata" (`e3.tab.charff`) non è riconosciuto in automatico. Il generatore E3 non usa FF SR.
 - E4 da figura: manca la variante d'esame "realizza f con due livelli di MUX 2-a-1" (esame 02/2026); E1 interamente in autovalutazione (input strutturato in Fase 5).
 - Originalità: le figure PLA/circuito degli esami non sono nel testo estratto e non sono state confrontate con la banca (rischio basso: gli esercizi PLA della banca sono sintesi di funzioni diverse).
+
+- Fase 4: manca la **simulazione reale cronometrata** (2 h 30) come prova d'uso: da fare dall'utente.
+- Simulazione: dopo un ricaricamento si torna all'esercizio E1 (l'indice corrente non è salvato); il tempo per esercizio conta solo gli esercizi visualizzati.
+- Ripasso: se il tentativo A viene risalvato dopo che un tentativo B ha toccato la stessa voce, l'effetto di A non viene annullato ma riapplicato (caso raro: autovalutazione modificata a posteriori).
+- `src/ui/pages/Placeholder.tsx` non è più usato (creato in Fase 0: cancellarlo richiede conferma).
 
 ## Note per la prossima sessione
 

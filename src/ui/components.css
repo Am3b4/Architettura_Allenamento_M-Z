@@ -647,3 +647,10 @@ table.tt th {
   border-left: 3px solid var(--ko);
   padding-left: 6px;
 }
+@media (max-width: 600px) {
+  /* The 600-unit viewBox is drawn at ~half size: compensate the text. */
+  .vote-chart .tick,
+  .vote-chart .tooltip text {
+    font-size: 22px;
+  }
+}
