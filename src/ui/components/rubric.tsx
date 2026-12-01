@@ -66,11 +66,15 @@ export interface SelfState {
   /** Ticked items → occurrences. */
   errors: Record<string, number>;
   resultOnly: boolean;
+  /** Self-assessed part not attempted: 0 points. */
+  notDone?: boolean;
 }
 
 export function SelfCheck(props: {
   items: ResolvedItem[];
   showResultOnly: boolean;
+  /** Offer "parte non svolta" (self-assessed parts). */
+  showNotDone?: boolean;
   value: SelfState;
   onChange: (v: SelfState) => void;
   onOpenTheory?: (topic: string) => void;
@@ -82,39 +86,52 @@ export function SelfCheck(props: {
     else delete errors[id];
     onChange({ ...value, errors });
   };
-  if (!props.items.length && !props.showResultOnly) return null;
+  if (!props.items.length && !props.showResultOnly && !props.showNotDone) return null;
   return (
     <fieldset class="selfcheck">
       <legend>Autovalutazione: spunta gli errori che hai commesso</legend>
-      {props.items.map((i) => {
-        const n = value.errors[i.id] ?? 0;
-        return (
-          <div class="self-item" key={i.id}>
-            <label>
-              <input
-                type="checkbox"
-                checked={n > 0}
-                onChange={(e) => set(i.id, e.currentTarget.checked ? 1 : 0)}
-              />{' '}
-              {i.label} <span class="muted">({penaltyText(i)})</span>
-            </label>
-            {i.perOccurrence && n > 0 && (
-              <label class="count">
-                quante volte?{' '}
+      {props.showNotDone && (
+        <div class="self-item">
+          <label>
+            <input
+              type="checkbox"
+              checked={!!value.notDone}
+              onChange={(e) => onChange({ ...value, notDone: e.currentTarget.checked })}
+            />{' '}
+            Non ho svolto questa parte (0 punti)
+          </label>
+        </div>
+      )}
+      {!value.notDone &&
+        props.items.map((i) => {
+          const n = value.errors[i.id] ?? 0;
+          return (
+            <div class="self-item" key={i.id}>
+              <label>
                 <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={n}
-                  onInput={(e) => set(i.id, Math.max(1, Number(e.currentTarget.value) || 1))}
-                />
+                  type="checkbox"
+                  checked={n > 0}
+                  onChange={(e) => set(i.id, e.currentTarget.checked ? 1 : 0)}
+                />{' '}
+                {i.label} <span class="muted">({penaltyText(i)})</span>
               </label>
-            )}{' '}
-            <TheoryLink id={i.theory} onOpen={props.onOpenTheory} />
-          </div>
-        );
-      })}
-      {props.showResultOnly && (
+              {i.perOccurrence && n > 0 && (
+                <label class="count">
+                  quante volte?{' '}
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={n}
+                    onInput={(e) => set(i.id, Math.max(1, Number(e.currentTarget.value) || 1))}
+                  />
+                </label>
+              )}{' '}
+              <TheoryLink id={i.theory} onOpen={props.onOpenTheory} />
+            </div>
+          );
+        })}
+      {props.showResultOnly && !value.notDone && (
         <div class="self-item">
           <label>
             <input

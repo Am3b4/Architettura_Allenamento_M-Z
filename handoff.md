@@ -20,7 +20,7 @@
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
 - [x] 1a. Simulazione — composizione E1…E6 con distribuzioni reali, DSA, niente banca delle ultime 3 (EXM-1/2/5); sessione persistita (schema v2, store `exams`)
-- [ ] 1b. Simulazione — pagina: timer, navigazione, salvataggio automatico, Teoria disabilitata (EXM-3, THE-3); consegna, autovalutazione, voto/30 ed esito (EXM-4)
+- [x] 1b. Simulazione — pagina: timer, navigazione, salvataggio automatico, Teoria disabilitata (EXM-3, THE-3); consegna, autovalutazione, voto/30 ed esito (EXM-4) — parti S partono da «non svolta» (0 pt)
 - [ ] 2. Ripasso errori — coda Leitner pura e idempotente (REV-1/2), esercizio simile con nuovo seed (REV-3), pagina Ripasso con "Teoria" (REV-4), contatore in home (REV-5)
 - [ ] 3. Statistiche — medie per tipologia/argomento, andamento voti, top 5 errori, tempi (STA-2); argomento debole → teoria / allenati (STA-3); promemoria backup (STA-7)
 - [ ] 4. Teoria — ricerca (THE-5) e ancora esistente per ogni criterio di rubrica (THE-4), con test
@@ -58,6 +58,8 @@
 - E1 = banca curata in autovalutazione (`content/bank/e1.ts`, 12 esercizi) costruita con `buildSeqSynthesis` (`src/generators/seq-synthesis.ts`): da automa + codifica + tipi di FF calcola tabelle, eccitazioni, equazioni minime (codici non usati = don't care) e circuito (porte o ROM), e lancia un errore se il circuito non realizza l'automa. I test della banca confrontano ogni automa con un riferimento JS della specifica su tutte le sequenze corte.
 - E2 con realizzazione: `buildSynthesis` ha il campo facoltativo `realization` (netlist MUX/ROM/PLA verificata sulla tavola, parte "realizzazione" in autovalutazione); banca `content/bank/e2-msi.ts` (`bank:e2-11…16`).
 - Originalità (UAC-PLT-3): `originality: 'ok'` = approvato da `originality-check`; contenuti nuovi restano `'pending'` fino al controllo.
+- Simulazione (Fase 4): distribuzioni punti in `content/exam.ts` (5 appelli), E4 solo `comb-figure`, E6 = `bool-e6` o `ca2`, banca/generatori 50/50; il tempo scorre anche a pagina chiusa; consegnate le parti S partono da «non svolta» (0 pt) e lo studente le sblocca nell'autovalutazione; voto = punti/max × 30 (1 decimale), sufficiente ≥ 18.
+- Schema dati v2: store `exams` (sessioni di simulazione, incluse nell'export) e `meta` (es. `lastExportAt`, non esportato); correzione di un esercizio intero = `correctExercise` in `src/engine/correct.ts` (campi con formato non valido → `dropInvalid` in simulazione).
 - Commit locali automatici a ogni checkpoint e in chiusura fase: **autorizzati dall'utente (30/11/2026)**. Push, creazione repo e Pages: sempre con conferma.
 
 ## Problemi aperti / debito tecnico

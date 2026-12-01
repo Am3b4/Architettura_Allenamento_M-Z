@@ -516,3 +516,58 @@ table.tt th {
   padding: 4px 10px;
   justify-content: center;
 }
+
+/* ---------------------------------------------------------------- exam simulation */
+.exam-config {
+  display: grid;
+  gap: 10px;
+  max-width: 40rem;
+}
+.exam-config input[type='number'] {
+  width: 6rem;
+}
+.exam-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.clock {
+  font-family: var(--mono);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.clock.warn {
+  color: var(--ko);
+  font-weight: 700;
+}
+.exam-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.exam-nav {
+  margin-top: 16px;
+}
+.exam-summary table {
+  margin: 8px 0;
+}
+.linklike {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}

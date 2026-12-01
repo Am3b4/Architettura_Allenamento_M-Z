@@ -16,11 +16,13 @@ import {
 } from './detect-numbers';
 import type { Answers, Check, Exercise, ExercisePart } from './exercise';
 import {
+  gradeExercise,
   gradePart,
   resolveRubric,
   roundScore,
   type Detection,
   type ExamRubric,
+  type ExerciseGrade,
   type FoundError,
   type PartGrade,
   type ResolvedPart,
@@ -570,11 +572,69 @@ export function correctPart(
 export function gradeAnswer(
   part: ResolvedPart,
   correction: PartCorrection | null,
-  self: { errors?: FoundError[]; resultOnly?: boolean } = {},
+  self: { errors?: FoundError[]; resultOnly?: boolean; notDone?: boolean } = {},
 ): PartGrade {
   const errors = [...(correction?.errors ?? []), ...(self.errors ?? [])];
   return gradePart(part, errors, {
     ...(self.resultOnly ? { resultOnly: true } : {}),
+    ...(self.notDone ? { wrong: true } : {}),
     ...(correction ? { wrongShare: correction.wrongShare } : {}),
   });
+}
+
+/** Checklist state of a part: ticked items → occurrences, "solo il risultato", "non svolta". */
+export interface SelfInput {
+  errors?: Record<string, number>;
+  resultOnly?: boolean;
+  notDone?: boolean;
+}
+
+/** Answers without the fields whose format is invalid (they count as missing). */
+export function dropInvalid(ex: Exercise, answers: Answers): Answers {
+  const out = { ...answers };
+  for (const p of ex.parts)
+    for (const f of p.fields)
+      if (parseField(f, answers).status === 'invalid')
+        for (const k of Object.keys(out)) if (k === f.id || k.startsWith(`${f.id}.`)) delete out[k];
+  return out;
+}
+
+export interface ExerciseCorrection {
+  resolved: Record<string, ResolvedPart>;
+  corrections: Record<string, PartCorrection | null>;
+  grades: PartGrade[];
+  total: ExerciseGrade;
+}
+
+/**
+ * Corrects a whole exercise: automatic parts plus the self-assessment of each part.
+ * Fields with an invalid format must be fixed or dropped first (see dropInvalid).
+ */
+export function correctExercise(
+  rubric: ExamRubric,
+  ex: Exercise,
+  answers: Answers,
+  self: Record<string, SelfInput> = {},
+): ExerciseCorrection {
+  const resolved = resolveExercise(rubric, ex);
+  const corrections: Record<string, PartCorrection | null> = {};
+  const grades = ex.parts.map((p) => {
+    const r = resolved[p.id]!;
+    const corr = p.check
+      ? correctPart(
+          ex,
+          p,
+          answers,
+          r.items.map((i) => i.id),
+        )
+      : null;
+    corrections[p.id] = corr;
+    const s = self[p.id] ?? {};
+    return gradeAnswer(r, corr, {
+      errors: Object.entries(s.errors ?? {}).map(([itemId, count]) => ({ itemId, count })),
+      resultOnly: !!s.resultOnly,
+      notDone: !!s.notDone,
+    });
+  });
+  return { resolved, corrections, grades, total: gradeExercise(ex.points, grades) };
 }

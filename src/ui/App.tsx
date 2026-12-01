@@ -1,5 +1,6 @@
 import type { ComponentType } from 'preact';
 import { href, ROUTES, useLocation, type RouteId } from './router';
+import { Exam } from './pages/Exam';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
 import { Placeholder } from './pages/Placeholder';
@@ -10,11 +11,7 @@ import { Training } from './pages/Training';
 const PAGES: Record<RouteId, ComponentType<{ params: string[] }>> = {
   home: Home,
   allenamento: Training,
-  simulazione: () => (
-    <Placeholder title="Simulazione d’esame" phase="Fase 4">
-      Uno scritto completo a tempo (default 2 h 30 m) con correzione finale e voto in trentesimi.
-    </Placeholder>
-  ),
+  simulazione: Exam,
   ripasso: () => (
     <Placeholder title="Ripasso degli errori" phase="Fase 4">
       Gli esercizi sbagliati tornano a intervalli crescenti finché non li risolvi senza errori.

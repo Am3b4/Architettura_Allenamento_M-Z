@@ -4,17 +4,18 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { parseField } from '../../engine/answers';
 import {
-  correctPart,
-  gradeAnswer,
+  correctExercise,
+  dropInvalid,
   resolveExercise,
   type PartCorrection,
 } from '../../engine/correct';
 import type { AnswerField, Answers, Exercise, ExercisePart } from '../../engine/exercise';
-import { gradeExercise, type PartGrade, type ResolvedPart } from '../../engine/grading';
+import type { PartGrade, ResolvedPart } from '../../engine/grading';
 import { parseBool, toDisplay } from '../../engine/bool';
 import type { Attempt, AttemptMode } from '../../storage';
 import { rubricOf } from '../catalog';
-import { getStore, newId } from '../store';
+import { buildAttempt, recordAttempt } from '../attempt';
+import { newId } from '../store';
 import { topicHref, topicLabel } from '../theory';
 import { FieldInput } from './fields';
 import { FigureView } from './FigureView';
@@ -162,83 +163,77 @@ function Solution(props: { part: ExercisePart }) {
   );
 }
 
+/**
+ * Exam mode (PRD F5): answers and self-assessment live in the exam session (saved at every
+ * change); no correction, solution or theory until the exam is submitted (UAC-EXM-3, THE-3).
+ */
+export interface ExamBinding {
+  phase: 'answering' | 'corrected';
+  answers: Answers;
+  onAnswers: (update: (a: Answers) => Answers) => void;
+  self: Record<string, SelfState>;
+  onSelf: (update: (s: Record<string, SelfState>) => Record<string, SelfState>) => void;
+  sessionId: string;
+  attemptId: string;
+  startedAt: string;
+  durationSec: number;
+}
+
 export function ExerciseView(props: {
   exercise: Exercise;
   mode?: AttemptMode;
   /** Answers of an earlier attempt (reopened from the history). */
   initial?: Attempt;
+  exam?: ExamBinding;
   onSaved?: (a: Attempt) => void;
 }) {
   const ex = props.exercise;
-  const mode = props.mode ?? 'training';
+  const exam = props.exam;
+  const mode = exam ? 'exam' : (props.mode ?? 'training');
   const rubric = rubricOf(ex);
   const resolved = useMemo(() => resolveExercise(rubric, ex), [ex, rubric]);
-  const [answers, setAnswers] = useState<Answers>(props.initial?.answers ?? {});
-  const [phase, setPhase] = useState<Phase>('answering');
-  const [self, setSelf] = useState<Record<string, SelfState>>({});
+  const [ownAnswers, setOwnAnswers] = useState<Answers>(props.initial?.answers ?? {});
+  const [ownPhase, setPhase] = useState<Phase>('answering');
+  const [ownSelf, setOwnSelf] = useState<Record<string, SelfState>>({});
+  const answers = exam ? exam.answers : ownAnswers;
+  const setAnswers = exam ? exam.onAnswers : setOwnAnswers;
+  const self = exam ? exam.self : ownSelf;
+  const setSelf = exam ? exam.onSelf : setOwnSelf;
+  const phase: Phase = exam ? exam.phase : ownPhase;
   const [showRubric, setShowRubric] = useState(false);
   const [theory, setTheory] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   // State, not refs: identity of the attempt survives re-renders (and hot reloads in dev).
-  const [started] = useState(() => new Date());
-  const [attemptId] = useState(() => newId());
-  const duration = useRef(0);
+  const [started] = useState(() => (exam ? new Date(exam.startedAt) : new Date()));
+  const [ownAttemptId] = useState(() => newId());
+  const attemptId = exam ? exam.attemptId : ownAttemptId;
+  const duration = useRef(exam?.durationSec ?? 0);
 
-  const corrections = useMemo(() => {
-    if (phase !== 'corrected') return null;
-    const out: Record<string, PartCorrection | null> = {};
-    for (const p of ex.parts)
-      out[p.id] = p.check
-        ? correctPart(
-            ex,
-            p,
-            answers,
-            resolved[p.id]!.items.map((i) => i.id),
-          )
-        : null;
-    return out;
-    // Answers are frozen once corrected.
-  }, [phase, ex, resolved]);
+  // Answers are frozen once corrected; in the exam, invalid formats count as missing.
+  const checked = useMemo(
+    () => (phase === 'corrected' ? (exam ? dropInvalid(ex, answers) : answers) : null),
+    [phase, ex],
+  );
+  const corrected = useMemo(
+    () => (checked ? correctExercise(rubric, ex, checked, self) : null),
+    [checked, self, ex, rubric],
+  );
+  const corrections = corrected?.corrections ?? null;
+  const grades = corrected?.grades ?? null;
+  const total = corrected?.total ?? null;
 
-  const grades = useMemo(() => {
-    if (!corrections) return null;
-    return ex.parts.map((p) => {
-      const s = self[p.id];
-      const errors = Object.entries(s?.errors ?? {}).map(([itemId, count]) => ({ itemId, count }));
-      return gradeAnswer(resolved[p.id]!, corrections[p.id] ?? null, {
-        errors,
-        resultOnly: s?.resultOnly ?? false,
-      });
-    });
-  }, [corrections, self, ex, resolved]);
-  const total = grades ? gradeExercise(ex.points, grades) : null;
-
-  const save = (status: Attempt['status'], partGrades: PartGrade[] | null) => {
-    const result = (partGrades ?? []).map((g, i) => ({
-      partId: ex.parts[i]!.id,
-      score: g.score,
-      max: g.max,
-      errors: g.errors.filter((e) => !e.propagated).map((e) => e.itemId),
-      ...(self[ex.parts[i]!.id]?.resultOnly ? { resultOnly: true } : {}),
-    }));
-    const attempt: Attempt = {
+  const save = (status: Attempt['status']) => {
+    const attempt = buildAttempt(ex, status === 'seen' ? null : corrected, {
       id: attemptId,
-      exerciseId: ex.id,
-      title: ex.title,
-      examType: ex.examType,
-      rubricId: ex.rubricId,
-      topics: ex.topics,
       mode,
+      ...(exam ? { examSessionId: exam.sessionId } : {}),
       startedAt: started.toISOString(),
       durationSec: duration.current,
       status,
       answers,
-      result,
-      score: status === 'seen' ? 0 : gradeExercise(ex.points, partGrades ?? []).score,
-      max: ex.points,
-    };
-    void getStore()
-      .then((s) => s.putAttempt(attempt))
+      self,
+    });
+    void recordAttempt(attempt)
       .then(() => props.onSaved?.(attempt))
       .catch(() => setMessage('Non è stato possibile salvare il tentativo nello storico.'));
   };
@@ -249,7 +244,7 @@ export function ExerciseView(props: {
     const key = JSON.stringify(grades.map((g) => [g.score, g.errors.map((e) => e.itemId)]));
     if (key !== lastSaved.current) {
       lastSaved.current = key;
-      queueMicrotask(() => save('done', grades));
+      queueMicrotask(() => save('done'));
     }
   }
 
@@ -278,7 +273,7 @@ export function ExerciseView(props: {
   const onShowSolution = () => {
     duration.current = Math.round((Date.now() - started.getTime()) / 1000);
     setPhase('seen');
-    save('seen', null);
+    save('seen');
   };
 
   const done = phase !== 'answering';
@@ -291,17 +286,27 @@ export function ExerciseView(props: {
           difficoltà {DIFF[ex.difficulty]}
         </p>
         <div class="toolbar">
-          <button type="button" class="btn" onClick={() => setTheory(ex.topics[0] ?? null)}>
-            Teoria
-          </button>
           <button
             type="button"
             class="btn"
-            aria-expanded={showRubric}
-            onClick={() => setShowRubric(!showRubric)}
+            disabled={!!exam && phase === 'answering'}
+            title={
+              exam && phase === 'answering' ? 'Disponibile dopo la consegna della prova' : undefined
+            }
+            onClick={() => setTheory(ex.topics[0] ?? null)}
           >
-            Criteri di valutazione
+            Teoria
           </button>
+          {!(exam && phase === 'answering') && (
+            <button
+              type="button"
+              class="btn"
+              aria-expanded={showRubric}
+              onClick={() => setShowRubric(!showRubric)}
+            >
+              Criteri di valutazione
+            </button>
+          )}
         </div>
       </header>
       {showRubric && (
@@ -342,6 +347,7 @@ export function ExerciseView(props: {
                 <SelfCheck
                   items={items}
                   showResultOnly={!!p.stepsRequired}
+                  showNotDone={p.grading === 'self'}
                   value={self[p.id] ?? { errors: {}, resultOnly: false }}
                   onChange={(v) => setSelf((s) => ({ ...s, [p.id]: v }))}
                   onOpenTheory={setTheory}
@@ -353,7 +359,7 @@ export function ExerciseView(props: {
         );
       })}
       <footer class="exercise-foot">
-        {phase === 'answering' && (
+        {phase === 'answering' && !exam && (
           <>
             <button type="button" class="btn primary" onClick={onCorrect} disabled={!anyAnswer}>
               Correggi

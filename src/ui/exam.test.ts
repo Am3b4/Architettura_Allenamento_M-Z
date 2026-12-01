@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BANK } from '../../content/bank';
 import { EXAM_DISTRIBUTIONS, EXAM_TYPES } from '../../content/exam';
 import { RUBRICS } from '../../content/rubric';
-import { resolveExercise } from '../engine/correct';
+import { correctExercise, dropInvalid, resolveExercise } from '../engine/correct';
 import { roundScore } from '../engine/grading';
 import type { ExamSession } from '../storage';
 import {
@@ -119,5 +119,34 @@ describe('timer e voto', () => {
       items.map((i) => i.points * 0.6),
     );
     expect(v).toEqual({ score: 18, max: 30, vote: 18, passed: true });
+  });
+});
+
+describe('correzione alla consegna (UAC-EXM-4)', () => {
+  it('risposte attese = pieni punti; vuoto o formato non valido = 0; parte S "non svolta" = 0', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { items } = composeExam(DEFAULT_CONFIG, new Set(), seed);
+      for (const it of items) {
+        const ex = examExercise(it)!;
+        const rubric = RUBRICS[ex.rubricId as 'E1'];
+        const expected = Object.assign({}, ...ex.parts.map((p) => p.expected ?? {}));
+        const full = correctExercise(rubric, ex, dropInvalid(ex, expected));
+        expect(full.total.score, ex.id).toBeCloseTo(it.points, 1);
+        const notDone = Object.fromEntries(ex.parts.map((p) => [p.id, { notDone: true }]));
+        expect(correctExercise(rubric, ex, {}, notDone).total.score).toBe(0);
+        const auto = ex.parts.filter((p) => p.grading === 'auto');
+        if (auto.length) {
+          const empty = correctExercise(rubric, ex, {});
+          const garbage: Record<string, string> = {};
+          for (const p of auto) for (const f of p.fields) garbage[f.id] = '§§';
+          const bad = correctExercise(rubric, ex, dropInvalid(ex, garbage));
+          expect(bad.total.score).toBe(empty.total.score);
+          for (const p of auto) {
+            const i = ex.parts.indexOf(p);
+            expect(empty.grades[i]!.score).toBe(0);
+          }
+        }
+      }
+    }
   });
 });

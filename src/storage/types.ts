@@ -64,6 +64,7 @@ export interface ReviewItem {
 export interface SelfAssessment {
   errors: Record<string, number>;
   resultOnly: boolean;
+  notDone?: boolean;
 }
 
 export interface ExamConfig {
@@ -97,6 +98,8 @@ export interface ExamSession {
   /** ISO 8601 of the last (re)start of the timer; null when paused or finished. */
   runningSince: string | null;
   status: 'running' | 'submitted' | 'graded';
+  /** Seconds spent on each item (time per exam type in the statistics). */
+  itemSec?: number[];
   submittedAt?: string;
   /** After submission: attempt id per item (history), score and self-assessment. */
   attemptIds?: string[];
