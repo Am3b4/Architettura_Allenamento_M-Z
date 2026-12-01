@@ -24,7 +24,7 @@
 - [x] 3. Generatore E4 analisi combinatoria da figura (porte, PLA, MUX): espressione automatica — `comb-figure` in `src/generators/circuits.ts`, check `equivalentEach` per Y/Z della PLA
 - [x] 4. Generatore E3 analisi sequenziale da figura (2–3 FF D/JK/T, stato iniziale, sequenza più breve): equazioni e tabella stati futuri automatiche, automa in autovalutazione — `seq-analysis` in `src/generators/sequential.ts`; nuovo campo `sequence` + check `shortestSequence`; diagramma dell’automa nella soluzione
 - [x] 5. Banca E1 (~12 esercizi originali, autovalutazione, soluzione completa con schema SVG) — `content/bank/e1.ts` (12, builder `buildSeqSynthesis`, automi verificati contro un riferimento JS), originalità OK
-- [ ] 6. Esercizi MUX/ROM/PLA (E2/E4) in autovalutazione
+- [x] 6. Esercizi MUX/ROM/PLA (E2/E4) in autovalutazione — `content/bank/e2-msi.ts` (6, parte "realizzazione" con schema verificato); E4 MUX/PLA già nel generatore `comb-figure`
 - [x] 7. Teoria: schede `msi`, `ff`, `fsm`, `seq` (content-writer in parallelo) + originality-check — esempio ROM di `msi` rifatto dopo il controllo (coincideva con Lez. 21)
 - [ ] 8. Catalogo: tutte le 6 tipologie allenabili; verifica nel browser
 
