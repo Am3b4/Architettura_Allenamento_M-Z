@@ -118,8 +118,8 @@ Inserimento previsto nella prima release:
 - Espressioni booleane: campo testo con sintassi tollerante (`a'`, `!a`, `~a`, `¬a`, `ab`, `a*b`, `a+b`, `a^b`, `NAND(a,b)`…) e **anteprima renderizzata** con soprassegno.
 - Tavola di verità: griglia cliccabile 0/1/–.
 - Forme canoniche: anche come lista indici (`Σm(1,3,5)`, `ΠM(...)`).
-- Sintesi/analisi sequenziale (E1, E3): **autovalutazione** nella prima release (decisione utente); **input strutturato** (tabella stati, tabella di eccitazione, equazioni per ogni ingresso FF e uscita, diagramma come tabella di transizione) con correzione automatica in una **fase successiva**.
-- Circuiti da disegnare (MUX, ROM, PLA, all-NAND): autovalutazione nella prima release; input strutturato in fase successiva.
+- Sintesi/analisi sequenziale (E1, E3): **input strutturato** dalla Fase 5 (automa come tabella di transizione con stati liberi, codifica, tabella stati futuri, tabella di eccitazione, equazioni per ogni ingresso FF e uscita) con correzione automatica; il circuito di E1 resta in autovalutazione.
+- Circuiti: MUX (selettori + ingressi dati, anche reti di MUX), ROM (contenuto) e PLA (piani AND/OR) con input strutturato e verifica per simulazione dalla Fase 5; all-NAND / a porte: autovalutazione sul disegno.
 
 Matrice di correggibilità per tipologia (prima release → fase successiva):
 
@@ -133,11 +133,11 @@ Matrice di correggibilità per tipologia (prima release → fase successiva):
 | Semplificazione algebrica con passaggi | P (risultato A, passaggi S) | Verifica di ogni passaggio per equivalenza |
 | All-NAND / all-NOR | A sull'espressione (equivalenza + solo NAND/NOR), S sul disegno | — |
 | Espressione da circuito in figura (E4) | A | — |
-| Realizzazione con MUX | S | A (input: selettori + ingressi dati) |
-| PLA / ROM | S | A (input: tabella piani AND/OR o contenuto ROM) |
-| Analisi sequenziale (E3) | P (equazioni e tabella stati futuri A tramite griglia, automa S) | A anche per automa e sequenza più breve |
-| Sintesi sequenziale (E1) | S | A: automa verificato per **equivalenza** con quello di riferimento (indipendente da nomi/codifica degli stati), tabella eccitazione e equazioni verificate per simulazione |
-| Minimizzazione di automi | P | A |
+| Realizzazione con MUX | S | **A (Fase 5)**: selettori + ingressi dati, simulazione e numero minimo di MUX |
+| PLA / ROM | S | **A (Fase 5)**: piani AND/OR o contenuto ROM, simulazione |
+| Analisi sequenziale (E3) | P (equazioni e tabella stati futuri A tramite griglia, automa S) | **A (Fase 5)** anche per automa (cella per cella, stati = codici) e sequenza più breve |
+| Sintesi sequenziale (E1) | S | **A (Fase 5)**: automa verificato per **equivalenza** con quello di riferimento (indipendente da nomi/codifica degli stati), tabelle con errore propagato, equazioni per simulazione; circuito S |
+| Minimizzazione di automi | P | **A (Fase 5)**: tabella triangolare, numero di stati e automa minimo (rubrica FSMMIN, solo allenamento) |
 
 ### F5 — Simulazione d'esame
 - Contiene **solo le 6 tipologie d'esame E1…E6** (§3.1). Gli argomenti P2 (codici, registri, contatori, interconnessione…) compaiono solo nell'allenamento, mai nella simulazione.
@@ -208,7 +208,7 @@ Matrice di correggibilità per tipologia (prima release → fase successiva):
 | Codifica della specifica e tavola di verità | 35% | Riga errata −5% cad. (max −25%) · codifica ingressi errata (es. modulo e segno, ordine bit) −20% · don't care non individuati −5% |
 | SOP minima | 25% | Non equivalente −15% · implicante non primo o ridondante −5% cad. · copertura non minima −10% |
 | POS minima | 25% | Non equivalente −15% · letterali non complementati nella lettura degli zeri −10% · non minima −5% cad. |
-| Realizzazione richiesta (MUX, NAND…) | 15% | Numero di MUX non minimo −5% · selettori/ingressi dati errati −10% · porte non ammesse −10% |
+| Realizzazione richiesta (MUX, NAND…) | 15% | Numero di MUX non minimo −5% · selettori/ingressi dati errati −10% · porte non ammesse −10% · contenuto ROM / piani PLA errati −10% cad. (max −15%) · prodotti PLA non minimi o non condivisi −5% |
 
 ### E3 — Analisi sequenziale (5–6 pt)
 | Parte | Peso | Errori tipici e penalità stimata |
@@ -248,6 +248,12 @@ Matrice di correggibilità per tipologia (prima release → fase successiva):
 | Rappresentazione di Y su n bit | 1 pt | Opposto calcolato male (solo inversione, senza +1) −0.5 · numero di bit errato / fuori range non segnalato −0.5 |
 | Somma e differenza | 1.5 pt | Errore di riporto −0.25 cad. · sottrazione non fatta come somma dell'opposto −0.25 |
 | Overflow | 0.5 pt | Overflow non rilevato o rilevato col riporto invece che coi segni −0.5 |
+
+### Minimizzazione di automi (FSMMIN, solo allenamento, 4 pt)
+| Parte | Peso | Errori tipici e penalità stimata |
+|---|---|---|
+| Tabella triangolare e numero di stati | 60% | Coppia decisa male −10% cad. (max −40%) · numero di stati del minimo errato −20% |
+| Automa minimo | 40% | Transizione errata −10% cad. · uscita errata −10% cad. · non minimo −20% · modello cambiato −20% |
 
 ## 8. Modello dati (sintesi)
 

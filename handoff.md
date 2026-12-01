@@ -8,9 +8,9 @@
 | Campo | Valore |
 |---|---|
 | Ultimo aggiornamento | 01/12/2026 |
-| Fase completata | **Fase 4 — MVP completo** |
-| **Prossima fase** | **Fase 5 — Correzione automatica dei sequenziali** (UAC-COR-9/10, UAC-ENG-13/14; vedi `docs/PIANO.md`) |
-| Stato della fase in corso | **in corso** (Fase 5) |
+| Fase completata | **Fase 5 — Correzione automatica dei sequenziali** |
+| **Prossima fase** | **Fase 6 — Argomenti P2** (UAC-THE-7; vedi `docs/PIANO.md`) |
+| Stato della fase in corso | non iniziata |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,15 +19,7 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [x] 1. Input strutturato E1: campo automa `fsmTable` (stati liberi), codifica `encoding`, tabella stati futuri ed eccitazione (griglie), equazioni per ogni ingresso FF e uscita; UI.
-- [x] 2. Correzione E1: automa per equivalenza (controesempio, conteggio transizioni/uscite errate, minimalità, modello); tabelle cella per cella con errore propagato; equazioni per simulazione + minimalità; banca E1 in automatico (circuito resta S); automa di E3 in automatico.
-  - Fatto insieme all'1: `src/engine/seq-correct.ts`, campi `fsmTable`/`encoding`/`triangle`; E3 automa confrontato per nome (stati = codici). Collaudato nel browser (bank:e1-01).
-- [x] 3. MUX / ROM / PLA: campi d'input, verifica per simulazione, numero minimo di MUX nel motore; banca E2-MSI in automatico.
-  - `src/engine/msi-correct.ts` (`minMux2` = ricerca esaustiva, selettori anche uscite di MUX); campi `muxNet`/`pla`, ROM = griglia; rubrica E2 + `e2.real.content`/`e2.real.products`. Collaudato nel browser (bank:e2-13).
-- [x] 4. Minimizzazione di automi: motore con tabella triangolare (UAC-ENG-14) + esercizio con tabella triangolare verificabile.
-  - Motore `src/engine/fsm-min.ts` (subagent); generatore `fsm-min` (rubrica `FSMMIN`, solo allenamento, campo `triangle`). Collaudato nel browser (gen:fsm-min:2:5).
-- [x] 5. Collaudo nel browser (allenamento e simulazione) e test per UAC-COR-9/10, UAC-ENG-13/14.
-  - Test: `seq-synthesis-correct`, `msi-correct`, `fsm-min`, `fsm-equiv` (proprietà); simulazione con E1 strutturato e larghezza mobile verificate nel browser. Build 149,5 KB gzip.
+- [ ] (da compilare all'avvio della fase)
 
 ## Decisioni prese (non ridiscutere)
 
@@ -71,17 +63,18 @@
 
 ## Problemi aperti / debito tecnico
 
-- Push su GitHub: solo con conferma dell'utente. Pushato fino alla chiusura della Fase 4 (`5215319`, CI verde e deploy su Pages, 01/12/2026); questo aggiornamento del handoff è solo locale.
+- Push su GitHub: solo con conferma dell'utente. Pushato fino alla chiusura della Fase 4 (`5215319`, CI verde e deploy su Pages, 01/12/2026); la **Fase 5 è solo locale** (da pushare con conferma).
 - Non verificato in pratica che un test rosso blocchi il deploy (UAC-PLT-7): dedotto dal workflow (`deploy` needs `build`).
 - Passaggi di `addHalf`/`subHalf`: le mantisse mostrate hanno larghezze diverse tra un passo e l'altro (cosmetico, visibile nella soluzione E5).
-- E2 senza MUX: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
+- E2 senza realizzazione: la parte "realizzazione" della rubrica è omessa e le altre riscalate → punti delle parti non interi (es. 2,06 pt).
 - Le spiegazioni passo-passo della semplificazione E6 sono generiche (forma minima dai motori, non la catena di teoremi): i passaggi si autovalutano.
 - Export/import JSON verificati solo dai test di storage (round-trip), non cliccati nel browser (il download crea un file).
 - Senza test automatici (verificati solo nel browser): anteprima espressioni (COR-2), checklist di autovalutazione (COR-6), pannello Teoria (THE-3), leggibilità e zoom delle figure su mobile (FIG-1). UAC-TRN-3 verificato su dati di test, non su uno storico reale.
 - Diagramma degli automi (`src/figures/fsm.ts`): con 4+ stati e molte transizioni le etichette al centro si affollano (leggibile ma migliorabile: layout o etichette sfalsate).
 - E3: rilevato solo "riga errata" nella tabella; l'errore "equazione caratteristica del FF sbagliata" (`e3.tab.charff`) non è riconosciuto in automatico. Il generatore E3 non usa FF SR.
 - E4 da figura: manca la variante d'esame "realizza f con due livelli di MUX 2-a-1" (esame 02/2026).
-- E1: "condizione interpretata male" / "sovrapposizioni non gestite" non si distinguono in automatico (contano come transizioni/uscite errate); "FF diverso da quello richiesto" non può capitare (pin fissi). Realizzazioni all-NAND e a porte di E2 restano in autovalutazione.
+- E1: "condizione interpretata male" / "sovrapposizioni non gestite" non si distinguono in automatico (contano come transizioni/uscite errate, stima via mappatura degli stati); "FF diverso da quello richiesto" non può capitare (pin fissi). Realizzazioni all-NAND e a porte di E2 restano in autovalutazione.
+- Fase 5: PLA e ROM verificate solo dai test (nel browser provati E1, rete di MUX, tabella triangolare, simulazione); input dell'automa scomodo con molti stati (una cella per simbolo).
 - Originalità: le figure PLA/circuito degli esami non sono nel testo estratto e non sono state confrontate con la banca (rischio basso: gli esercizi PLA della banca sono sintesi di funzioni diverse).
 - Fase 4: manca la **simulazione reale cronometrata** (2 h 30) come prova d'uso: da fare dall'utente.
 - Senza test automatici (verificati solo nel browser): timer, salvataggio automatico al ricaricamento, pausa, consegna allo scadere (EXM-3/4), grafico dei voti.
@@ -91,7 +84,8 @@
 
 ## Note per la prossima sessione
 
-- Fase 5: oggi E1 (banca `content/bank/e1.ts`, `buildSeqSynthesis`) e l'automa di E3 sono in autovalutazione (`grading: 'self'`); in simulazione le parti S partono da «non svolta». Un nuovo tipo di campo/check va gestito in `src/engine/answers.ts`, `correct.ts` (`itemsOf`) e `src/ui/components/fields.tsx`; `correctExercise` lo userà in allenamento, ripasso e simulazione senza altre modifiche.
+- Nuovo tipo di campo/check: `src/engine/exercise.ts`, `answers.ts` (parse), `correct.ts` (`itemsOf`), `src/generators/validate.ts` (`checkFields`), `src/ui/components/fields.tsx` e `ExpectedValue` in `ExerciseView.tsx` (soluzione attesa). Campi a righe variabili usano `<id>.n` (`fsmRowCount`, `listCount`).
+- Fase 6 (P2): nuovi argomenti vanno in `content/topics.ts`, `KINDS` in `src/ui/catalog.ts` e, se serve una rubrica fuori esame, come `CONV`/`FSMMIN` in `content/rubric.ts`.
 - Ogni salvataggio di tentativo passa da `recordAttempt` (`src/ui/attempt.ts`): storico + coda di ripasso, in serie. Non chiamare `store.putAttempt` direttamente dalla UI, o il ripasso non si aggiorna.
 - Modalità esame di `ExerciseView`: prop `exam` (risposte e autovalutazione controllate dalla pagina `Exam.tsx`).
 - Il browser di anteprima contiene dati di prova della Fase 4 (simulazioni, tentativi, ripassi retrodatati): azzerarli dalla pagina Statistiche se disturbano.
@@ -100,10 +94,11 @@
 - I subagent `content-writer` lasciano a volte script temporanei (es. `tmp_s/`, `tmp-explore.ts`, `content/theory/tmp_seq/`) e possono lasciare comandi di shell appesi (fermarli con TaskStop): controllare `git status` prima del commit.
 - I test vanno in `src/**/*.test.ts` o `content/**/*.test.ts`. Niente `@types/node`: per leggere sorgenti nei test usare l'import `?raw` di Vite, non `node:fs`.
 - Node 22: `Math.f16round` non esiste (il test IEEE usa un riferimento RNE proprio).
-- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~20 s (496 test): per iterare lanciare solo il file interessato.
+- Il test di proprietà di `minimize` dura ~3 s, la suite completa ~25 s (533 test): per iterare lanciare solo il file interessato.
 - `gh` non è installato; git usa Git Credential Manager (HTTPS). Esito delle run CI leggibile senza login: `curl -s "https://api.github.com/repos/Am3b4/Architettura_Allenamento_M-Z/actions/runs?per_page=1"`.
 - Preview locale: `.claude/launch.json` (config `dev`, porta 5173); la pagina è sotto `/Architettura_Allenamento_M-Z/`, non `/`.
-- In heredoc bash i backslash nelle regex JS si perdono: per file con `\` usare lo strumento Edit/Write. Mai `cat > file` senza heredoc (resta appeso su stdin).
+- In heredoc bash i backslash nelle regex JS si perdono: per file con `\` usare lo strumento Edit/Write. Mai `cat > file` senza heredoc (resta appeso su stdin). Heredoc con molti apici/backtick (TSX) può rompersi: scrivere lo script in un file temporaneo e lanciarlo.
+- Nei test con generatore LCG usare i bit alti (`(s >>> 16) % n`): i bit bassi alternano e falsano i test di proprietà.
 - I testi estratti dai PDF sono in `.local/testi/` e il digest compatto degli esami in `.local/esami-digest.md` (cartella ignorata da git). Le figure degli esami non sono nel testo: per vederle renderizzare la pagina del PDF con PyMuPDF (`fitz`).
 - Nei testi estratti le espressioni booleane con soprassegno sono illeggibili: guardare il PDF se servono.
 
@@ -117,3 +112,4 @@
 | 2 — Prima versione usabile | 30/11/2026 | `8aef54e` (pushato, CI verde) | Tassonomia, modello esercizio e correttore, 6 generatori, banca E2 (10), storage IndexedDB, pagine Allenamento/Teoria/Statistiche, 8 schede di teoria; 313 test; phase-verifier OK (TRN-1/3, THE-5 completati con test in chiusura) |
 | 3 — Tipologie sequenziali e figure | 01/12/2026 | `9e21d8b` (pushato) | Renderer SVG netlist/automi, figure con zoom, E4 da figura, E3 generato, banca E1 (12) ed E2 MSI (6), teoria msi/ff/fsm/seq; 463 test; phase-verifier OK (FIG-1 verificato a mano nel browser, PLT-3 allineato in UAC.md) |
 | 4 — MVP completo | 01/12/2026 | `5215319` (pushato, CI verde) | Simulazione E1–E6 (distribuzioni reali, DSA, timer, autosave, voto), schema v2, ripasso Leitner, statistiche con andamento voti e backup, test ancore teoria; 496 test; phase-verifier OK (REV-4 segnato parziale per errore: il `topic` della voce è già la teoria del criterio) |
+| 5 — Correzione automatica dei sequenziali | 01/12/2026 | `b26aca4` + chiusura (solo locale) | E1 strutturato (automa per equivalenza, errore propagato, equazioni per simulazione), automa E3 per nome, MUX/ROM/PLA per simulazione + minimo MUX, minimizzazione automi con tabella triangolare (`fsm-min`, FSMMIN); 533 test; phase-verifier OK (COR-9/10, ENG-13/14 soddisfatti) |
