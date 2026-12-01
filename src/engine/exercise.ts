@@ -58,7 +58,24 @@ export type AnswerField =
    * Triangular table of state pairs (minimisation of automata): sub-key `T.<a>|<b>` =
    * 'x' (distinguishable) or '=' (equivalent), pairs of `states` with a before b.
    */
-  | (FieldBase & { kind: 'triangle'; states: string[] });
+  | (FieldBase & { kind: 'triangle'; states: string[] })
+  /**
+   * Network of multiplexers with `selectWidth` selectors each; the output is the last MUX.
+   * `select` = fixed selectors of a single MUX. Sub-keys: `M.n`, `M.<k>.sel` ("a, b"),
+   * `M.<k>.d<i>` = 0, 1, a literal or the output of an earlier MUX ("M1", "M1'").
+   */
+  | (FieldBase & {
+      kind: 'muxNet';
+      vars: string[];
+      selectWidth: number;
+      select?: string[];
+      maxMux: number;
+    })
+  /**
+   * PLA: products of the AND plane and OR plane. Sub-keys: `P.n`, `P.<k>.and` (product of
+   * literals, e.g. "a b'"), `P.<k>.<output>` = '1' if the product is OR-ed into that output.
+   */
+  | (FieldBase & { kind: 'pla'; inputs: string[]; outputs: string[]; maxProducts: number });
 
 export type FieldKind = AnswerField['kind'];
 
@@ -175,7 +192,18 @@ export type Check =
       items: { field: string; signal: string }[];
     }
   /** Minimisation of `fsm`: triangular table ('triangle') and number of states ('integer'). */
-  | { kind: 'fsmMinimize'; fsm: Fsm; tableField: string; countField?: string };
+  | { kind: 'fsmMinimize'; fsm: Fsm; tableField: string; countField?: string }
+  /** MUX network ('muxNet') realising `f`, simulated; `minMux` = minimum number of MUX. */
+  | { kind: 'muxRealization'; field: string; f: BoolFunction; minMux: number }
+  /** ROM content ('truthTable' over the address) realising each function. */
+  | { kind: 'romRealization'; field: string; functions: Record<string, BoolFunction> }
+  /** PLA planes ('pla') realising each function with at most `minProducts` products. */
+  | {
+      kind: 'plaRealization';
+      field: string;
+      functions: Record<string, BoolFunction>;
+      minProducts: number;
+    };
 
 /**
  * Reference solution of a sequential synthesis, shared by its checks: designed automaton,

@@ -11,7 +11,7 @@ import {
 } from '../../engine/correct';
 import type { AnswerField, Answers, Exercise, ExercisePart } from '../../engine/exercise';
 import type { PartGrade, ResolvedPart } from '../../engine/grading';
-import { parseBool, toDisplay } from '../../engine/bool';
+import { formatBool, parseBool, toDisplay } from '../../engine/bool';
 import type { Attempt, AttemptMode } from '../../storage';
 import { rubricOf } from '../catalog';
 import { buildAttempt, recordAttempt } from '../attempt';
@@ -88,6 +88,35 @@ function ExpectedValue(props: { field: AnswerField; expected: Answers }) {
             .join(', ')}
         </span>
       );
+    case 'muxNet': {
+      const p = parseField(field, expected);
+      if (p.status !== 'ok' || p.value.kind !== 'muxNet') return <span>—</span>;
+      return (
+        <span class="mono">
+          {p.value.muxes.map((m, k) => (
+            <span key={k} style={{ display: 'block' }}>
+              M{k + 1}: selettori {m.select.join(', ')};{' '}
+              {m.data.map((d, i) => `d${i} = ${formatBool(d)}`).join(', ')}
+            </span>
+          ))}
+        </span>
+      );
+    }
+    case 'pla': {
+      const p = parseField(field, expected);
+      if (p.status !== 'ok' || p.value.kind !== 'pla') return <span>—</span>;
+      const { products, or } = p.value;
+      return (
+        <span class="mono">
+          {products.map((t, k) => `P${k + 1} = ${formatBool(t)}`).join(', ')}
+          {field.outputs.map((o) => (
+            <span key={o} style={{ display: 'block' }}>
+              {o} = {(or[o] ?? []).map((k) => `P${k + 1}`).join(' + ') || '0'}
+            </span>
+          ))}
+        </span>
+      );
+    }
     case 'triangle':
       return (
         <span class="mono">

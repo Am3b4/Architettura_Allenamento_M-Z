@@ -5,6 +5,7 @@
 import { parseBool, parseIndexList, variables } from './bool';
 import type { AnswerField, Answers } from './exercise';
 import { parseHalf } from './ieee754';
+import { isProduct, muxName, type MuxSpec } from './msi-correct';
 import { parseInBase } from './numbers';
 import type { BoolExpr, Fsm, ParseResult, Tri } from './types';
 
@@ -24,7 +25,10 @@ export type FieldValue =
   /** Code of each state of the automaton field (all states coded). */
   | { kind: 'encoding'; codes: Record<string, string> }
   /** Pair key (`a|b`) → 'x' (distinguishable) or '=' (equivalent). */
-  | { kind: 'triangle'; cells: Record<string, string> };
+  | { kind: 'triangle'; cells: Record<string, string> }
+  | { kind: 'muxNet'; muxes: MuxSpec[] }
+  /** Products of the AND plane; `or[output]` = indices of its products. */
+  | { kind: 'pla'; products: BoolExpr[]; or: Record<string, number[]> };
 
 export type FieldParse =
   | { status: 'empty' }
@@ -298,6 +302,86 @@ function parseTriangle(
   return { status: 'ok', value: { kind: 'triangle', cells } };
 }
 
+// ---------------------------------------------------------------- MUX / PLA
+
+/** Number of rows (MUX, products) of a list field: `<id>.n`, at least 1. */
+export function listCount(id: string, answers: Answers, max = 16): number {
+  const n = Number(answers[`${id}.n`] ?? '1');
+  return Number.isInteger(n) && n > 0 ? Math.min(n, max) : 1;
+}
+
+function parseMuxNet(
+  field: Extract<AnswerField, { kind: 'muxNet' }>,
+  answers: Answers,
+): FieldParse {
+  const { id, vars, selectWidth } = field;
+  const n = field.select ? 1 : listCount(id, answers, field.maxMux);
+  const get = (k: number, c: string) => (answers[`${id}.${k}.${c}`] ?? '').trim();
+  const size = 1 << selectWidth;
+  const anything = Array.from({ length: n }, (_, k) =>
+    [get(k, 'sel'), ...Array.from({ length: size }, (_, i) => get(k, `d${i}`))].some(Boolean),
+  ).some(Boolean);
+  if (!anything) return EMPTY;
+  const muxes: MuxSpec[] = [];
+  for (let k = 0; k < n; k++) {
+    const name = muxName(k);
+    const select =
+      field.select ??
+      get(k, 'sel')
+        .split(/[\s,;]+/)
+        .filter(Boolean);
+    if (select.length !== selectWidth)
+      return invalid(`${name}: servono ${selectWidth} selettor${selectWidth > 1 ? 'i' : 'e'}.`);
+    const earlier = Array.from({ length: k }, (_, j) => muxName(j));
+    const unknown = select.filter((s) => !vars.includes(s) && !earlier.includes(s));
+    if (unknown.length)
+      return invalid(
+        `${name}: selettore non valido ${unknown.join(', ')} (variabile o uscita di un MUX precedente).`,
+      );
+    if (new Set(select).size !== select.length) return invalid(`${name}: selettori ripetuti.`);
+    const data: BoolExpr[] = [];
+    for (let i = 0; i < size; i++) {
+      const text = get(k, `d${i}`);
+      if (!text) return invalid(`${name}: manca il dato d${i}.`);
+      const r = parseBool(text);
+      if (!r.ok) return invalid(`${name}, d${i}: ${r.error}`);
+      const bad = variables(r.value).filter((v) => !vars.includes(v) && !earlier.includes(v));
+      if (bad.length)
+        return invalid(
+          `${name}, d${i}: ${bad.join(', ')} non è una variabile né l’uscita di un MUX precedente.`,
+        );
+      data.push(r.value);
+    }
+    muxes.push({ select, data });
+  }
+  return { status: 'ok', value: { kind: 'muxNet', muxes } };
+}
+
+function parsePla(field: Extract<AnswerField, { kind: 'pla' }>, answers: Answers): FieldParse {
+  const { id } = field;
+  const n = listCount(id, answers, field.maxProducts + 4);
+  const products: BoolExpr[] = [];
+  const or: Record<string, number[]> = Object.fromEntries(field.outputs.map((o) => [o, []]));
+  for (let k = 0; k < n; k++) {
+    const text = (answers[`${id}.${k}.and`] ?? '').trim();
+    const outs = field.outputs.filter((o) => answers[`${id}.${k}.${o}`] === '1');
+    if (!text) {
+      if (outs.length) return invalid(`Prodotto ${k + 1}: scrivi il prodotto del piano AND.`);
+      continue;
+    }
+    const r = parseBool(text);
+    if (!r.ok) return invalid(`Prodotto ${k + 1}: ${r.error}`);
+    const bad = variables(r.value).filter((v) => !field.inputs.includes(v));
+    if (bad.length) return invalid(`Prodotto ${k + 1}: variabile non prevista ${bad.join(', ')}.`);
+    if (!isProduct(r.value))
+      return invalid(`Prodotto ${k + 1}: nel piano AND va un prodotto di letterali.`);
+    for (const o of outs) or[o]!.push(products.length);
+    products.push(r.value);
+  }
+  if (!products.length) return EMPTY;
+  return { status: 'ok', value: { kind: 'pla', products, or } };
+}
+
 /** Parses one field of an exercise from the answers (empty / invalid / ok). */
 export function parseField(field: AnswerField, answers: Answers): FieldParse {
   if (field.kind === 'ieee') return parseIeee(field.id, answers);
@@ -305,6 +389,8 @@ export function parseField(field: AnswerField, answers: Answers): FieldParse {
   if (field.kind === 'fsmTable') return parseFsmTable(field, answers);
   if (field.kind === 'encoding') return parseEncoding(field, answers);
   if (field.kind === 'triangle') return parseTriangle(field, answers);
+  if (field.kind === 'muxNet') return parseMuxNet(field, answers);
+  if (field.kind === 'pla') return parsePla(field, answers);
   const text = (answers[field.id] ?? '').trim();
   if (text === '') return EMPTY;
   switch (field.kind) {

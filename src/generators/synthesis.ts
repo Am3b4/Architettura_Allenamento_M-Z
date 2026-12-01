@@ -1,11 +1,12 @@
-// Reusable builder for "combinational synthesis" exercises (rubric E2, without the MUX
-// part): truth table, minimal SOP and minimal POS of one or more outputs. Used by the
+// Reusable builder for "combinational synthesis" exercises (rubric E2): truth table,
+// minimal SOP and minimal POS of one or more outputs, optional realisation (MUX/ROM/PLA). Used by the
 // parametric generator `comb-synth` and by the curated bank. All solution data comes
 // from the engines (bool.ts, minimize.ts), never typed by hand.
 
 import { canonical, formatBool, fromPatterns, functionFromTable } from '../engine/bool';
 import { simulateComb, validateNetlist } from '../engine/circuit';
-import type { Difficulty, Exercise, ExercisePart } from '../engine/exercise';
+import type { Answers, Difficulty, Exercise, ExercisePart } from '../engine/exercise';
+import { minMux2, muxNetOf } from '../engine/msi-correct';
 import type { TopicId } from '../engine/grading';
 import { minimizePos, minimizeSop } from '../engine/minimize';
 import type { BoolFunction, Netlist, Step, Tri } from '../engine/types';
@@ -39,7 +40,106 @@ export interface SynthesisSpec {
     /** Extra solution steps (choice of the selectors, residues, ROM words…). */
     steps?: Step[];
     topics?: TopicId[];
+    /** Single MUX whose selectors are given by the statement (not chosen by the student). */
+    fixedSelect?: boolean;
   };
+}
+
+/**
+ * Automatic correction of the realisation (UAC-COR-10) when the netlist is a network of MUX
+ * (plus NOT gates) for one output, a ROM or a PLA; null otherwise (self-assessed).
+ */
+function autoRealization(
+  netlist: Netlist,
+  funcs: Record<string, BoolFunction>,
+  fixedSelect: boolean,
+): Pick<ExercisePart, 'fields' | 'check' | 'expected'> | null {
+  const comps = netlist.components;
+  const only = (kinds: string[]) =>
+    comps.every((c) => kinds.includes(c.kind === 'gate' ? `gate:${c.type}` : c.kind));
+  const bitCol = (words: string[], k: number) => words.map((w) => w[k]!).join('');
+  if (comps.length === 1 && comps[0]!.kind === 'rom') {
+    const rom = comps[0]!;
+    return {
+      fields: [
+        {
+          id: 'ROM',
+          label: `Contenuto della ROM (indirizzo ${rom.address.join(' ')})`,
+          kind: 'truthTable',
+          vars: [...rom.address],
+          outputs: [...rom.outputs],
+          allowDc: false,
+        },
+      ],
+      check: {
+        kind: 'romRealization',
+        field: 'ROM',
+        functions: Object.fromEntries(rom.outputs.map((o) => [o, funcs[o]!])),
+      },
+      expected: Object.fromEntries(rom.outputs.map((o, k) => [`ROM.${o}`, bitCol(rom.words, k)])),
+    };
+  }
+  if (comps.length === 1 && comps[0]!.kind === 'pla') {
+    const pla = comps[0]!;
+    const expected: Answers = { 'PLA.n': String(pla.andPlane.length) };
+    pla.andPlane.forEach((pat, k) => {
+      expected[`PLA.${k}.and`] = formatBool(fromPatterns([pat], pla.inputs, 'sop'));
+      pla.outputs.forEach((o, j) => {
+        if (pla.orPlane[j]!.includes(k)) expected[`PLA.${k}.${o}`] = '1';
+      });
+    });
+    return {
+      fields: [
+        {
+          id: 'PLA',
+          label: 'Piani della PLA',
+          kind: 'pla',
+          inputs: [...pla.inputs],
+          outputs: [...pla.outputs],
+          maxProducts: pla.andPlane.length + 4,
+        },
+      ],
+      check: {
+        kind: 'plaRealization',
+        field: 'PLA',
+        functions: Object.fromEntries(pla.outputs.map((o) => [o, funcs[o]!])),
+        minProducts: pla.andPlane.length,
+      },
+      expected,
+    };
+  }
+  const muxComps = comps.filter((c) => c.kind === 'mux');
+  if (muxComps.length && only(['mux', 'gate:not']) && netlist.outputs.length === 1) {
+    const muxes = muxNetOf(netlist);
+    const width = muxes[0]!.select.length;
+    if (muxes.some((m) => m.select.length !== width)) return null;
+    const f = funcs[netlist.outputs[0]!]!;
+    const minMux = width === 1 ? minMux2(f) : muxes.length;
+    if (minMux < 1 || minMux > muxes.length)
+      throw new Error(`La rete di MUX usa ${muxes.length} MUX, il minimo è ${minMux}`);
+    const fixed = fixedSelect && muxes.length === 1 ? muxes[0]!.select : undefined;
+    const expected: Answers = { 'MUX.n': String(muxes.length) };
+    muxes.forEach((m, k) => {
+      expected[`MUX.${k}.sel`] = m.select.join(', ');
+      m.data.forEach((d, i) => (expected[`MUX.${k}.d${i}`] = formatBool(d)));
+    });
+    return {
+      fields: [
+        {
+          id: 'MUX',
+          label: `Rete di MUX ${1 << width}-a-1`,
+          kind: 'muxNet',
+          vars: [...netlist.inputs],
+          selectWidth: width,
+          ...(fixed ? { select: [...fixed] } : {}),
+          maxMux: Math.max(4, muxes.length + 2),
+        },
+      ],
+      check: { kind: 'muxRealization', field: 'MUX', f, minMux },
+      expected,
+    };
+  }
+  return null;
 }
 
 const column = (values: Tri[]) => values.map(String).join('');
@@ -166,12 +266,14 @@ export function buildSynthesis(spec: SynthesisSpec): Exercise {
           throw new Error(`${spec.id}: la realizzazione di ${o} sbaglia la riga ${row}`);
       }
     }
+    const auto = autoRealization(netlist, funcs, spec.realization.fixedSelect ?? false);
     parts.push({
       id: 'real',
       rubricPart: 'realizzazione',
       prompt: spec.realization.prompt,
-      fields: [],
-      grading: 'self',
+      fields: auto?.fields ?? [],
+      grading: auto ? 'auto' : 'self',
+      ...(auto ? { check: auto.check, expected: auto.expected } : {}),
       solution: [
         ...(spec.realization.steps ?? []),
         {

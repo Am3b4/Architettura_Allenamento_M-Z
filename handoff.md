@@ -22,7 +22,8 @@
 - [x] 1. Input strutturato E1: campo automa `fsmTable` (stati liberi), codifica `encoding`, tabella stati futuri ed eccitazione (griglie), equazioni per ogni ingresso FF e uscita; UI.
 - [x] 2. Correzione E1: automa per equivalenza (controesempio, conteggio transizioni/uscite errate, minimalità, modello); tabelle cella per cella con errore propagato; equazioni per simulazione + minimalità; banca E1 in automatico (circuito resta S); automa di E3 in automatico.
   - Fatto insieme all'1: `src/engine/seq-correct.ts`, campi `fsmTable`/`encoding`/`triangle`; E3 automa confrontato per nome (stati = codici). Collaudato nel browser (bank:e1-01).
-- [ ] 3. MUX / ROM / PLA: campi d'input, verifica per simulazione, numero minimo di MUX nel motore; banca E2-MSI in automatico.
+- [x] 3. MUX / ROM / PLA: campi d'input, verifica per simulazione, numero minimo di MUX nel motore; banca E2-MSI in automatico.
+  - `src/engine/msi-correct.ts` (`minMux2` = ricerca esaustiva, selettori anche uscite di MUX); campi `muxNet`/`pla`, ROM = griglia; rubrica E2 + `e2.real.content`/`e2.real.products`. Collaudato nel browser (bank:e2-13).
 - [ ] 4. Minimizzazione di automi: motore con tabella triangolare (UAC-ENG-14) + esercizio con tabella triangolare verificabile.
 - [ ] 5. Collaudo nel browser (allenamento e simulazione) e test per UAC-COR-9/10, UAC-ENG-13/14.
 

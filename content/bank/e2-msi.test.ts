@@ -121,7 +121,8 @@ describe('banca E2 con realizzazione (MUX/ROM/PLA)', () => {
       expect(validateExercise(ex, RUBRICS.E2)).toEqual([]);
       const last = ex.parts.at(-1)!;
       expect(last.rubricPart).toBe('realizzazione');
-      expect(last.grading).toBe('self');
+      expect(last.grading).toBe('auto'); // UAC-COR-10: MUX, ROM e PLA corretti in automatico
+      expect(last.fields).toHaveLength(1);
       expect(last.solution.at(-1)!.figure?.kind).toBe('netlist');
     },
   );

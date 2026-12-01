@@ -16,6 +16,7 @@ import {
 } from './detect-numbers';
 import type { Answers, Check, Exercise, ExercisePart, SeqRef } from './exercise';
 import { checkTriangularTable, minimizeFsm } from './fsm-min';
+import { detectMuxNet, detectPla, detectRomContent } from './msi-correct';
 import {
   columnFunction,
   detectAutomaton,
@@ -552,6 +553,41 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
       }
       return items;
     }
+    case 'muxRealization':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            if (a.kind !== 'muxNet') return wrong();
+            return detectMuxNet(a.muxes, check.f, { minMux: check.minMux });
+          },
+        },
+      ];
+    case 'romRealization':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            if (a.kind !== 'truthTable') return wrong();
+            return detectRomContent(check.functions, a.values);
+          },
+        },
+      ];
+    case 'plaRealization':
+      return [
+        {
+          fields: [check.field],
+          detect: (v) => {
+            const a = v(check.field);
+            if (a.kind !== 'pla') return wrong();
+            return detectPla(a.products, a.or, check.functions, {
+              minProducts: check.minProducts,
+            });
+          },
+        },
+      ];
     case 'equivalent':
     case 'equivalentEach':
       return (check.kind === 'equivalent' ? [check] : check.items).map((it) => ({

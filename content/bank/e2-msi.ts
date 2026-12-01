@@ -19,7 +19,13 @@ function make(spec: {
   inputs: string[];
   outputs: string[];
   fn: (row: number) => Tri[];
-  realization: { prompt: string; netlist: Netlist; steps: Step[]; topics: string[] };
+  realization: {
+    prompt: string;
+    netlist: Netlist;
+    steps: Step[];
+    topics: string[];
+    fixedSelect?: boolean;
+  };
 }): BankExercise {
   const { n, ...rest } = spec;
   const id = `bank:e2-${String(n).padStart(2, '0')}`;
@@ -123,6 +129,7 @@ Scrivi la tavola di verità (righe nell'ordine \`L2 L1 L0 E\`), ricava le forme 
   realization: {
     prompt:
       'Realizza `P` con un solo MUX 8-a-1 usando `L2, L1, L0` come selettori. Scrivi i residui d0…d7 e disegna lo schema.',
+    fixedSelect: true,
     topics: ['msi.mux'],
     steps: [
       {

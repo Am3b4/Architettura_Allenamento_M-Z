@@ -3,7 +3,7 @@
 // Answers record (see src/engine/exercise.ts); format errors are shown live and are
 // never counted as mistakes.
 
-import { fsmRowCount, parseField, stateNamesOf } from '../../engine/answers';
+import { fsmRowCount, listCount, parseField, stateNamesOf } from '../../engine/answers';
 import { parseBool, toDisplay } from '../../engine/bool';
 import type { AnswerField, Answers } from '../../engine/exercise';
 import { FigureView } from './FigureView';
@@ -547,6 +547,201 @@ function TriangleField(props: FieldProps<Extract<AnswerField, { kind: 'triangle'
   );
 }
 
+/** Shifts rows k+1.. of a list field up by one and decrements `<id>.n`. */
+function removeListRow(
+  id: string,
+  n: number,
+  k: number,
+  cols: string[],
+  answers: Answers,
+  onChange: (key: string, value: string) => void,
+) {
+  for (let j = k; j < n - 1; j++)
+    for (const c of cols) onChange(`${id}.${j}.${c}`, answers[`${id}.${j + 1}.${c}`] ?? '');
+  for (const c of cols) onChange(`${id}.${n - 1}.${c}`, '');
+  onChange(`${id}.n`, String(Math.max(1, n - 1)));
+}
+
+/** Network of multiplexers: selectors and data inputs of each MUX (the last is the output). */
+function MuxNetField(props: FieldProps<Extract<AnswerField, { kind: 'muxNet' }>>) {
+  const { field, answers, onChange, disabled } = props;
+  const id = fid(field.id);
+  const err = errorOf(field, answers);
+  const fixed = field.select;
+  const n = fixed ? 1 : listCount(field.id, answers, field.maxMux);
+  const size = 1 << field.selectWidth;
+  const cols = ['sel', ...Array.from({ length: size }, (_, i) => `d${i}`)];
+  const key = (k: number, c: string) => `${field.id}.${k}.${c}`;
+  const text = (k: number, c: string, label: string, size: number, placeholder = '') => (
+    <input
+      type="text"
+      class="mono"
+      size={size}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck={false}
+      aria-label={label}
+      placeholder={placeholder}
+      value={answers[key(k, c)] ?? ''}
+      disabled={disabled}
+      onInput={(e) => onChange(key(k, c), e.currentTarget.value)}
+    />
+  );
+  return (
+    <fieldset class="field" aria-describedby={err ? `${id}-err` : undefined}>
+      <legend>
+        <Md src={field.label} inline /> <Verdict verdict={props.verdict} />
+      </legend>
+      <p class="hint">
+        Dati: <kbd>0</kbd>, <kbd>1</kbd>, una variabile o la sua negata (<kbd>c'</kbd>)
+        {fixed ? (
+          ''
+        ) : (
+          <>
+            , oppure l’uscita di un MUX precedente (<kbd>M1</kbd>, <kbd>M1'</kbd>)
+          </>
+        )}
+        .
+        {fixed
+          ? ` Selettori: ${fixed.join(', ')} (il primo è il più significativo).`
+          : ' Selettori: variabili o uscite di MUX precedenti, il primo è il più significativo. L’uscita è l’ultimo MUX.'}
+      </p>
+      {Array.from({ length: n }, (_, k) => (
+        <div class="mux-box" key={k}>
+          <div class="ieee-row">
+            <strong class="mono">M{k + 1}</strong>
+            {!fixed && (
+              <label class="ieee-part">
+                <span>Selettor{field.selectWidth > 1 ? 'i' : 'e'}</span>
+                {text(k, 'sel', `Selettori di M${k + 1}`, 8, field.selectWidth > 1 ? 'a, b' : 'a')}
+              </label>
+            )}
+            {Array.from({ length: size }, (_, i) => (
+              <label class="ieee-part" key={i}>
+                <span class="mono">d{i}</span>
+                {text(k, `d${i}`, `M${k + 1}, dato d${i}`, 4)}
+              </label>
+            ))}
+            {!fixed && n > 1 && !disabled && (
+              <button
+                type="button"
+                class="link-btn"
+                aria-label={`Elimina M${k + 1}`}
+                onClick={() => removeListRow(field.id, n, k, cols, answers, onChange)}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+      {!fixed && !disabled && n < field.maxMux && (
+        <button
+          type="button"
+          class="link-btn"
+          onClick={() => onChange(`${field.id}.n`, String(n + 1))}
+        >
+          + Aggiungi MUX
+        </button>
+      )}
+      <FormatError id={id} error={err?.error} />
+    </fieldset>
+  );
+}
+
+/** PLA: one row per product of the AND plane, one checkbox per output of the OR plane. */
+function PlaField(props: FieldProps<Extract<AnswerField, { kind: 'pla' }>>) {
+  const { field, answers, onChange, disabled } = props;
+  const id = fid(field.id);
+  const err = errorOf(field, answers);
+  const n = listCount(field.id, answers, field.maxProducts);
+  const cols = ['and', ...field.outputs];
+  const key = (k: number, c: string) => `${field.id}.${k}.${c}`;
+  return (
+    <fieldset class="field" aria-describedby={err ? `${id}-err` : undefined}>
+      <legend>
+        <Md src={field.label} inline /> <Verdict verdict={props.verdict} />
+      </legend>
+      <p class="hint">
+        Un prodotto di letterali per riga (es. <kbd>{field.inputs.slice(0, 2).join('')}'</kbd>);
+        spunta le uscite che lo usano nel piano OR. Variabili: {field.inputs.join(', ')}.
+      </p>
+      <div class="scroll-x">
+        <table class="tt fsm-grid">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Piano AND</th>
+              {field.outputs.map((o) => (
+                <th scope="col" class="tt-out" key={o}>
+                  {o}
+                </th>
+              ))}
+              <th scope="col">
+                <span class="sr-only">Azioni</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: n }, (_, k) => (
+              <tr key={k}>
+                <td class="muted">P{k + 1}</td>
+                <td>
+                  <input
+                    type="text"
+                    class="mono"
+                    size={10}
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck={false}
+                    aria-label={`Prodotto P${k + 1}`}
+                    value={answers[key(k, 'and')] ?? ''}
+                    disabled={disabled}
+                    onInput={(e) => onChange(key(k, 'and'), e.currentTarget.value)}
+                  />
+                </td>
+                {field.outputs.map((o) => (
+                  <td class="tt-out" key={o}>
+                    <input
+                      type="checkbox"
+                      aria-label={`P${k + 1} nell'uscita ${o}`}
+                      checked={answers[key(k, o)] === '1'}
+                      disabled={disabled}
+                      onChange={(e) => onChange(key(k, o), e.currentTarget.checked ? '1' : '')}
+                    />
+                  </td>
+                ))}
+                <td>
+                  {n > 1 && !disabled && (
+                    <button
+                      type="button"
+                      class="link-btn"
+                      aria-label={`Elimina P${k + 1}`}
+                      onClick={() => removeListRow(field.id, n, k, cols, answers, onChange)}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!disabled && n < field.maxProducts && (
+        <button
+          type="button"
+          class="link-btn"
+          onClick={() => onChange(`${field.id}.n`, String(n + 1))}
+        >
+          + Aggiungi prodotto
+        </button>
+      )}
+      <FormatError id={id} error={err?.error} />
+    </fieldset>
+  );
+}
+
 const BASE_NAME: Record<number, string> = {
   2: 'binario',
   8: 'ottale',
@@ -586,6 +781,10 @@ export function FieldInput(props: FieldProps) {
       return <EncodingField {...props} field={f} />;
     case 'triangle':
       return <TriangleField {...props} field={f} />;
+    case 'muxNet':
+      return <MuxNetField {...props} field={f} />;
+    case 'pla':
+      return <PlaField {...props} field={f} />;
     case 'sequence':
       return (
         <TextField
