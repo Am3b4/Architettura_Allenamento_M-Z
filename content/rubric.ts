@@ -739,7 +739,70 @@ const CONV: ExamRubric = {
 };
 
 /** Rubriche per tipologia d'esame (E6-ca2 = variante "Complemento a 2" di E6) e di allenamento. */
-export const RUBRICS = { E1, E2, E3, E4, E5, E6, 'E6-ca2': E6_CA2, CONV } satisfies Record<
+const FSMMIN: ExamRubric = {
+  id: 'FSMMIN',
+  title: 'Minimizzazione di automi',
+  unit: 'percent',
+  points: 4,
+  parts: [
+    {
+      id: 'tabella',
+      label: 'Tabella triangolare e numero di stati',
+      weight: 60,
+      items: [
+        {
+          id: 'fmin.cell',
+          label: 'Coppia di stati decisa male nella tabella triangolare',
+          penalty: 10,
+          perOccurrence: true,
+          max: 40,
+          theory: 'fsm.min',
+        },
+        {
+          id: 'fmin.count',
+          label: 'Numero di stati dell’automa minimo errato',
+          penalty: 20,
+          theory: 'fsm.min',
+        },
+      ],
+    },
+    {
+      id: 'automa',
+      label: 'Automa minimo',
+      weight: 40,
+      items: [
+        {
+          id: 'fmin.aut.transition',
+          label: 'Transizione errata',
+          penalty: 10,
+          perOccurrence: true,
+          theory: 'fsm.min',
+        },
+        {
+          id: 'fmin.aut.output',
+          label: 'Uscita errata',
+          penalty: 10,
+          perOccurrence: true,
+          theory: 'fsm.min',
+        },
+        {
+          id: 'fmin.aut.states',
+          label: 'Automa non minimo (stati equivalenti non fusi)',
+          penalty: 20,
+          theory: 'fsm.min',
+        },
+        {
+          id: 'fmin.aut.model',
+          label: 'Modello Mealy/Moore cambiato',
+          penalty: 20,
+          theory: 'fsm.moore',
+        },
+      ],
+    },
+  ],
+};
+
+export const RUBRICS = { E1, E2, E3, E4, E5, E6, 'E6-ca2': E6_CA2, CONV, FSMMIN } satisfies Record<
   string,
   ExamRubric
 >;

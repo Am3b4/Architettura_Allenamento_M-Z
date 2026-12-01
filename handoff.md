@@ -24,7 +24,8 @@
   - Fatto insieme all'1: `src/engine/seq-correct.ts`, campi `fsmTable`/`encoding`/`triangle`; E3 automa confrontato per nome (stati = codici). Collaudato nel browser (bank:e1-01).
 - [x] 3. MUX / ROM / PLA: campi d'input, verifica per simulazione, numero minimo di MUX nel motore; banca E2-MSI in automatico.
   - `src/engine/msi-correct.ts` (`minMux2` = ricerca esaustiva, selettori anche uscite di MUX); campi `muxNet`/`pla`, ROM = griglia; rubrica E2 + `e2.real.content`/`e2.real.products`. Collaudato nel browser (bank:e2-13).
-- [ ] 4. Minimizzazione di automi: motore con tabella triangolare (UAC-ENG-14) + esercizio con tabella triangolare verificabile.
+- [x] 4. Minimizzazione di automi: motore con tabella triangolare (UAC-ENG-14) + esercizio con tabella triangolare verificabile.
+  - Motore `src/engine/fsm-min.ts` (subagent); generatore `fsm-min` (rubrica `FSMMIN`, solo allenamento, campo `triangle`). Collaudato nel browser (gen:fsm-min:2:5).
 - [ ] 5. Collaudo nel browser (allenamento e simulazione) e test per UAC-COR-9/10, UAC-ENG-13/14.
 
 ## Decisioni prese (non ridiscutere)

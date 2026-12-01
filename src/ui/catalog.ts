@@ -18,6 +18,7 @@ export const KINDS: { rubricId: string; label: string; exam: string | null }[] =
   { rubricId: 'E6', label: 'Algebra di Boole', exam: 'E6' },
   { rubricId: 'E6-ca2', label: 'Complemento a 2', exam: 'E6' },
   { rubricId: 'CONV', label: 'Conversioni tra basi', exam: null },
+  { rubricId: 'FSMMIN', label: 'Minimizzazione di automi', exam: null },
 ];
 
 interface Source {

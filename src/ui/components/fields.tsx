@@ -542,7 +542,11 @@ function TriangleField(props: FieldProps<Extract<AnswerField, { kind: 'triangle'
           </tfoot>
         </table>
       </div>
-      <FormatError id={id} error={err?.error} />
+      <FormatError
+        id={id}
+        error={err && !err.error.startsWith('Tabella incompleta') ? err.error : undefined}
+      />
+      {err?.error.startsWith('Tabella incompleta') && <p class="hint">{err.error}</p>}
     </fieldset>
   );
 }
