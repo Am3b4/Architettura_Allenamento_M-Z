@@ -8,6 +8,7 @@ import type { ExamRubric } from '../engine/grading';
 
 function checkFields(check: NonNullable<Exercise['parts'][number]['check']>): string[] {
   switch (check.kind) {
+    case 'values':
     case 'convert':
     case 'halfEncode':
     case 'halfDecode':
@@ -82,6 +83,15 @@ export function validateExercise(ex: Exercise, rubric: ExamRubric): string[] {
     for (const id of checkFields(part.check))
       if (!fieldIds.has(id)) p(`part ${part.id}: check refers to unknown field ${id}`);
     const items = resolved[part.id]!.items;
+    if (part.check.kind === 'values') {
+      for (const it of part.check.items) {
+        for (const id of [it.errorId, ...(it.typical ?? []).map((t) => t.itemId)])
+          if (id && !items.some((i) => i.id === id)) p(`part ${part.id}: unknown item ${id}`);
+        for (const t of it.typical ?? [])
+          if (t.value === it.value)
+            p(`part ${part.id}: typical answer equals expected (${it.field})`);
+      }
+    }
     for (const id of part.selfItems ?? [])
       if (!items.some((i) => i.id === id)) p(`part ${part.id}: unknown self item ${id}`);
     if (!part.expected) {

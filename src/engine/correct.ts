@@ -14,7 +14,7 @@ import {
   detectTwosOverflow,
   detectTwosRepresentation,
 } from './detect-numbers';
-import type { Answers, Check, Exercise, ExercisePart, SeqRef } from './exercise';
+import type { Answers, Check, Exercise, ExercisePart, SeqRef, ValueItem } from './exercise';
 import { checkTriangularTable, minimizeFsm } from './fsm-min';
 import { detectMuxNet, detectPla, detectRomContent } from './msi-correct';
 import {
@@ -204,6 +204,51 @@ export function detectTruthColumn(f: BoolFunction, answer: Tri[], name: string):
   return { correct: errors.length === 0, wrong: rows.length > care / 2, errors, notes };
 }
 
+/** Normal form of a field value for the 'values' check. */
+export function valueKey(v: FieldValue): string {
+  switch (v.kind) {
+    case 'bits':
+    case 'choice':
+      return v.value;
+    case 'integer':
+    case 'real':
+      return String(v.value);
+    case 'sequence':
+      return v.symbols.join(',');
+    default:
+      throw new Error(`Field kind '${v.kind}' not supported by the 'values' check`);
+  }
+}
+
+/** Number of differing bits/symbols of two answers of the same shape, else null. */
+function diffCount(a: string, b: string): number | null {
+  const sa = a.includes(',') || b.includes(',') ? a.split(',') : [...a];
+  const sb = a.includes(',') || b.includes(',') ? b.split(',') : [...b];
+  if (sa.length !== sb.length) return null;
+  return sa.filter((x, i) => x !== sb[i]).length;
+}
+
+export function detectValue(got: string, it: ValueItem): Detection {
+  if (got === it.value) return ok();
+  const typical = it.typical?.find((t) => t.value === got);
+  if (typical) {
+    return {
+      correct: false,
+      wrong: false,
+      errors: [{ itemId: typical.itemId }],
+      notes: [typical.note],
+    };
+  }
+  if (!it.errorId) return wrong();
+  const n = it.perDiff ? diffCount(got, it.value) : null;
+  return {
+    correct: false,
+    wrong: false,
+    errors: [n && n > 1 ? { itemId: it.errorId, count: n } : { itemId: it.errorId }],
+    notes: n ? [`${n} ${n === 1 ? 'valore errato' : 'valori errati'}.`] : [],
+  };
+}
+
 function convertItem(field: string, value: number, raw: string, base: number): Item {
   return {
     fields: [field],
@@ -247,6 +292,11 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
     return 10;
   };
   switch (check.kind) {
+    case 'values':
+      return check.items.map((it) => ({
+        fields: [it.field],
+        detect: (v) => detectValue(valueKey(v(it.field)), it),
+      }));
     case 'convert':
       return check.items.map((it) =>
         convertItem(it.field, it.value, answers[it.field] ?? '', fieldBase(it.field)),

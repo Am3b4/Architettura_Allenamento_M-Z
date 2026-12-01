@@ -10,7 +10,7 @@
 | Ultimo aggiornamento | 01/12/2026 |
 | Fase completata | **Fase 5 — Correzione automatica dei sequenziali** |
 | **Prossima fase** | **Fase 6 — Argomenti P2** (UAC-THE-7; vedi `docs/PIANO.md`) |
-| Stato della fase in corso | non iniziata |
+| Stato della fase in corso | **Fase 6 in corso** |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,7 +19,12 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [ ] (da compilare all'avvio della fase)
+- [x] 1. Check generico `values` (valore atteso + errori tipici precalcolati) in modello, correttore, validazione e UI
+- [ ] 2. Motori `src/engine/codes.ts` (BCD, 2-su-5, ASCII, parità, Hamming) e `src/engine/registers.ts` (registri, contatori, interconnessione) con test
+- [ ] 3. Rubriche fuori esame COD, ARIT, REG, CNT, BUS + `KINDS` + argomenti in `content/topics.ts`
+- [ ] 4. Generatori: codici, sommatore/comparatore, registri, contatori, interconnessione
+- [ ] 5. Teoria `cod.md`, `reg.md` (+ sommatore a n bit e comparatore in `comb.md`), valori verificati dai test
+- [ ] 6. Esclusione dalla simulazione (test UAC-THE-8), originalità, verifica nel browser
 
 ## Decisioni prese (non ridiscutere)
 

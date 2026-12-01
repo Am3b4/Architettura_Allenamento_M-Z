@@ -235,3 +235,59 @@ describe('answers', () => {
     expect(r.unmapped).toEqual(['zzz.unknown']);
   });
 });
+
+describe("'values' check", () => {
+  const VAL: Exercise = {
+    id: 'test:values',
+    examType: null,
+    rubricId: 'CONV',
+    topics: ['num.base.convert'],
+    difficulty: 1,
+    points: 2,
+    title: 'Valori',
+    statement: '',
+    parts: [
+      {
+        id: 'a',
+        rubricPart: 'conversione',
+        prompt: '',
+        fields: [
+          { id: 'X', kind: 'bits', label: 'X', bits: 6 },
+          { id: 'S', kind: 'sequence', label: 'S', width: 2 },
+        ],
+        grading: 'auto',
+        check: {
+          kind: 'values',
+          items: [
+            {
+              field: 'X',
+              value: '101100',
+              typical: [{ value: '001101', itemId: 'conv.order', note: 'Bit in ordine inverso.' }],
+              errorId: 'conv.calc',
+              perDiff: true,
+            },
+            { field: 'S', value: '00,01,11' },
+          ],
+        },
+        solution: [],
+        topics: [],
+      },
+    ],
+  };
+  const rubric = resolveExercise(RUBRICS.CONV, VAL);
+  const ids = rubric.a!.items.map((i) => i.id);
+  const run = (answers: Answers) => correctPart(VAL, VAL.parts[0]!, answers, ids);
+
+  it('accepts the expected values', () => {
+    const c = run({ X: '101100', S: '00, 01, 11' });
+    expect(c.correct).toBe(true);
+  });
+
+  it('maps a typical answer, counts differing bits and plain wrong values', () => {
+    expect(run({ X: '001101', S: '00,01,11' }).errors).toEqual([{ itemId: 'conv.order' }]);
+    expect(run({ X: '100101', S: '00,01,11' }).errors).toEqual([{ itemId: 'conv.calc', count: 2 }]);
+    const c = run({ X: '101100', S: '00,01,10' });
+    expect(c.errors).toEqual([]);
+    expect(c.wrongShare).toBe(0.5);
+  });
+});

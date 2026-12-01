@@ -85,6 +85,14 @@ export type FieldKind = AnswerField['kind'];
  * Rubric item ids emitted depend on the exercise rubric (see correct.ts).
  */
 export type Check =
+  /**
+   * Generic exact answers (P2 drills: codes, registers, counters…): each field must equal
+   * `value`, in the field's normal form (bits as written, integer in base 10, choice value,
+   * sequence symbols joined by ','). Typical wrong answers, precomputed by the engines, map
+   * to a rubric item; any other wrong answer maps to `errorId` (counted once per differing
+   * bit/symbol with `perDiff`), or counts as plain wrong.
+   */
+  | { kind: 'values'; items: ValueItem[] }
   /** Base conversions (rubric 'CONV'): integer/bits fields that must equal `value`. */
   | { kind: 'convert'; items: { field: string; value: number }[] }
   /** Ca2: unsigned and/or two's complement reading of `bits` (rubric E6-ca2 "interpretazione"). */
@@ -204,6 +212,18 @@ export type Check =
       functions: Record<string, BoolFunction>;
       minProducts: number;
     };
+
+/** One field of a 'values' check. */
+export interface ValueItem {
+  field: string;
+  value: string;
+  /** Typical wrong answers (normal form) → rubric item id and an explanatory note. */
+  typical?: { value: string; itemId: string; note: string }[];
+  /** Rubric item for any other wrong answer. */
+  errorId?: string;
+  /** Count `errorId` once per differing bit/symbol (same length only; capped by the item max). */
+  perDiff?: boolean;
+}
 
 /**
  * Reference solution of a sequential synthesis, shared by its checks: designed automaton,
