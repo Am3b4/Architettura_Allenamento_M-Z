@@ -25,7 +25,7 @@
 - [ ] 4. Generatore E3 analisi sequenziale da figura (2–3 FF D/JK/T, stato iniziale, sequenza più breve): equazioni e tabella stati futuri automatiche, automa in autovalutazione
 - [ ] 5. Banca E1 (~12 esercizi originali, autovalutazione, soluzione completa con schema SVG)
 - [ ] 6. Esercizi MUX/ROM/PLA (E2/E4) in autovalutazione
-- [ ] 7. Teoria: schede `msi`, `ff`, `fsm`, `seq` (content-writer in parallelo) + originality-check
+- [x] 7. Teoria: schede `msi`, `ff`, `fsm`, `seq` (content-writer in parallelo) + originality-check — esempio ROM di `msi` rifatto dopo il controllo (coincideva con Lez. 21)
 - [ ] 8. Catalogo: tutte le 6 tipologie allenabili; verifica nel browser
 
 ## Decisioni prese (non ridiscutere)
