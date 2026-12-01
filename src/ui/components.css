@@ -588,3 +588,62 @@ table.tt th {
 .review-errors {
   margin: 4px 0 10px;
 }
+
+/* ---------------------------------------------------------------- statistics */
+.stats-split {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 760px) {
+  .stats-split {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+.vote-chart {
+  margin: 0;
+}
+.vote-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.vote-chart .grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.vote-chart .grid.pass {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+.vote-chart .tick {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.vote-chart .series {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.vote-chart .dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.vote-chart .tooltip rect {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.vote-chart .tooltip text {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.vote-chart .tooltip .strong {
+  fill: var(--text);
+  font-weight: 700;
+}
+.topic-stats li.weak {
+  border-left: 3px solid var(--ko);
+  padding-left: 6px;
+}

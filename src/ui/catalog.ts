@@ -59,6 +59,22 @@ export function trainableTopics(): TopicId[] {
   return [...set].filter((t) => topic(t)).sort((a, b) => a.localeCompare(b));
 }
 
+/**
+ * Topics to train for a topic (e.g. a weak topic or the theory of an error): the topic
+ * itself if it has exercises, otherwise its closest ancestor's trainable sub-topics
+ * ('num.ieee754.hex' → 'num.ieee754.*').
+ */
+export function trainingTopics(id: TopicId): TopicId[] {
+  const all = trainableTopics();
+  if (all.includes(id)) return [id];
+  for (let p = id; p.includes('.');) {
+    p = p.slice(0, p.lastIndexOf('.'));
+    const found = all.filter((t) => t === p || t.startsWith(`${p}.`));
+    if (found.length) return found;
+  }
+  return [];
+}
+
 export interface Selection {
   /** By training type (rubric ids) … */
   kinds?: string[];

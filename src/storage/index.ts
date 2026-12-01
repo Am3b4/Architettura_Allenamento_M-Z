@@ -4,6 +4,17 @@ export * from './types';
 export { openStore, memoryStore } from './db';
 export type { Store, ImportResult } from './db';
 export { migrateExport, migrateRecord, MIGRATIONS } from './migrations';
-export { topicStats, weakTopics, examTypeStats, errorCounts } from './stats';
+export {
+  topicStats,
+  weakTopics,
+  examTypeStats,
+  errorCounts,
+  topErrors,
+  timeByType,
+  voteTrend,
+  backupDue,
+  BACKUP_DAYS,
+  BACKUP_MIN_ATTEMPTS,
+} from './stats';
 export type { TopicStat, GroupStat } from './stats';
 export { applyAttempt, dueItems, endOfToday, isActive, sourceKey, BOX_DAYS } from './review';

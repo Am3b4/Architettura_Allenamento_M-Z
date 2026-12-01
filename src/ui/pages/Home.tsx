@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { dueItems, sourceKey, type ExamSession } from '../../storage';
+import { backupDue, dueItems, sourceKey, type ExamSession } from '../../storage';
 import { href, type RouteId } from '../router';
 import { getStore } from '../store';
 
@@ -18,13 +18,17 @@ const CARDS: { route: RouteId; title: string; text: string }[] = [
 function Status() {
   const [due, setDue] = useState(0);
   const [open, setOpen] = useState<ExamSession | null>(null);
+  const [backup, setBackup] = useState(false);
   useEffect(() => {
     void getStore().then(async (s) => {
       setDue(new Set(dueItems(await s.listReview()).map((i) => sourceKey(i.exerciseRef))).size);
       setOpen((await s.listExams()).find((e) => e.status !== 'graded') ?? null);
+      setBackup(
+        s.persistent && backupDue((await s.listAttempts()).length, await s.getMeta('lastExportAt')),
+      );
     });
   }, []);
-  if (!due && !open) return null;
+  if (!due && !open && !backup) return null;
   return (
     <div class="home-status">
       {due > 0 && (
@@ -32,6 +36,13 @@ function Status() {
           <a href={href('ripasso')}>
             <strong>{due}</strong> {due === 1 ? 'ripasso da fare' : 'ripassi da fare'} oggi
           </a>
+        </p>
+      )}
+      {backup && (
+        <p class="notice">
+          I dati sono salvati solo in questo browser:{' '}
+          <a href={href('statistiche')}>esporta un backup</a> (l’ultimo ha più di 14 giorni o non
+          c’è).
         </p>
       )}
       {open && (

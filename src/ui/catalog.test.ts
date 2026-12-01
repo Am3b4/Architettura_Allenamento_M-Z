@@ -36,3 +36,17 @@ describe('scelta degli esercizi (UAC-TRN-1/3)', () => {
     expect(loadExercise('bank:non-esiste')).toBeNull();
   });
 });
+
+describe('allenati su questo (UAC-STA-3)', () => {
+  it('ogni argomento della rubrica porta ad almeno un esercizio', async () => {
+    const { RUBRICS } = await import('../../content/rubric');
+    const { trainingTopics } = await import('./catalog');
+    const topics = new Set<string>();
+    for (const r of Object.values(RUBRICS))
+      for (const p of r.parts) for (const i of p.items) topics.add(i.theory);
+    for (const t of topics) {
+      const list = pickExercises({ topics: trainingTopics(t), difficulty: 2, count: 1 }, 1);
+      expect(list.length, t).toBe(1);
+    }
+  });
+});

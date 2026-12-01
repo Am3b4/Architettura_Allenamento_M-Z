@@ -30,6 +30,15 @@ function writeSession(s: Session) {
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
 }
 
+/** Starts a training session on a selection (also used by the statistics, UAC-STA-3). */
+export function startTraining(sel: Selection): boolean {
+  const list = pickExercises(sel);
+  if (!list.length) return false;
+  writeSession({ ids: list.map((x) => x.id), index: 0 });
+  window.location.hash = href('allenamento', 'sessione');
+  return true;
+}
+
 type By = 'kind' | 'topic' | 'weak';
 
 function Setup() {
@@ -62,13 +71,7 @@ function Setup() {
       setError(by === 'weak' ? 'Non ci sono ancora abbastanza dati.' : 'Scegli almeno una voce.');
       return;
     }
-    const list = pickExercises(sel);
-    if (!list.length) {
-      setError('Nessun esercizio disponibile per questa scelta.');
-      return;
-    }
-    writeSession({ ids: list.map((x) => x.id), index: 0 });
-    window.location.hash = href('allenamento', 'sessione');
+    if (!startTraining(sel)) setError('Nessun esercizio disponibile per questa scelta.');
   };
 
   return (
