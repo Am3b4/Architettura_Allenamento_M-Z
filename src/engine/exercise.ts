@@ -3,7 +3,7 @@
 // stored, regenerated from its id and corrected without functions attached.
 
 import type { TopicId } from './grading';
-import type { BoolFunction, Figure, Step } from './types';
+import type { BoolFunction, Figure, Fsm, Step } from './types';
 
 export type ExamType = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6';
 export type Difficulty = 1 | 2 | 3;
@@ -40,7 +40,9 @@ export type AnswerField =
   /** Index list for canonical forms: "Σm(1,3,5)", "ΠM(0,2)", "1, 3, 5". */
   | (FieldBase & { kind: 'indexList' })
   /** Closed choice (e.g. overflow sì/no, "non rappresentabile"). */
-  | (FieldBase & { kind: 'choice'; options: { value: string; label: string }[] });
+  | (FieldBase & { kind: 'choice'; options: { value: string; label: string }[] })
+  /** Sequence of input symbols of `width` bits each: "01, 11, 10" (E3 sequenza più breve). */
+  | (FieldBase & { kind: 'sequence'; width: number });
 
 export type FieldKind = AnswerField['kind'];
 
@@ -108,7 +110,20 @@ export type Check =
   /** Any expression equivalent to `f` (e.g. E4 "espressione di f"). */
   | { kind: 'equivalent'; f: BoolFunction; field: string }
   /** Several 'boolExpr' fields, each equivalent to its function (e.g. PLA outputs Y, Z). */
-  | { kind: 'equivalentEach'; items: { field: string; f: BoolFunction }[] };
+  | { kind: 'equivalentEach'; items: { field: string; f: BoolFunction }[] }
+  /**
+   * E3 "sequenza più breve": `field` ('sequence') must lead `fsm` from `from` to `to` with
+   * the minimum number of symbols. `initialField` ('bits') = the state after the reset,
+   * which must equal `from`.
+   */
+  | {
+      kind: 'shortestSequence';
+      fsm: Fsm;
+      from: string;
+      to: string;
+      field: string;
+      initialField?: string;
+    };
 
 export interface ExercisePart {
   /** Unique within the exercise (e.g. 'a', 'b'). */

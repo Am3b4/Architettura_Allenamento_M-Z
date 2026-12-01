@@ -27,6 +27,8 @@ function checkFields(check: NonNullable<Exercise['parts'][number]['check']>): st
       return [...check.items.map((i) => i.field), check.bFrom].filter((x): x is string => !!x);
     case 'ca2Overflow':
       return check.items.map((i) => i.field);
+    case 'shortestSequence':
+      return [check.field, check.initialField].filter((x): x is string => !!x);
     default:
       return [check.field];
   }

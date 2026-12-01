@@ -27,7 +27,8 @@ import {
 } from './grading';
 import { minimizePos, minimizeSop } from './minimize';
 import { toBase } from './numbers';
-import type { BoolExpr, BoolFunction, Tri } from './types';
+import { shortestInputSequence } from './fsm';
+import type { BoolExpr, BoolFunction, Fsm, Tri } from './types';
 
 // ---------------------------------------------------------------- rubric of an exercise
 
@@ -116,6 +117,50 @@ function expr(v: FieldValue): BoolExpr {
 function triOf(f: BoolFunction, i: number): Tri {
   if (f.dc.includes(i)) return '-';
   return f.on.includes(i) ? 1 : 0;
+}
+
+/** Input sequence vs shortest path from `from` to `to` (ids 'seq.unreached' / 'seq.notshortest'). */
+export function detectShortestSequence(
+  fsm: Fsm,
+  from: string,
+  to: string,
+  symbols: string[],
+): Detection {
+  const best = shortestInputSequence(fsm, from, to);
+  let s = from;
+  const visited = [s];
+  for (const x of symbols) {
+    const t = fsm.next[s]?.[x];
+    if (t === undefined) {
+      return {
+        correct: false,
+        wrong: false,
+        errors: [{ itemId: 'seq.unreached' }],
+        notes: [`Il simbolo ${x} non è un ingresso valido dallo stato ${s}.`],
+      };
+    }
+    s = t;
+    visited.push(s);
+  }
+  if (s !== to) {
+    return {
+      correct: false,
+      wrong: false,
+      errors: [{ itemId: 'seq.unreached' }],
+      notes: [`La sequenza porta allo stato ${s} (percorso ${visited.join(' → ')}), non a ${to}.`],
+    };
+  }
+  if (best && symbols.length > best.length) {
+    return {
+      correct: false,
+      wrong: false,
+      errors: [{ itemId: 'seq.notshortest' }],
+      notes: [
+        `La sequenza arriva a ${to} ma non è la più breve: bastano ${best.length} simboli (es. ${best.join(', ')}).`,
+      ],
+    };
+  }
+  return ok();
 }
 
 /** Truth table column vs function: wrong rows and missed don't cares (generic ids). */
@@ -340,6 +385,36 @@ function itemsOf(check: Check, ex: Exercise, answers: Answers): Item[] {
       return [
         { fields: [check.field], detect: (v) => detectSimplified(expr(v(check.field)), check) },
       ];
+    case 'shortestSequence': {
+      const items: Item[] = [];
+      if (check.initialField) {
+        const fieldId = check.initialField;
+        items.push({
+          fields: [fieldId],
+          detect: (v) => {
+            const a = v(fieldId);
+            if (a.kind !== 'bits') return wrong();
+            return a.value === check.from
+              ? ok()
+              : {
+                  correct: false,
+                  wrong: false,
+                  errors: [{ itemId: 'seq.initial' }],
+                  notes: [`Lo stato dopo il reset è ${check.from}.`],
+                };
+          },
+        });
+      }
+      items.push({
+        fields: [check.field],
+        detect: (v) => {
+          const a = v(check.field);
+          if (a.kind !== 'sequence') return wrong();
+          return detectShortestSequence(check.fsm, check.from, check.to, a.symbols);
+        },
+      });
+      return items;
+    }
     case 'equivalent':
     case 'equivalentEach':
       return (check.kind === 'equivalent' ? [check] : check.items).map((it) => ({

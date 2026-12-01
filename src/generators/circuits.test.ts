@@ -5,12 +5,13 @@ import { extractExpr, simulateComb, validateNetlist } from '../engine/circuit';
 import type { Difficulty } from '../engine/exercise';
 import { layoutNetlist } from '../figures/netlist';
 import { CIRCUIT_GENERATORS } from './circuits';
+import { SEQUENTIAL_GENERATORS } from './sequential';
 import { validateExercise } from './validate';
 
 const DIFFS: Difficulty[] = [1, 2, 3];
 const SEEDS = Array.from({ length: 40 }, (_, i) => i * 7919 + 1);
 
-describe.each(CIRCUIT_GENERATORS)('generator $id', (gen) => {
+describe.each([...CIRCUIT_GENERATORS, ...SEQUENTIAL_GENERATORS])('generator $id', (gen) => {
   it.each(DIFFS)('difficulty %i: valid exercises with a valid figure for 40 seeds', (d) => {
     for (const seed of SEEDS) {
       const ex = gen.generate(seed, d);

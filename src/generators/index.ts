@@ -2,6 +2,7 @@
 import type { Difficulty, Exercise } from '../engine/exercise';
 import { BOOL_GENERATORS } from './bool';
 import { CIRCUIT_GENERATORS } from './circuits';
+import { SEQUENTIAL_GENERATORS } from './sequential';
 import { NUMBER_GENERATORS } from './numbers';
 import { parseGeneratedId, type Generator } from './types';
 
@@ -16,6 +17,7 @@ export const GENERATORS: Generator[] = [
   ...NUMBER_GENERATORS,
   ...BOOL_GENERATORS,
   ...CIRCUIT_GENERATORS,
+  ...SEQUENTIAL_GENERATORS,
 ];
 
 export function generator(id: string): Generator | undefined {

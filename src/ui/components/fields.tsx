@@ -329,5 +329,13 @@ export function FieldInput(props: FieldProps) {
       return <TruthTableField {...props} field={f} />;
     case 'choice':
       return <ChoiceField {...props} field={f} />;
+    case 'sequence':
+      return (
+        <TextField
+          {...props}
+          inputMode="text"
+          placeholder={`es. ${['0', '1', '1'].map((b) => b.repeat(f.width)).join(', ')}`}
+        />
+      );
   }
 }

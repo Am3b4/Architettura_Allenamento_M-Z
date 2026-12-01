@@ -18,7 +18,8 @@ export type FieldValue =
   /** One array per output, in field order. */
   | { kind: 'truthTable'; values: Record<string, Tri[]> }
   | { kind: 'indexList'; form: 'sop' | 'pos' | 'unknown'; indices: number[] }
-  | { kind: 'choice'; value: string };
+  | { kind: 'choice'; value: string }
+  | { kind: 'sequence'; symbols: string[] };
 
 export type FieldParse =
   | { status: 'empty' }
@@ -120,6 +121,29 @@ function parseTable(
   return { status: 'ok', value: { kind: 'truthTable', values } };
 }
 
+/**
+ * Sequence of symbols of `width` bits: separated by commas/spaces/semicolons ("01, 11")
+ * or written together ("0111", split every `width` bits).
+ */
+export function parseSequence(text: string, width: number): ParseResult<string[]> {
+  const s = text.trim();
+  const bad = s.search(/[^01,;\s]/);
+  if (bad >= 0)
+    return { ok: false, error: 'Usa solo 0 e 1, separati da virgole o spazi.', position: bad };
+  const parts = s.split(/[\s,;]+/).filter((x) => x.length > 0);
+  const symbols =
+    parts.length === 1 && width > 0 && parts[0]!.length > width && parts[0]!.length % width === 0
+      ? (parts[0]!.match(new RegExp(`.{${width}}`, 'g')) ?? [])
+      : parts;
+  const wrong = symbols.find((x) => x.length !== width);
+  if (wrong !== undefined)
+    return {
+      ok: false,
+      error: `Ogni simbolo ha ${width} bit ("${wrong}" ne ha ${wrong.length}).`,
+    };
+  return { ok: true, value: symbols };
+}
+
 /** Parses one field of an exercise from the answers (empty / invalid / ok). */
 export function parseField(field: AnswerField, answers: Answers): FieldParse {
   if (field.kind === 'ieee') return parseIeee(field.id, answers);
@@ -171,5 +195,11 @@ export function parseField(field: AnswerField, answers: Answers): FieldParse {
       return field.options.some((o) => o.value === text)
         ? { status: 'ok', value: { kind: 'choice', value: text } }
         : invalid('Scelta non valida.');
+    case 'sequence': {
+      const r = parseSequence(text, field.width);
+      return r.ok
+        ? { status: 'ok', value: { kind: 'sequence', symbols: r.value } }
+        : invalid(r.error, r.position);
+    }
   }
 }

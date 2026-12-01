@@ -39,11 +39,10 @@ export function renderFsmSvg(fsm: Fsm, opts: { label?: string } = {}): string {
   const n = fsm.states.length;
   const edges = fsmEdges(fsm);
   const longest = Math.max(10, ...edges.map((e) => textWidth(e.label, 11)));
-  const radius = n <= 1 ? 0 : Math.max(80, (n * (2 * R_STATE + 46)) / (2 * Math.PI));
+  const radius = n <= 1 ? 0 : Math.max(105, (n * (2 * R_STATE + 70)) / (2 * Math.PI));
   const pad = R_STATE + 46 + longest / 2;
   const cx = radius + pad;
   const cy = radius + pad;
-  const size = 2 * (radius + pad);
   const pos = new Map<string, { x: number; y: number; a: number }>();
   fsm.states.forEach((s, k) => {
     // First state at the top, clockwise.
@@ -53,8 +52,18 @@ export function renderFsmSvg(fsm: Fsm, opts: { label?: string } = {}): string {
 
   const parts: string[] = [];
   const labels: string[] = [];
+  // Bounding box of everything drawn (the viewBox is cut around it).
+  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const grow = (x: number, y: number, rx = 0, ry = rx): void => {
+    box.x0 = Math.min(box.x0, x - rx);
+    box.y0 = Math.min(box.y0, y - ry);
+    box.x1 = Math.max(box.x1, x + rx);
+    box.y1 = Math.max(box.y1, y + ry);
+  };
+  for (const p of pos.values()) grow(p.x, p.y, R_STATE + 2);
   const label = (x: number, y: number, s: string): void => {
     const w = textWidth(s, 11);
+    grow(x, y, w / 2, 9);
     labels.push(
       `<rect x="${r1(x - w / 2)}" y="${r1(y - 8)}" width="${r1(w)}" height="15" rx="3" fill="var(--figure-bg, #fff)" stroke="none" opacity="0.9"/>` +
         `<text x="${r1(x)}" y="${r1(y + 4)}" font-size="11" text-anchor="middle" fill="currentColor" stroke="none">${esc(s)}</text>`,
@@ -78,6 +87,8 @@ export function renderFsmSvg(fsm: Fsm, opts: { label?: string } = {}): string {
       const far = R_STATE + 42;
       const c1 = { x: a.x + far * Math.cos(out - 0.6), y: a.y + far * Math.sin(out - 0.6) };
       const c2 = { x: a.x + far * Math.cos(out + 0.6), y: a.y + far * Math.sin(out + 0.6) };
+      grow(c1.x, c1.y, 2);
+      grow(c2.x, c2.y, 2);
       parts.push(
         `<path d="M${r1(p1.x)} ${r1(p1.y)} C${r1(c1.x)} ${r1(c1.y)} ${r1(c2.x)} ${r1(c2.y)} ${r1(p2.x)} ${r1(p2.y)}" marker-end="url(#fsm-arrow)"/>`,
       );
@@ -129,6 +140,7 @@ export function renderFsmSvg(fsm: Fsm, opts: { label?: string } = {}): string {
       // Entry arrow from outside, slightly rotated from the self-loop direction.
       const a = (n <= 1 ? -Math.PI / 2 : p.a) + Math.PI / 2.2;
       const from = { x: p.x + (R_STATE + 26) * Math.cos(a), y: p.y + (R_STATE + 26) * Math.sin(a) };
+      grow(from.x, from.y, 3);
       const to = { x: p.x + (R_STATE + 2) * Math.cos(a), y: p.y + (R_STATE + 2) * Math.sin(a) };
       states.push(
         `<path d="M${r1(from.x)} ${r1(from.y)} L${r1(to.x)} ${r1(to.y)}" marker-end="url(#fsm-arrow)" stroke-width="1.6"/>`,
@@ -137,9 +149,14 @@ export function renderFsmSvg(fsm: Fsm, opts: { label?: string } = {}): string {
     states.push('</g>');
   }
 
+  const M = 8;
+  const vx = box.x0 - M;
+  const vy = box.y0 - M;
+  const vw = box.x1 - box.x0 + 2 * M;
+  const vh = box.y1 - box.y0 + 2 * M;
   const aria = esc(opts.label ?? `Automa di ${fsm.kind === 'mealy' ? 'Mealy' : 'Moore'}`);
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" class="figure-svg" viewBox="0 0 ${r1(size)} ${r1(size)}" width="${Math.ceil(size)}" height="${Math.ceil(size)}" role="img" aria-label="${aria}" font-family="${FONT}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" class="figure-svg" viewBox="${r1(vx)} ${r1(vy)} ${r1(vw)} ${r1(vh)}" width="${Math.ceil(vw)}" height="${Math.ceil(vh)}" role="img" aria-label="${aria}" font-family="${FONT}">` +
     `<defs><marker id="fsm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="currentColor" stroke="none"/></marker></defs>` +
     `<g fill="none" stroke="currentColor" stroke-width="1.3">${parts.join('')}${states.join('')}${labels.join('')}</g></svg>`
   );
