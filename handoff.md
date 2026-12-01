@@ -10,7 +10,7 @@
 | Ultimo aggiornamento | 30/11/2026 |
 | Fase completata | **Fase 2 — Prima versione usabile** |
 | **Prossima fase** | **Fase 3 — Tipologie sequenziali e figure** (vedi `docs/PIANO.md`) |
-| Stato della fase in corso | non iniziata |
+| Stato della fase in corso | **in corso** (Fase 3, avviata 01/12/2026) |
 | Repository git | https://github.com/Am3b4/Architettura_Allenamento_M-Z (branch `main`) |
 | URL GitHub Pages | https://am3b4.github.io/Architettura_Allenamento_M-Z/ |
 
@@ -19,7 +19,14 @@
 <!-- La sessione che esegue la fase spunta qui i passi man mano (copiati da docs/PIANO.md),
      così se la sessione si interrompe la successiva riparte dal punto giusto. -->
 
-- [ ] (da compilare all'avvio della fase)
+- [x] 1. Renderer SVG da netlist (porte 2–4 ingressi, MUX, PLA, FF con clock e set/reset; layout a livelli) + test — `src/figures/netlist.ts`, invarianti geometrici testati su 300 netlist casuali
+- [ ] 2. Figura nel modello esercizio + componente UI (leggibile su desktop, zoomabile su mobile)
+- [ ] 3. Generatore E4 analisi combinatoria da figura (porte, PLA, MUX): espressione automatica
+- [ ] 4. Generatore E3 analisi sequenziale da figura (2–3 FF D/JK/T, stato iniziale, sequenza più breve): equazioni e tabella stati futuri automatiche, automa in autovalutazione
+- [ ] 5. Banca E1 (~12 esercizi originali, autovalutazione, soluzione completa con schema SVG)
+- [ ] 6. Esercizi MUX/ROM/PLA (E2/E4) in autovalutazione
+- [ ] 7. Teoria: schede `msi`, `ff`, `fsm`, `seq` (content-writer in parallelo) + originality-check
+- [ ] 8. Catalogo: tutte le 6 tipologie allenabili; verifica nel browser
 
 ## Decisioni prese (non ridiscutere)
 

@@ -12,7 +12,7 @@ export default tseslint.config(
   },
   {
     // I motori restano puri: nessuna dipendenza dalla UI né dal DOM.
-    files: ['src/engine/**/*.ts', 'src/generators/**/*.ts'],
+    files: ['src/engine/**/*.ts', 'src/generators/**/*.ts', 'src/figures/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
