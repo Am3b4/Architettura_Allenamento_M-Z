@@ -10,7 +10,9 @@ describe('banca E2', () => {
     const ids = E2_BANK.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
     ids.forEach((id) => expect(id).toMatch(/^bank:e2-\d{2}$/));
-    expect(BANK.map((e) => e.id)).toEqual(ids);
+    for (const id of ids) expect(BANK.map((e) => e.id)).toContain(id);
+    const all = BANK.map((e) => e.id);
+    expect(new Set(all).size).toBe(all.length);
   });
 
   it.each(E2_BANK.map((e) => [e.id, e] as const))('%s è valido', (_id, ex) => {

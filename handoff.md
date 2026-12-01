@@ -23,7 +23,7 @@
 - [x] 2. Figura nel modello esercizio + componente UI (leggibile su desktop, zoomabile su mobile) — `Figure` in `types.ts`, `FigureView` con zoom, blocchi ```netlist/```fsm nel Markdown, renderer automi `src/figures/fsm.ts`
 - [x] 3. Generatore E4 analisi combinatoria da figura (porte, PLA, MUX): espressione automatica — `comb-figure` in `src/generators/circuits.ts`, check `equivalentEach` per Y/Z della PLA
 - [x] 4. Generatore E3 analisi sequenziale da figura (2–3 FF D/JK/T, stato iniziale, sequenza più breve): equazioni e tabella stati futuri automatiche, automa in autovalutazione — `seq-analysis` in `src/generators/sequential.ts`; nuovo campo `sequence` + check `shortestSequence`; diagramma dell’automa nella soluzione
-- [ ] 5. Banca E1 (~12 esercizi originali, autovalutazione, soluzione completa con schema SVG)
+- [x] 5. Banca E1 (~12 esercizi originali, autovalutazione, soluzione completa con schema SVG) — `content/bank/e1.ts` (12, builder `buildSeqSynthesis`, automi verificati contro un riferimento JS), originalità OK
 - [ ] 6. Esercizi MUX/ROM/PLA (E2/E4) in autovalutazione
 - [x] 7. Teoria: schede `msi`, `ff`, `fsm`, `seq` (content-writer in parallelo) + originality-check — esempio ROM di `msi` rifatto dopo il controllo (coincideva con Lez. 21)
 - [ ] 8. Catalogo: tutte le 6 tipologie allenabili; verifica nel browser

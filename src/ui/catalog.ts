@@ -10,6 +10,7 @@ import { GENERATORS, newSeed, regenerate, rng } from '../generators';
 
 /** Training "types": the exam types (E6 split into Boole / Ca2) plus non-exam drills. */
 export const KINDS: { rubricId: string; label: string; exam: string | null }[] = [
+  { rubricId: 'E1', label: 'Sintesi sequenziale', exam: 'E1' },
   { rubricId: 'E2', label: 'Sintesi combinatoria da specifica', exam: 'E2' },
   { rubricId: 'E3', label: 'Analisi sequenziale', exam: 'E3' },
   { rubricId: 'E4', label: 'Analisi combinatoria', exam: 'E4' },
