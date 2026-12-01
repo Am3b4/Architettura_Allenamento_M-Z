@@ -21,8 +21,8 @@
 
 - [x] 1. PWA offline (UAC-PLT-8): manifest + icona maskable, plugin Vite locale `scripts/pwa-sw-plugin.mjs` (`dist/sw.js`) con test unitario, registrazione in produzione e banner aggiornamento in `App.tsx`
 - [x] 2. Pagina «Laboratorio» (`#/laboratorio`) con IEEE 754 half, K-map 2–4 var, analizzatore booleano, basi/Ca2/codici, automi, waveform SVG e circuiti SVG interattivi
-- [x] 3. Guide approfondite passo-passo E1–E6 / E6-bis (`content/theory/guida.*.md`) + Formulario rapido («Bigino») + collegamenti da Home, Teoria ed ExerciseView
-- [x] 4. Didattica esame: stampa PDF (`@media print`), condivisione link appello/esercizio, aiuti progressivi (3 livelli), diff visivo cella-cella, Sprint lampo (5 domande), piano studio + heatmap 8 settimane
+- [x] 3. Sezione dedicata «Guide da zero» (`#/guide`, `src/ui/pages/Guides.tsx`) separata da Teoria + 7 guide complete da zero `E1–E6 / E6-bis` (`content/theory/guida.*.md`) + Formulario rapido («Bigino») + collegamenti da Home ed ExerciseView
+- [x] 4. Didattica esame: stampa PDF nero su bianco (`@media print` anche dal tema scuro), condivisione link appello/esercizio, aiuti progressivi (3 livelli), diff visivo cella-cella, Sprint lampo (5 domande), piano studio + heatmap 8 settimane
 - [x] 5. Motori & a11y: tema chiaro/scuro/sistema, test contrasto WCAG AA (`scripts/contrast.test.mjs`), scorciatoie tastiera (`?`, `Ctrl+Invio`, `Alt+←/→`), `e3.tab.charff`, `stepChain` E6, `mux2` E4, errore propagato registri/contatori
 - [ ] 6. Verifica manuale nel browser (PWA offline, stampa PDF, contrasti visivi) prima del `git push`
 - [x] 7. Controlli automatici (`lint`, `test`, `build`, `check:copyright`, `check:size`) e allineamento `docs/UAC.md` e `docs/PIANO.md`

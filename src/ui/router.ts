@@ -7,6 +7,7 @@ export const ROUTES = [
   { id: 'simulazione', path: '/simulazione', label: 'Simulazione' },
   { id: 'ripasso', path: '/ripasso', label: 'Ripasso' },
   { id: 'statistiche', path: '/statistiche', label: 'Statistiche' },
+  { id: 'guide', path: '/guide', label: 'Guide' },
   { id: 'teoria', path: '/teoria', label: 'Teoria' },
   { id: 'laboratorio', path: '/laboratorio', label: 'Laboratorio' },
 ] as const;

@@ -13,8 +13,12 @@ function Index() {
     <>
       <h1>Teoria</h1>
       <p class="lead">
-        Schede brevi con procedure passo-passo, esempi svolti verificati e gli errori tipici
-        collegati ai criteri di valutazione.
+        Schede di riferimento per ogni argomento del programma con formule, esempi svolti ed errori
+        tipici collegati alla correzione.
+      </p>
+      <p class="notice">
+        Cerchi guide passo-passo per imparare a risolvere gli esercizi d’esame da zero?{' '}
+        <a href={href('guide')}>Vai alla sezione Guide E1–E6</a>.
       </p>
       <form role="search" onSubmit={(e) => e.preventDefault()}>
         <label for="theory-search">Cerca nella teoria</label>
@@ -43,20 +47,11 @@ function Index() {
           </ul>
         </section>
       ) : (
-        AREAS.map((area) => {
+        AREAS.filter((a) => a.id !== 'guida').map((area) => {
           const cards = CARDS.filter((c) => c.area === area.id);
           return (
-            <section
-              key={area.id}
-              class={`theory-area${area.id === 'guida' ? ' theory-guides' : ''}`}
-            >
+            <section key={area.id} class="theory-area">
               <h2>{area.label}</h2>
-              {area.id === 'guida' && (
-                <p class="hint">
-                  Procedure dettagliate passo dopo passo per risolvere ogni tipologia dello scritto
-                  con esempi svolti e controlli rapidi prima di consegnare.
-                </p>
-              )}
               <ul>
                 {cards.map((c) => (
                   <li key={c.id}>

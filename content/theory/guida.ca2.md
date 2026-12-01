@@ -1,62 +1,83 @@
-# Guida E6-bis — Complemento a 2 e operazioni binarie
+# Guida E6-bis — Complemento a 2 e operazioni binarie (da zero)
 
-> Fonti: procedura completa per gli esercizi di tipo E6-bis (appelli 2025–2026); vedi [Interi con segno: Ca2](#/teoria/num.interi/ca2) e [Somma e overflow](#/teoria/num.interi/overflow).
+> Fonti: guida completa da zero per la tipologia E6-bis (appelli 2025–2026); teoria di riferimento: [Basi binarie](#/teoria/num.basi/conversioni), [Interi con segno: Ca2](#/teoria/num.interi/ca2) e [Somma e overflow](#/teoria/num.interi/overflow).
 
-In alternativa all'esercizio algebrico E6, la prova può proporre **E6-bis**: rappresentazione di interi relativi in **complemento a 2 (Ca2)** su un numero fissato `n` di bit, **estensione del segno**, **somma/sottrazione in colonna** e **individuazione dell'overflow**.
+Questa guida ti insegna a risolvere l'esercizio **E6-bis** partendo completamente da zero: come rappresentare numeri positivi e negativi su `n` bit in **complemento a 2 (Ca2)**, come sommare e sottrarre bit a bit e come riconoscere senza dubbi quando c'è **overflow**. *(Le conversioni binarie viste qui ti servono anche per E5 e per leggere le tavole di verità in E2, E3, E4, E6.)*
+
+## Partiamo da zero: cosa ti serve sapere {#da-zero}
+
+1. **Contare in binario puro (base 2)**: ogni posizione da destra a sinistra vale una potenza di 2 (`1, 2, 4, 8, 16, 32, …`). Ad esempio `010101` = `16 + 4 + 1 = 21`. Vedi [Conversioni](#/teoria/num.basi/conversioni).
+2. **L'idea del Complemento a 2**: per rappresentare anche i numeri **negativi** su `n` bit, il bit più a sinistra (MSB, Most Significant Bit) diventa il **bit di segno** con peso **negativo** `−2^(n−1)`:
+   - Se `MSB = 0`, il numero è **≥ 0**.
+   - Se `MSB = 1`, il numero è **< 0**.
+   - Esempio su 4 bit (`−8, +4, +2, +1`): `1101` vale `−8 + 4 + 0 + 1 = −3`.
+3. **Fare l'opposto (`−X`)**: con il Ca2 non basta cambiare il primo bit! Devi **invertire tutti i bit (`0↔1`) e aggiungere `1`** (oppure: partendo da destra copia tutti gli zeri fino al primo `1` incluso, e inverti tutto ciò che sta a sinistra). Vedi [Opposto](#/teoria/num.interi/opposto).
+
+## Come leggere la traccia nei primi 30 secondi {#leggere-traccia}
+
+- **Quanti bit (`n`) sono fissati?** Tutto si fa esattamente su `n` bit (es. 5, 6 o 8 bit). Se una somma genera un bit in più a sinistra (`c_out`), quel bit extra esce dal registro e **si scarta**.
+- **Chiede rappresentabilità / intervallo?** Controlla subito se `X` rientra in `[−2^(n−1), +2^(n−1) − 1]`.
+- **Chiede sottrazione `A − B`?** Trasformala subito in somma `A + (−B)`.
 
 ## Struttura e punteggio all'esame {#struttura}
 
-1. **Conversione e rappresentazione** in Ca2 su `n` bit (inclusa eventuale diagnosi "non rappresentabile"): ~35%.
-2. **Somma o sottrazione** bit a bit in Ca2 (trasformando `A − B` in `A + (−B)`): ~40%.
-3. **Verifica dell'overflow** (sia tramite i riporti sul MSB sia controllando il segno): ~25%.
+1. **Rappresentazione in Ca2 su `n` bit** (e segnalazione di eventuale fuori intervallo): ~35%.
+2. **Operazioni in colonna (`A + B`, `A − B`, o estensione del segno)**: ~40%.
+3. **Analisi dell'overflow**: ~25%.
 
 ## Procedura passo-passo {#procedura}
 
-### Passo 1 — Controlla l'intervallo rappresentabile su `n` bit {#passo-intervallo}
+### Passo 1 — Verifica l'intervallo su `n` bit {#passo-intervallo}
 
-Con `n` bit in Ca2 si rappresentano esattamente gli interi nell'intervallo asimmetrico:
+Con `n` bit in Ca2 l'intervallo rappresentabile è **`−2^(n−1)  ≤  X  ≤  2^(n−1) − 1`**:
 
-**`−2^(n−1)  ≤  X  ≤  2^(n−1) − 1`**
+- `4 bit`: `[−8, +7]` · `5 bit`: `[−16, +15]` · `6 bit`: `[−32, +31]` · `8 bit`: `[−128, +127]`.
 
-- `4 bit`: `[-8, +7]`
-- `5 bit`: `[-16, +15]`
-- `6 bit`: `[-32, +31]`
-- `8 bit`: `[-128, +127]`
+Se `X` è fuori intervallo (es. `+16` su 5 bit, perché il massimo è `+15`), non si può rappresentare su `n` bit: servirebbero almeno `n + 1` bit!
 
-Se il numero cade fuori dall'intervallo (es. `+32` su 6 bit), segnalalo subito: **non è rappresentabile su `n` bit**!
+### Passo 2 — Scrivi i numeri in Ca2 su `n` bit {#passo-conversione}
 
-### Passo 2 — Converti `X` in Ca2 su `n` bit {#passo-conversione}
+- **Se `X ≥ 0`**: converti `X` in binario e aggiungi `0` a sinistra fino a raggiungere `n` cifre.
+- **Se `X < 0`**: scrivi `|X|` su `n` bit, inverti ogni bit (`0↔1`) e somma `1`. *(Verifica rapida: se somma `|X| + (−|X|)` deve uscire `00…0` con riporto finale 1!)*
+- **Estensione del segno** (portare da `n` a `m > n` bit): copia sempre a sinistra il **bit di segno (MSB)**! Esempio da 4 a 6 bit: `0101` (`+5`) → `000101`; `1011` (`−5`) → `111011`. Vedi [Estensione](#/teoria/num.interi/estensione).
 
-- **Se `X ≥ 0`**: scrivi `X` in binario puro e aggiungi `0` a sinistra fino a raggiungere `n` bit. Il MSB deve essere **`0`**.
-- **Se `X < 0`** (es. `-20`): usa uno dei due metodi equivalenti:
-  1. **Inverti i bit + 1**: scrivi `|X|` su `n` bit, complementa ogni bit (`0↔1`) e somma `1`.
-  2. **Trucco veloce da destra**: copia tutti gli zeri finali fino al **primo `1` incluso**, poi inverti tutti i bit più a sinistra!
-  3. **Estremo minimo `−2^(n−1)`** (es. `−32` su 6 bit): è sempre `100…0` (un `1` seguito da `n − 1` zeri).
-- Per **allargare** da `n` a `m > n` bit ([estensione del segno](#/teoria/num.interi/estensione)), replica il MSB: zeri se `MSB = 0`, tutti `1` se `MSB = 1`.
+### Passo 3 — Calcola `A + B` o `A − B` in colonna {#passo-operazioni}
 
-### Passo 3 — Esegui `A + B` o `A − B` {#passo-operazioni}
+1. Per `A − B`, ricava prima **`−B`** su `n` bit, poi somma `A + (−B)`.
+2. Somma bit a bit partendo da destra (`colonna 0` fino a `colonna n−1`), annotando sopra ogni colonna il riporto entrante. In particolare segnati **due riporti**:
+   - **`c_in(MSB)`**: il riporto che entra nell'ultima colonna a sinistra (quella del segno).
+   - **`c_out(MSB)`**: il riporto che esce fuori a sinistra dopo aver sommato l'ultima colonna.
 
-1. Se l'operazione è una **sottrazione `A − B`**, prima calcola **`−B`** in Ca2 su `n` bit (inverti tutti i bit di `B` e aggiungi `1`), poi somma **`A + (−B)`**. Vedi [Opposto](#/teoria/num.interi/opposto).
-2. Esegui la somma binaria bit a bit su **`n` bit**, annotando i riporti `c_in` che entrano nel bit più significativo (MSB) e `c_out` che esce fuori dal registro (e viene **scartato** dal risultato su `n` bit!).
+### Passo 4 — Controlla l'overflow {#passo-overflow}
 
-### Passo 4 — Riconosci l'overflow (due controlli equivalenti) {#passo-overflow}
+Due test che danno sempre la stessa risposta:
 
-L'**overflow** si verifica se e solo se il risultato matematico esce dall'intervallo `[-2^(n−1), +2^(n−1) − 1]`:
+1. **Test dei riporti**: c'è overflow **se e solo se `c_in(MSB) ≠ c_out(MSB)`**. *(Attenzione: `c_out(MSB) = 1` da solo **non** significa overflow!)*
+2. **Test dei segni**:
+   - Segni **discordi** (`+` sommato a `−`) → **MAI overflow**.
+   - Due **positivi** (`MSB = 0`) che danno risultato **negativo** (`MSB = 1`) → **OVERFLOW**.
+   - Due **negativi** (`MSB = 1`) che danno risultato **positivo** (`MSB = 0`) → **OVERFLOW**.
 
-- **Regola dei riporti**: **`overflow = c_in(MSB) ⊕ c_out(MSB)`** (cioè i due riporti attorno al bit di segno sono **diversi**!). Nota bene: un riporto uscente `c_out(MSB) = 1` da solo **non** indica overflow in Ca2! Vedi [Overflow](#/teoria/num.interi/overflow).
-- **Regola dei segni**: sommare due numeri di segno *discorde* non dà **mai** overflow; due **positivi** che danno segno `1` → overflow; due **negativi** che danno segno `0` → overflow!
+## Esempio base guidato (4 bit) {#esempio-base}
 
-## Esempio svolto: rappresentazione, somma e sottrazione su 6 bit {#esempio-svolto}
+Rappresentare `−5` su `4` bit e sommarlo a `+6`:
 
-**Traccia**: Rappresentare su **`n = 6` bit** in Ca2 i numeri `A = −20` e `B = +15`. Calcolare **`A + B`** e **`A − B`** e indicare se si verifica overflow.
+1. `+5` su 4 bit = `0101`. Invertiamo: `1010`. Aggiungiamo `1`: **`1011`** (`−5`).
+2. `+6` su 4 bit = **`0110`**.
+3. Sommiamo `1011 + 0110`:
+   - da destra: `1+0=1`, `1+1=0 (r=1)`, `0+1+1=0 (r=1 = c_in MSB)`, `1+0+1=0 (c_out MSB = 1)`.
+   - Risultato su 4 bit: **`0001`** (`+1`). Poiché `c_in(MSB) = 1` e `c_out(MSB) = 1` (uguali!), **nessun overflow** (ed effettivamente `−5 + 6 = +1`!).
 
-### 1. Intervallo e rappresentazioni su 6 bit
+## Esempio svolto livello esame (6 bit) {#esempio-svolto}
 
-- Intervallo rappresentabile su 6 bit: `[−32, +31]` (entrambi rappresentabili).
-- **`+20`** in binario su 6 bit = `010100`.
-- **`A = −20`**: applicando "copia fino al primo `1`, poi inverti": ultimi tre bit `100` copiati, i primi tre `010` invertiti in `101` ⇒ **`101100`**. Verifica: `−32 + 8 + 4 = −20`.
+**Traccia**: Rappresentare su **`n = 6` bit** in Ca2 i numeri `A = −20` e `B = +15`. Calcolare **`A + B`** e **`A − B`** indicando i riporti sul MSB e l'eventuale overflow.
+
+### 1. Controllo intervallo e rappresentazioni su 6 bit
+
+- Intervallo su 6 bit: `[−32, +31]`. Entrambi sono rappresentabili.
+- **`+20`** su 6 bit = `010100` → applicando "copia fino al primo `1` da destra, poi inverti" (`100` copiato, `010` invertito in `101`) ⇒ **`A = −20 = 101100`**. Controllo coi pesi: `−32 + 8 + 4 = −20`.
 - **`B = +15`** su 6 bit = **`001111`**.
-- **`−B = −15`**: inverti `001111` → `110000`, aggiungi `1` ⇒ **`110001`**. Verifica: `−32 + 16 + 1 = −15`.
+- **`−B = −15`**: inverti `001111` → `110000`, aggiungi `1` ⇒ **`110001`**. Controllo: `−32 + 16 + 1 = −15`.
 
 ### 2. Calcolo di `A + B = (−20) + (+15)`
 
@@ -68,7 +89,7 @@ B (+15):   + 0 0 1 1 1 1
 Risultato:   1 1 1 0 1 1  (= -32 + 16 + 8 + 2 + 1 = -5)
 ```
 
-- `c_in(MSB) = 0`, `c_out(MSB) = 0` → uguali ⇒ **nessun overflow** (risultato esatto `−5`).
+`c_in(MSB) = 0 = c_out(MSB)` ⇒ **nessun overflow** (risultato esatto `−5`).
 
 ### 3. Calcolo di `A − B = (−20) − (+15) = (−20) + (−15)`
 
@@ -77,20 +98,20 @@ Riporti:   1 0 0 0 0 0   (c_out(MSB) = 1, c_in(MSB) = 0)
 A (-20):     1 0 1 1 0 0
 -B (-15):  + 1 1 0 0 0 1
            -------------
-Risultato:   0 1 1 1 0 1  (scartando c_out = 1 → valore apparente +29)
+Risultato:   0 1 1 1 0 1  (valore apparente +29; c_out=1 scartato)
 ```
 
-- `c_in(MSB) = 0 ≠ c_out(MSB) = 1` (e somma di due negativi con segno risultante `0`) ⇒ **OVERFLOW!** (infatti `−35 < −32` non entra in 6 bit).
+`c_in(MSB) = 0 ≠ c_out(MSB) = 1` (somma di due negativi con risultato positivo!) ⇒ **OVERFLOW** (infatti `−35` esce da `[−32, +31]`).
 
 ## Errori tipici {#errori-tipici}
 
-- **Usare modulo e segno o Ca1 invece del Ca2** (`ca2.mode`): ricordati sempre il `+1` dopo aver invertito i bit!
-- **Scambiare il riporto uscente (`c_out = 1`) con l'overflow** (`ca2.ovf.carry`): ad esempio `(−1) + (+2) = 111111 + 000010 = (1)000001` ha `c_out = 1`, ma anche `c_in = 1`, quindi *nessun* overflow!
-- **Estendere un numero negativo aggiungendo `0` a sinistra** (`ca2.ext`): `1011` (`−5` su 4 bit) su 6 bit diventa `111011`, mai `001011` (`+11`).
-- **Dimenticare che nella sottrazione l'overflow va controllato su `A + (−B)`**, non sui segni di `A` e `B` originali (`ca2.ovf`).
+- **Dimenticare il `+1` dopo l'inversione bit a bit** (`ca2.mode`): otterresti il complemento a 1, non il Ca2 (`−15` sarebbe sbagliato di 1 unità).
+- **Credere che `c_out(MSB) = 1` significhi overflow** (`ca2.ovf.carry`): in Ca2 il riporto uscente si scarta; conta solo `c_in(MSB) ≠ c_out(MSB)`.
+- **Estendere i negativi con zeri a sinistra** (`ca2.ext`): aggiungi sempre copie del bit di segno (`1` se negativo).
+- **Controllare l'overflow di `A − B` usando il segno di `B` originale** (`ca2.ovf`): l'operazione effettivamente sommata dal circuito è `A + (−B)`.
 
-## Checklist rapida prima di consegnare {#checklist}
+## Checklist prima di consegnare {#checklist}
 
-- Ogni numero ha esattamente `n` bit e il bit più a sinistra concorda col segno (`0` positivo, `1` negativo)?
-- Hai ricontrollato la somma in decimale per verificare che il risultato (se senza overflow) coincida col valore atteso?
-- Nei casi di overflow hai verificato `c_in(MSB) ≠ c_out(MSB)`?
+- Ogni risultato ha esattamente `n` bit (MSB `0` per positivi/zero, `1` per negativi)?
+- Hai controllato in decimale se `A + B` rientra in `[−2^(n−1), +2^(n−1) − 1]` per confermare il test di overflow?
+- Hai trasformato `A − B` in `A + (−B)` prima di eseguire la somma in colonna?

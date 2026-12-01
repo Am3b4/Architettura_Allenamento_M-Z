@@ -94,6 +94,7 @@ const PAGES: Record<RouteId, PageComp> = {
   simulazione: lazyPage(() => import('./pages/Exam').then((m) => m.Exam)),
   ripasso: lazyPage(() => import('./pages/Review').then((m) => m.Review)),
   statistiche: lazyPage(() => import('./pages/Stats').then((m) => m.Stats)),
+  guide: lazyPage(() => import('./pages/Guides').then((m) => m.Guides)),
   teoria: lazyPage(() => import('./pages/Theory').then((m) => m.Theory)),
   laboratorio: lazyPage(() => import('./pages/Lab').then((m) => m.Lab)),
 };

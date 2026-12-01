@@ -1,67 +1,81 @@
-# Guida E3 — Analisi di circuiti sequenziali
+# Guida E3 — Analisi di circuiti sequenziali (da zero)
 
-> Fonti: procedura completa per gli esercizi d'esame di tipo E3 (appelli 2025–2026); vedi [Tabelle caratteristiche dei flip-flop](#/teoria/ff/caratteristiche) e [Analisi sequenziale](#/teoria/seq/analisi).
+> Fonti: guida completa da zero per la tipologia E3 (appelli 2025–2026); teoria di riferimento: [Tabelle caratteristiche FF](#/teoria/ff/caratteristiche), [Mealy e Moore](#/teoria/fsm/mealy), [Analisi sequenziale](#/teoria/seq/analisi) e [Sequenza più breve](#/teoria/seq/sequenza-piu-breve).
 
-L'esercizio **E3** è il percorso inverso di E1: parti da uno **schema circuitale già disegnato** (con 2 o 3 flip-flop di tipo D, JK o T e alcune porte combinatorie) e devi ricostruirne matematicamente il funzionamento fino al diagramma degli stati e a una sequenza minima d'ingresso.
+Questa guida ti insegna da zero come affrontare **E3**: hai davanti lo schema di un circuito sequenziale con 2 o 3 flip-flop (`D`, `T` o `JK`) e devi capire **cosa fa il circuito** passo per passo, fino a disegnare l'automa e trovare la sequenza d'ingressi più corta da uno stato all'altro. *(È l'operazione inversa di E1 e si appoggia sull'analisi delle porte vista in E4.)*
+
+## Partiamo da zero: capire i Flip-Flop per l'analisi {#da-zero}
+
+In analisi il circuito ha già dei flip-flop collegati: a ogni colpo di clock (`CLK`) lo stato attuale **`y`** diventa **`y+`** secondo gli ingressi presenti un attimo *prima* del fronte di clock. Ecco le 3 regole da sapere a memoria (vedi [Caratteristiche FF](#/teoria/ff/caratteristiche)):
+
+1. **Flip-Flop D** (*Delay / Memoria*): copia l'ingresso → **`y+ = D`**.
+2. **Flip-Flop T** (*Toggle*): se `T = 0` mantiene `y`, se `T = 1` **ribalta** `y` (`0→1`, `1→0`) → **`y+ = T ⊕ y`**.
+3. **Flip-Flop JK**:
+   - `J=0, K=0`: **mantiene** (`y+ = y`)
+   - `J=0, K=1`: **azzera** (`y+ = 0`)
+   - `J=1, K=0`: **imposta a 1** (`y+ = 1`)
+   - `J=1, K=1`: **commuta** (`y+ = y'`)
+   - Formula compatta: **`y+ = J·y' + K'·y`**.
+4. **Reset / Set asincroni** (scritta sul bordo inferiore del FF nello schema): `reset` (o `clear`) forza il FF a **`0`** all'avvio; `set` (o `preset`) lo forza a **`1`**.
+
+## Come leggere la traccia nei primi 30 secondi {#leggere-traccia}
+
+- Conta quanti flip-flop ci sono (`FF1, FF0`, quindi `2` o `3` bit di stato) e annota subito il **tipo** di ciascuno (`D`, `T` o `JK`).
+- Guarda se in basso sotto i FF c'è `set`/`reset`, oppure se la traccia fissa uno stato iniziale nel testo.
+- Controlla quanti ingressi primari ci sono (`A` oppure `A, B`) e come viene generata l'uscita `z`.
 
 ## Struttura e punteggio all'esame {#struttura}
 
-1. **Equazioni di eccitazione** dei flip-flop e dell'eventuale uscita `z`: ~25%.
-2. **Tabella delle transizioni / stati futuri** (stato futuro `y1+, y0+, …` ed eventuale uscita `z`): ~30%.
-3. **Automa a stati finiti** (riconoscimento Mealy vs Moore e tabella/diagramma degli stati): ~25%.
-4. **Domanda operativa** (stato iniziale da *set/reset* asincroni e sequenza di ingressi più breve verso uno stato obiettivo): ~20%.
+1. **Equazioni di eccitazione** dei pin FF e di `z`: ~25%.
+2. **Tabella degli stati futuri** `(y1+, y0+, …, z)`: ~30%.
+3. **Automa a stati finiti** (riconoscimento Mealy vs Moore e tabella di transizione): ~25%.
+4. **Stato iniziale (da reset) e sequenza più breve**: ~20%.
 
 ## Procedura passo-passo {#procedura}
 
 ### Passo 1 — Leggi le equazioni dal circuito {#passo-equazioni}
 
-1. Identifica gli **ingressi primari** (es. `A` o `A, B`) e le **uscite di stato** dei flip-flop (`y1, y0`, con indice maggiore MSB a sinistra).
-2. Segui a ritroso i fili che entrano nei pin di ogni FF (`D`, oppure `T`, oppure `J` e `K`) e nel pin `z`. Attento ai **pallini d'inversione** (`NOT`, `NAND`, `NOR`, o uscite negate `Q'` dei flip-flop)!
-3. Scrivi le equazioni nella forma più chiara possibile (non è obbligatorio minimizzarle qui, ma portarle a una somma di prodotti leggibile riduce gli errori di calcolo al passo 2).
+Segui i fili da sinistra (ingressi primari + uscite `y_i` dei FF) verso i pin `D / T / J / K` di ciascun FF e verso `z`. Fai attenzione a eventuali uscite `Q'` prese dal pin negato in basso dei FF e alle bollicine di `NAND`/`NOR`!
 
-### Passo 2 — Calcola le equazioni di stato futuro `y_i+` {#passo-stato-futuro}
+### Passo 2 — Compila la tabella con colonna intermedia dei pin {#passo-stato-futuro}
 
-Per passare dagli ingressi del FF al valore di `y+` al colpo di clock successivo, sostituisci le tue equazioni dentro l'**equazione caratteristica** di ciascun FF (vedi [Tabelle caratteristiche](#/teoria/ff/caratteristiche)):
+Per evitare errori di distrazione (specialmente su `T` e `JK`), aggiungi **sempre** una colonna intermedia con i valori calcolati dei pin del FF!
+- Riga `(y1, y0, ingresso)`: calcola prima quanto valgono `T1`, `J0, K0`, `D0`…
+- Poi applica la tabella caratteristica di ciascun FF per scrivere `y1+` e `y0+`, e calcola `z`.
+- Vedi [Analisi sequenziale](#/teoria/seq/analisi).
 
-- **Tipo D**: `y+ = D`
-- **Tipo T**: `y+ = T ⊕ y = T · y' + T' · y` (commuta quando `T = 1`, mantiene quando `T = 0`)
-- **Tipo JK**: `y+ = J · y' + K' · y` (memorizza se `00`, forza `0` se `01`, forza `1` se `10`, **commuta** `y'` se `11`)
+### Passo 3 — Costruisci l'automa e distingui Mealy da Moore {#passo-automa}
 
-Consiglio d'oro: calcola **separatamente** per ogni riga `(y1, y0, ingresso)` i valori intermedi di `T/J/K` e poi applica la regola del flip-flop! Farlo a mente in un solo passaggio è la causa numero uno di errori su `JK` e `T`.
+1. **Mealy vs Moore**: guarda da cosa dipende `z`:
+   - Se nell'equazione di `z` compare direttamente un **ingresso primario** (es. `z = A·y1`), l'uscita può cambiare anche mentre cambia `A` dentro lo stesso stato → **Mealy** (in tabella scrivi `stato_futuro / z`, es. `11/0`).
+   - Se `z` dipende **solo dallo stato** `(y1, y0)` (o è proprio `y1`), è **Moore** (l'uscita è una proprietà dello stato). Vedi [Mealy e Moore](#/teoria/fsm/mealy).
+2. Gli stati dell'automa sono direttamente i codici binari `(y1 y0)`.
 
-### Passo 3 — Classifica e disegna l'automa (Mealy vs Moore) {#passo-automa}
+### Passo 4 — Trova la sequenza più breve (BFS a strati) {#passo-sequenza}
 
-1. Guarda l'equazione di **`z`**:
-   - Contiene un ingresso primario (es. `A`) che non si semplifica? È un automa di **Mealy** (uscita sugli archi `A/z`).
-   - Dipende solo da `(y1, y0)` o coincide con una uscita `Q` di un FF? È un automa di **Moore** (uscita dentro gli stati `stato / z`).
-   - Vedi [Mealy](#/teoria/fsm/mealy) e [Moore](#/teoria/fsm/moore).
-2. Gli stati sono direttamente i codici `(y1 y0)` (es. `00, 01, 10, 11`). Compila ogni riga della tabella di transizione copiando `y1+ y0+` e `z` dalla tabella del passo 2.
+1. Leggi lo stato iniziale (`set = 1`, `reset = 0` per ogni FF).
+2. Cerca la sequenza minima verso `S_goal` **per distanza crescente** (BFS, mai a tentoni!):
+   - **Lunghezza 1**: elenca tutti gli stati raggiungibili con 1 solo ingresso (`A=0`, `A=1`, …).
+   - **Lunghezza 2**: da ciascuno di quelli nuovi di lunghezza 1, prova tutti gli ingressi ignorando gli stati già visitati prima.
+   - Continua così finché compare `S_goal`, poi leggi a ritroso i simboli d'ingresso usati! Vedi [Sequenza più breve](#/teoria/seq/sequenza-piu-breve).
 
-### Passo 4 — Reset asincrono e sequenza di ingressi più breve {#passo-sequenza}
+## Esempio base guidato: capire come un FF T + D evolve passo per passo {#esempio-base}
 
-1. Guarda il bordo inferiore dei flip-flop nello schema:
-   - Etichetta `reset` (o `clear`): quel FF parte a **`0`**.
-   - Etichetta `set` (o `preset`): quel FF parte a **`1`**.
-   - Se manca nello schema, la traccia assegna lo stato iniziale nel testo.
-2. Per trovare la **sequenza più breve** dallo stato iniziale `S_start` allo stato obiettivo `S_goal`:
-   - Esegui una **ricerca in ampiezza (BFS) a strati** a partire da `S_start`:
-     - Distanza 1: stati raggiungibili in 1 colpo di clock (prova `0`, poi `1`...).
-     - Distanza 2: da quelli nuovi di distanza 1, prova tutti gli ingressi, segnando solo gli stati non ancora visitati.
-   - Appena tocchi `S_goal`, leggi i simboli d'ingresso lungo il percorso! Vedi [Sequenza più breve](#/teoria/seq/sequenza-piu-breve).
+Immagina `FF1` di tipo **T** (`T1 = 1` sempre) e `FF0` di tipo **D** (`D0 = y1`), partendo da `00`:
+- Clock 1: `T1=1` fa commutare `y1` (`0→1`), `D0 = y1 attuale = 0` porta `y0` a `0` ⇒ nuovo stato **`10`**.
+- Clock 2: `T1=1` fa commutare `y1` (`1→0`), `D0 = y1 attuale = 1` porta `y0` a `1` ⇒ nuovo stato **`01`**.
 
-## Esempio svolto: analisi con FF T e FF D {#esempio-svolto}
+## Esempio svolto livello esame: FF T + FF D con ingresso `A` {#esempio-svolto}
 
-**Traccia**: Il circuito ha ingresso `A`, due flip-flop (`FF1` di tipo **T** con uscita `y1` e `reset` attivo; `FF0` di tipo **D** con uscita `y0` e `reset` attivo) e uscita `z`. Le connessioni lette dallo schema sono: `` `b:T1 = A ^ y0` ``, `` `b:D0 = y1'` ``, `` `b:z = A * y1` ``. Ricavare tabella, automa e sequenza più breve dallo stato di reset a `10`.
+**Traccia**: Circuito con ingresso `A`, `FF1` (**T**, uscita `y1`, `reset`), `FF0` (**D**, uscita `y0`, `reset`) e uscita `z`. Connessioni: `` `b:T1 = A ^ y0` ``, `` `b:D0 = y1'` ``, `` `b:z = A * y1` ``. Ricavare tabella, automa e sequenza più breve dal reset allo stato `10`.
 
 ### 1. Equazioni caratteristiche
 
-- `y1+ = T1 ⊕ y1 = (A ⊕ y0) ⊕ y1` (1 quando `A, y0, y1` contengono un numero dispari di `1`).
-- `y0+ = D0 = y1'`.
-- `z = A · y1` (dipende direttamente dall'ingresso `A` → automa di **Mealy**).
+- `y1+ = T1 ⊕ y1 = (A ⊕ y0) ⊕ y1` · `y0+ = D0 = y1'` · `z = A·y1` (dipende da `A` → **Mealy**).
 
-### 2. Tabella degli stati futuri
+### 2. Tabella completa (con colonne intermedie dei pin!)
 
-| `y1 y0` | `A` | `T1 = A⊕y0` | `D0 = y1'` | `y1+` (`T1⊕y1`) | `y0+` (`D0`) | `z = A·y1` |
+| `y1 y0` | `A` | `T1 = A⊕y0` | `D0 = y1'` | `y1+` (`T1⊕y1`) | `y0+` (`D0`) | `z` |
 |---|---|---|---|---|---|---|
 | `0 0` | `0` | `0` | `1` | `0` | `1` | `0` |
 | `0 0` | `1` | `1` | `1` | `1` | `1` | `0` |
@@ -72,7 +86,7 @@ Consiglio d'oro: calcola **separatamente** per ogni riga `(y1, y0, ingresso)` i 
 | `1 1` | `0` | `1` | `0` | `0` | `0` | `0` |
 | `1 1` | `1` | `0` | `0` | `1` | `0` | `1` |
 
-### 3. Automa di Mealy risultante
+### 3. Tabella di transizione (Mealy)
 
 | Stato | `A = 0` | `A = 1` |
 |---|---|---|
@@ -81,24 +95,21 @@ Consiglio d'oro: calcola **separatamente** per ogni riga `(y1, y0, ingresso)` i 
 | `10` | `10 / 0` | `00 / 1` |
 | `11` | `00 / 0` | `10 / 1` |
 
-### 4. Reset e sequenza più breve verso `10`
+### 4. Stato di reset e sequenza più breve verso `10`
 
-- Entrambi i FF hanno `reset` ⇒ stato iniziale dopo reset: **`00`**.
-- Visita BFS da `00`:
-  - Passo 1: da `00` con `A=0 → 01`; con `A=1 → 11`. (Nessuno è `10`).
-  - Passo 2: da `01` raggiungiamo `11` (già visto) e `01` (già visto); da `11` con `A=0 → 00` (già visto), con **`A=1 → 10`**!
-- Sequenza più breve: **`1, 1`** (percorso `00 → 11 → 10`, lunghezza 2).
+- Entrambi i FF hanno `reset` ⇒ partenza: **`00`**.
+- Passo 1: da `00` si raggiunge `01` (`A=0`) e `11` (`A=1`).
+- Passo 2: da `11` con `A=1` si arriva direttamente a **`10`**!
+- Risposta: sequenza **`1, 1`** (percorso `00 → 11 → 10`).
 
 ## Errori tipici {#errori-tipici}
 
-- **Applicare l'equazione caratteristica sbagliata (`e3.tab.charff`)**: trattare un flip-flop `T` come `D` (dimenticare lo XOR con `y` attuale), oppure scambiare `J` e `K` (`10` resetta, non setta — no, `J=1, K=0` **setta**, `J=0, K=1` **resetta**!).
-- **Leggere una NAND/NOR come AND/OR senza inversione finale** (`e3.eq`): segnati ogni bollicina di negazione man mano che attraversi le porte.
-- **Confondere `set` e `reset` dei flip-flop** (`seq.initial`): controlla quale etichetta compare sotto ogni FF prima di cercare il cammino minimo.
-- **Scrivere una sequenza che arriva all'obiettivo ma NON è la più breve** (`seq.notshortest`): usa sempre il controllo a livelli (distanza 1, poi 2, poi 3…) invece di seguire il primo cammino trovato a caso.
+- **Applicare la tabella caratteristica del FF sbagliato** (`e3.tab.charff`): es. scrivere `y+ = T` dimenticando di fare XOR con `y`, oppure scambiare `J` e `K`.
+- **Perdere un `NOT` o un'uscita `Q'` leggendo lo schema** (`e3.eq`): segnati sempre tutte le inversioni prima di compilare la tabella.
+- **Scambiare `set` (1) e `reset` (0)** (`seq.initial`) o riportare una sequenza valida ma **non minima** (`seq.notshortest`).
 
-## Checklist rapida prima di consegnare {#checklist}
+## Checklist prima di consegnare {#checklist}
 
-- Hai verificato sul circuito le bollicine d'inversione su porte e su eventuali uscite `Q'` dei FF?
-- Per ogni flip-flop hai usato la tabella caratteristica giusta (`D`, `T`, `JK`)?
-- Con 1 ingresso hai verificato 2 uscite per ciascuno stato nella tabella dell'automa?
-- Hai simulato passo passo la sequenza di ingresso finale partendo dallo stato di reset e controllato di arrivare davvero allo stato target?
+- Hai inserito le colonne intermedie dei pin `T/J/K/D` nella brutta copia prima di calcolare `y+`?
+- Hai simulato la sequenza finale partendo dallo stato iniziale di reset e controllando passo passo sui tuoi nodi di arrivare al target?
+- Puoi esercitarti visivamente cliccando `CLK` nel Laboratorio Circuiti live e nei Diagrammi temporali!

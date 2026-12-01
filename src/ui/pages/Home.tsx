@@ -12,7 +12,12 @@ const CARDS: { route: RouteId; title: string; text: string }[] = [
   { route: 'simulazione', title: 'Simulazione', text: 'Uno scritto completo a tempo, con voto.' },
   { route: 'ripasso', title: 'Ripasso', text: 'Rifai gli esercizi in cui hai sbagliato.' },
   { route: 'statistiche', title: 'Statistiche', text: 'Dove perdi punti e come stai migliorando.' },
-  { route: 'teoria', title: 'Teoria', text: 'Schede brevi, esempi e guide passo-passo E1–E6.' },
+  {
+    route: 'guide',
+    title: 'Guide da zero',
+    text: 'Impara passo dopo passo a svolgere tutti gli esercizi E1–E6.',
+  },
+  { route: 'teoria', title: 'Teoria', text: 'Schede di riferimento, formule ed esempi svolti.' },
   {
     route: 'laboratorio',
     title: 'Laboratorio',
@@ -20,14 +25,14 @@ const CARDS: { route: RouteId; title: string; text: string }[] = [
   },
 ];
 
-const GUIDE_LINKS: { card: string; label: string }[] = [
-  { card: 'guida.e1', label: 'Guida E1' },
-  { card: 'guida.e2', label: 'Guida E2' },
-  { card: 'guida.e3', label: 'Guida E3' },
-  { card: 'guida.e4', label: 'Guida E4' },
-  { card: 'guida.e5', label: 'Guida E5' },
-  { card: 'guida.e6', label: 'Guida E6' },
-  { card: 'guida.ca2', label: 'Guida E6-bis' },
+const GUIDE_LINKS: { slug: string; label: string }[] = [
+  { slug: 'e6-ca2', label: 'Guida E6-bis' },
+  { slug: 'e5', label: 'Guida E5' },
+  { slug: 'e6', label: 'Guida E6' },
+  { slug: 'e4', label: 'Guida E4' },
+  { slug: 'e2', label: 'Guida E2' },
+  { slug: 'e3', label: 'Guida E3' },
+  { slug: 'e1', label: 'Guida E1' },
 ];
 
 function Status() {
@@ -96,7 +101,7 @@ export function Home() {
       <section class="guide-strip" aria-label="Guide passo-passo agli esercizi d’esame">
         <strong>Come risolvere gli esercizi d’esame:</strong>{' '}
         {GUIDE_LINKS.map((g) => (
-          <a key={g.card} class="badge-link" href={href('teoria', g.card)}>
+          <a key={g.slug} class="badge-link" href={href('guide', g.slug)}>
             {g.label}
           </a>
         ))}

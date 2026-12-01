@@ -64,4 +64,14 @@ describe('contrasto WCAG 2.1 AA (NF4)', () => {
       expect(ratio, `scuro ${fg} su ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('stampa PDF forza testo nero su sfondo bianco anche dal tema scuro', () => {
+    const componentsCss = readFileSync('src/ui/components.css', 'utf8');
+    const printIdx = componentsCss.indexOf('@media print');
+    expect(printIdx).toBeGreaterThan(-1);
+    const printBlock = componentsCss.slice(printIdx);
+    expect(printBlock).toContain('--text: #000000 !important;');
+    expect(printBlock).toContain('color: #000000 !important;');
+    expect(printBlock).toContain(":root[data-theme='dark']");
+  });
 });

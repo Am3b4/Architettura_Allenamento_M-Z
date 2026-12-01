@@ -1050,8 +1050,72 @@ table.triangle tfoot th {
 .print-sheet {
   display: none;
 }
+.guides-grid {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0;
+}
+.guide-card {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.guide-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.prereq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.prereq-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
 
 @media print {
+  :root,
+  :root[data-theme='dark'],
+  :root:not([data-theme='light']) {
+    --bg: #ffffff !important;
+    --surface: #ffffff !important;
+    --text: #000000 !important;
+    --muted: #222222 !important;
+    --border: #666666 !important;
+    --border-strong: #000000 !important;
+    --accent: #000000 !important;
+    --accent-text: #ffffff !important;
+    --notice-bg: #f5f5f5 !important;
+    --notice-text: #000000 !important;
+    --ok: #000000 !important;
+    --ok-bg: #ffffff !important;
+    --ko: #000000 !important;
+    --ko-bg: #ffffff !important;
+    color-scheme: light !important;
+  }
+  html,
+  body {
+    color: #000000 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   .site-header,
   .site-footer,
   .toolbar,
@@ -1066,17 +1130,39 @@ table.triangle tfoot th {
   .pwa-banner,
   .hint-box,
   .share-btn,
+  .guide-actions,
   .drawer {
     display: none !important;
   }
   .print-sheet {
     display: block !important;
   }
+  .print-sheet,
+  .print-sheet *,
+  .exercise,
+  .exercise *,
+  .card-view,
+  .card-view *,
+  .figure-svg {
+    color: #000000 !important;
+    background: transparent !important;
+  }
+  .print-sheet .muted,
+  .exercise .muted,
+  .card-view .muted {
+    color: #222222 !important;
+  }
+  code,
+  pre {
+    color: #000000 !important;
+    background: #f3f4f6 !important;
+    border: 1px solid #cccccc !important;
+  }
   .print-ex {
     break-inside: avoid;
     margin-bottom: 18px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #d1d5db;
+    border-bottom: 1px solid #555555;
   }
   .print-part {
     margin: 8px 0;
