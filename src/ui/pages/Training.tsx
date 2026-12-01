@@ -106,7 +106,10 @@ function Setup() {
               {k.exam && <span class="badge">{k.exam}</span>} {k.label}
             </label>
           ))}
-          <p class="hint">E1 ed E3 (reti sequenziali) arrivano nella prossima fase.</p>
+          <p class="hint">
+            E1 (sintesi sequenziale) è in autovalutazione: confronta il tuo svolgimento con la
+            soluzione e spunta gli errori.
+          </p>
         </fieldset>
       )}
 
