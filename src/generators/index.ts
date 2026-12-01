@@ -7,6 +7,7 @@ import { CODE_GENERATORS } from './codes';
 import { FSM_MIN_GENERATORS } from './fsm-min';
 import { SEQUENTIAL_GENERATORS } from './sequential';
 import { NUMBER_GENERATORS } from './numbers';
+import { REGISTER_GENERATORS } from './registers';
 import { parseGeneratedId, type Generator } from './types';
 
 export type { Generator } from './types';
@@ -25,6 +26,7 @@ export const GENERATORS: Generator[] = [
   ...FSM_MIN_GENERATORS,
   ...ARITH_GENERATORS,
   ...CODE_GENERATORS,
+  ...REGISTER_GENERATORS,
 ];
 
 export function generator(id: string): Generator | undefined {
