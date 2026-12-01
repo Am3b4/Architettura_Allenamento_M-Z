@@ -24,7 +24,7 @@
 - [x] 3. Rubriche fuori esame COD, ARIT, REG, CNT, BUS + `KINDS` + argomenti in `content/topics.ts`
 - [x] 4. Generatori: codici, sommatore/comparatore, registri, contatori, interconnessione
 - [x] 5. Teoria `cod.md`, `reg.md` (+ sommatore a n bit e comparatore in `comb.md`), valori verificati dai test
-- [ ] 6. Esclusione dalla simulazione (test UAC-THE-8), originalità, verifica nel browser
+- [x] 6. Esclusione dalla simulazione (test UAC-THE-8), originalità, verifica nel browser
 
 ## Decisioni prese (non ridiscutere)
 
@@ -89,6 +89,8 @@
 - Senza test automatici (verificati solo nel browser): timer, salvataggio automatico al ricaricamento, pausa, consegna allo scadere (EXM-3/4), grafico dei voti.
 - Simulazione: dopo un ricaricamento si torna all'esercizio E1 (l'indice corrente non è salvato); il tempo per esercizio conta solo gli esercizi visualizzati.
 - Ripasso: se il tentativo A viene risalvato dopo che un tentativo B ha toccato la stessa voce, l'effetto di A non viene annullato ma riapplicato (caso raro: autovalutazione modificata a posteriori).
+- Fase 6: negli esercizi a catena (stato del registro dopo ogni clock, contenuto dopo più cicli) un errore a un passo si ripercuote sui successivi e viene contato più volte (il check `values` confronta con i valori assoluti, niente errore propagato).
+- Fase 6: verificati nel browser l'apertura e la soluzione di tutti i generatori P2 e la correzione del contatore sincrono; gli altri tipi di correzione solo dai test.
 - `src/ui/pages/Placeholder.tsx` non è più usato (creato in Fase 0: cancellarlo richiede conferma).
 
 ## Note per la prossima sessione
