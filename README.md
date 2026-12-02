@@ -69,10 +69,8 @@ Architettura/
 │   ├── generators/     # Generatori deterministici per (seed, difficulty) + validatore
 │   ├── storage/        # Persistenza locale IndexedDB, migrazioni, stats, Leitner
 │   └── ui/             # Preact SPA con code splitting per rotta, temi e PWA
-├── scripts/            # Plugin SW zero-dipendenze, verifica bundle size, copyright e contrasto WCAG AA
-├── docs/               # PRD, UAC e PIANO di sviluppo
-├── LICENSE             # Licenza MIT
-└── handoff.md          # Stato del progetto e registro fasi
+├── scripts/            # Plugin SW zero-dipendenze, verifica bundle size, copyright e contrasto WCAG AA/AAA
+└── LICENSE             # Licenza MIT
 ```
 
 Il caricamento lazy delle pagine, del Markdown parser, dei generatori e della banca esercizi mantiene il **bundle iniziale intorno a ~20 KB gzip** (limite CI: `300 KB`).

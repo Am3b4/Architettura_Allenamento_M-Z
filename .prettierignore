@@ -2,6 +2,6 @@ dist/
 node_modules/
 coverage/
 .local/
+_template-materia/
 package-lock.json
-docs/
 *.md
