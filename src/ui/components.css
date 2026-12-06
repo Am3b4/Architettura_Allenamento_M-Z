@@ -766,6 +766,22 @@ table.triangle tfoot th {
   gap: 6px;
 }
 
+.filters {
+  margin: 8px 0 16px;
+}
+.filters summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.countdown {
+  margin: 8px 0 16px;
+}
+
 /* Laboratorio & K-map */
 .lab-panel h2 {
   margin-top: 8px;

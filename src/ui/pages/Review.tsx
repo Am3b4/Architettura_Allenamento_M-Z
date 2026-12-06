@@ -19,6 +19,7 @@ import { loadExercise } from '../catalog';
 import { ExerciseView } from '../components/ExerciseView';
 import { href } from '../router';
 import { getStore } from '../store';
+import { showToast } from '../toast';
 import { topicHref, topicLabel } from '../topics-ui';
 
 interface Group {
@@ -86,12 +87,21 @@ function ErrorList(props: { items: ReviewItem[] }) {
 
 function Queue() {
   const [queue, setQueue] = useState<ReviewItem[] | null>(null);
+  const [confirmRemoveKey, setConfirmRemoveKey] = useState<string | null>(null);
   useEffect(() => {
     void getStore()
       .then((s) => s.listReview())
       .then(setQueue)
       .catch(() => setQueue([]));
   }, []);
+  const removeGroup = async (key: string) => {
+    if (!queue) return;
+    const next = queue.filter((it) => sourceKey(it.exerciseRef) !== key);
+    await (await getStore()).putReview(next);
+    setQueue(next);
+    setConfirmRemoveKey(null);
+    showToast('Voce rimossa dal ripasso');
+  };
   const active = useMemo(() => (queue ?? []).filter(isActive), [queue]);
   const dueSet = useMemo(() => new Set(dueItems(active, endOfToday())), [active]);
   const due = useMemo(() => groups(active.filter((i) => dueSet.has(i))), [active, dueSet]);
@@ -129,9 +139,40 @@ function Queue() {
                   </span>
                 </p>
                 <ErrorList items={g.items} />
-                <a class="btn primary" href={href('ripasso', 'esercizio', reviewExerciseId(g.key))}>
-                  Ripassa
-                </a>
+                <p class="toolbar">
+                  <a
+                    class="btn primary"
+                    href={href('ripasso', 'esercizio', reviewExerciseId(g.key))}
+                  >
+                    Ripassa
+                  </a>
+                  {confirmRemoveKey === g.key ? (
+                    <>
+                      <button
+                        type="button"
+                        class="btn small danger"
+                        onClick={() => void removeGroup(g.key)}
+                      >
+                        Conferma rimozione
+                      </button>
+                      <button
+                        type="button"
+                        class="btn small"
+                        onClick={() => setConfirmRemoveKey(null)}
+                      >
+                        Annulla
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      class="btn small"
+                      onClick={() => setConfirmRemoveKey(g.key)}
+                    >
+                      Rimuovi
+                    </button>
+                  )}
+                </p>
               </li>
             ))}
           </ul>
@@ -143,8 +184,39 @@ function Queue() {
           <ul class="review-list">
             {later.map((g) => (
               <li key={g.key}>
-                <strong>{g.title}</strong> — dal {new Date(g.dueAt).toLocaleDateString('it-IT')}{' '}
-                <span class="muted">(box {g.box})</span>
+                <div class="toolbar">
+                  <span>
+                    <strong>{g.title}</strong> — dal {new Date(g.dueAt).toLocaleDateString('it-IT')}{' '}
+                    <span class="muted">(box {g.box})</span>
+                  </span>
+                  <span class="spacer" />
+                  {confirmRemoveKey === g.key ? (
+                    <>
+                      <button
+                        type="button"
+                        class="btn small danger"
+                        onClick={() => void removeGroup(g.key)}
+                      >
+                        Conferma rimozione
+                      </button>
+                      <button
+                        type="button"
+                        class="btn small"
+                        onClick={() => setConfirmRemoveKey(null)}
+                      >
+                        Annulla
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      class="btn small"
+                      onClick={() => setConfirmRemoveKey(g.key)}
+                    >
+                      Rimuovi
+                    </button>
+                  )}
+                </div>
                 <ErrorList items={g.items} />
               </li>
             ))}

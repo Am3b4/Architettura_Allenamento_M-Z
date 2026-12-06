@@ -271,6 +271,17 @@ describe('schema v2: simulazioni e metadati', () => {
         attempts: 0,
       });
       expect((await s.getExam('old'))?.answers).toEqual([{ a: '1' }]);
+
+      await s.putAttempt(att(1));
+      await s.putReview(rev);
+      await s.deleteExam('old');
+      expect((await s.listExams()).map((e) => e.id)).toEqual(['new']);
+      await s.clearStats();
+      expect(await s.listAttempts()).toEqual([]);
+      expect(await s.listExams()).toEqual([]);
+      expect(await s.listReview()).toEqual(rev);
+      await s.clearReview();
+      expect(await s.listReview()).toEqual([]);
     });
   }
 

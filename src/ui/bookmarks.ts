@@ -89,3 +89,9 @@ export async function removeBookmark(id: string): Promise<Bookmark[]> {
   window.dispatchEvent(new CustomEvent(BOOKMARKS_EVENT, { detail: next }));
   return next;
 }
+
+export async function clearBookmarks(): Promise<void> {
+  const s = await getStore();
+  await s.setMeta(META_KEY, []);
+  window.dispatchEvent(new CustomEvent(BOOKMARKS_EVENT, { detail: [] }));
+}

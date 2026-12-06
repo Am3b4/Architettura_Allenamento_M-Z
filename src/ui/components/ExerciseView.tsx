@@ -422,8 +422,8 @@ export function ExerciseView(props: {
     const onShortcut = () => {
       if (phase === 'answering' && anyAnswer) correctRef.current();
     };
-    window.addEventListener('mz:correct', onShortcut);
-    return () => window.removeEventListener('mz:correct', onShortcut);
+    window.addEventListener('app:correct', onShortcut);
+    return () => window.removeEventListener('app:correct', onShortcut);
   }, [exam, phase, anyAnswer]);
 
   const copyLink = () => {

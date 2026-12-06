@@ -4,7 +4,15 @@ import { findViolations, missingIgnores } from './copyright-rules.mjs';
 describe('findViolations', () => {
   it('accetta i file del progetto', () => {
     expect(
-      findViolations(['index.html', 'src/main.tsx', 'docs/PRD.md', 'content/bank/.gitkeep']),
+      findViolations([
+        'index.html',
+        'src/main.tsx',
+        'docs/PRD.md',
+        'content/bank/.gitkeep',
+        'public/icon-192.png',
+        'public/icon-512.png',
+        'public/apple-touch-icon.png',
+      ]),
     ).toEqual([]);
   });
 

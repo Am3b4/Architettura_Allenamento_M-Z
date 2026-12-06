@@ -68,6 +68,15 @@ export function startTraining(sel: Selection): boolean {
   return true;
 }
 
+/** Starts a training session on an explicit list of exercise IDs (e.g. bookmarks). */
+export function startExerciseIds(ids: string[]): boolean {
+  const valid = ids.filter((id) => Boolean(loadExercise(id)));
+  if (!valid.length) return false;
+  writeSession({ ids: valid, index: 0 });
+  window.location.hash = href('allenamento', 'sessione');
+  return true;
+}
+
 /** Starts a quick 5-question sprint focused on weak topics (or a balanced mix). */
 export function startSprint(attempts: Attempt[] = []): boolean {
   const weak = weakTopics(attempts);
@@ -99,6 +108,25 @@ function Setup() {
   const [weak, setWeak] = useState<TopicStat[] | null>(null);
   const [error, setError] = useState('');
   const available = useMemo(() => trainableTopics(), []);
+  const hasCustomFilters =
+    by !== 'kind' ||
+    difficulty !== 2 ||
+    countText !== '3' ||
+    kinds.length !== 1 ||
+    kinds[0] !== 'E5' ||
+    topics.length > 0;
+  const [filtersOpen, setFiltersOpen] = useState(
+    () => typeof window === 'undefined' || window.innerWidth > 780,
+  );
+
+  const resetFilters = () => {
+    setBy('kind');
+    setKinds(['E5']);
+    setTopics([]);
+    setDifficulty(2);
+    setCountText('3');
+    setError('');
+  };
 
   useEffect(() => {
     void getStore()
@@ -137,127 +165,147 @@ function Setup() {
         Scegli cosa allenare: ogni esercizio è corretto subito, con il punteggio stimato secondo i
         criteri di valutazione.
       </p>
-      <fieldset class="tabs-field">
-        <legend>Scegli per</legend>
-        {(
-          [
-            ['kind', 'Tipologia d’esame'],
-            ['topic', 'Argomento'],
-            ['weak', 'Punti deboli'],
-          ] as const
-        ).map(([v, l]) => (
-          <label key={v} class="pill">
-            <input type="radio" name="by" value={v} checked={by === v} onChange={() => setBy(v)} />{' '}
-            {l}
-          </label>
-        ))}
-      </fieldset>
-
-      {by === 'kind' && (
-        <fieldset>
-          <legend>Tipologie</legend>
-          {KINDS.map((k) => (
-            <label key={k.rubricId} class="check">
+      <details
+        class="filters"
+        open={filtersOpen}
+        onToggle={(e) => setFiltersOpen(e.currentTarget.open)}
+      >
+        <summary>Filtri {hasCustomFilters && <span class="badge">modificati</span>}</summary>
+        <fieldset class="tabs-field">
+          <legend>Scegli per</legend>
+          {(
+            [
+              ['kind', 'Tipologia d’esame'],
+              ['topic', 'Argomento'],
+              ['weak', 'Punti deboli'],
+            ] as const
+          ).map(([v, l]) => (
+            <label key={v} class="pill">
               <input
-                type="checkbox"
-                checked={kinds.includes(k.rubricId)}
-                onChange={() => toggle(kinds, setKinds, k.rubricId)}
+                type="radio"
+                name="by"
+                value={v}
+                checked={by === v}
+                onChange={() => setBy(v)}
               />{' '}
-              {k.exam ? (
-                <span class="badge">{k.exam}</span>
-              ) : (
-                <span class="badge badge-off">fuori esame</span>
-              )}{' '}
-              {k.label}
+              {l}
             </label>
           ))}
-          <p class="hint">
-            E1 (sintesi sequenziale) è in autovalutazione: confronta il tuo svolgimento con la
-            soluzione e spunta gli errori.
-          </p>
         </fieldset>
-      )}
 
-      {by === 'topic' && (
-        <fieldset>
-          <legend>Argomenti</legend>
-          {AREAS.map((area) => {
-            const list = available.filter((t) => topic(t)?.area === area.id);
-            if (!list.length) return null;
-            return (
-              <div key={area.id} class="topic-group">
-                <strong>{area.label}</strong>
-                {list.map((t) => (
-                  <label key={t} class="check">
-                    <input
-                      type="checkbox"
-                      checked={topics.includes(t)}
-                      onChange={() => toggle(topics, setTopics, t)}
-                    />{' '}
-                    {topicLabel(t)}
-                  </label>
-                ))}
-              </div>
-            );
-          })}
-        </fieldset>
-      )}
-
-      {by === 'weak' && (
-        <fieldset>
-          <legend>Punti deboli</legend>
-          {weak === null ? (
-            <p>Caricamento…</p>
-          ) : weak.length === 0 ? (
-            <p>
-              Servono almeno 3 tentativi su un argomento per stimarne il punteggio medio. Allenati
-              per tipologia o argomento e torna qui.
+        {by === 'kind' && (
+          <fieldset>
+            <legend>Tipologie</legend>
+            {KINDS.map((k) => (
+              <label key={k.rubricId} class="check">
+                <input
+                  type="checkbox"
+                  checked={kinds.includes(k.rubricId)}
+                  onChange={() => toggle(kinds, setKinds, k.rubricId)}
+                />{' '}
+                {k.exam ? (
+                  <span class="badge">{k.exam}</span>
+                ) : (
+                  <span class="badge badge-off">fuori esame</span>
+                )}{' '}
+                {k.label}
+              </label>
+            ))}
+            <p class="hint">
+              E1 (sintesi sequenziale) è in autovalutazione: confronta il tuo svolgimento con la
+              soluzione e spunta gli errori.
             </p>
-          ) : (
-            <ul>
-              {weak.map((w) => (
-                <li key={w.topic}>
-                  {topicLabel(w.topic)}: media {Math.round(w.avgPct * 100)}% su {w.attempts}{' '}
-                  {w.attempts === 1 ? 'tentativo' : 'tentativi'}
-                </li>
-              ))}
-            </ul>
-          )}
-        </fieldset>
-      )}
+          </fieldset>
+        )}
 
-      <fieldset class="tabs-field">
-        <legend>Difficoltà</legend>
-        {(
-          [
-            [1, 'Facile'],
-            [2, 'Media'],
-            [3, 'Difficile'],
-          ] as const
-        ).map(([v, l]) => (
-          <label key={v} class="pill">
-            <input
-              type="radio"
-              name="diff"
-              value={v}
-              checked={difficulty === v}
-              onChange={() => setDifficulty(v)}
-            />{' '}
-            {l}
-          </label>
-        ))}
-      </fieldset>
-      <label class="count-field">
-        Numero di esercizi{' '}
-        <input
-          type="number"
-          min={1}
-          max={10}
-          value={countText}
-          onInput={(e) => setCountText(e.currentTarget.value)}
-          onBlur={() => setCountText(String(clampCount()))}
-        />
-      </label>
+        {by === 'topic' && (
+          <fieldset>
+            <legend>Argomenti</legend>
+            {AREAS.map((area) => {
+              const list = available.filter((t) => topic(t)?.area === area.id);
+              if (!list.length) return null;
+              return (
+                <div key={area.id} class="topic-group">
+                  <strong>{area.label}</strong>
+                  {list.map((t) => (
+                    <label key={t} class="check">
+                      <input
+                        type="checkbox"
+                        checked={topics.includes(t)}
+                        onChange={() => toggle(topics, setTopics, t)}
+                      />{' '}
+                      {topicLabel(t)}
+                    </label>
+                  ))}
+                </div>
+              );
+            })}
+          </fieldset>
+        )}
+
+        {by === 'weak' && (
+          <fieldset>
+            <legend>Punti deboli</legend>
+            {weak === null ? (
+              <p>Caricamento…</p>
+            ) : weak.length === 0 ? (
+              <p>
+                Servono almeno 3 tentativi su un argomento per stimarne il punteggio medio. Allenati
+                per tipologia o argomento e torna qui.
+              </p>
+            ) : (
+              <ul>
+                {weak.map((w) => (
+                  <li key={w.topic}>
+                    {topicLabel(w.topic)}: media {Math.round(w.avgPct * 100)}% su {w.attempts}{' '}
+                    {w.attempts === 1 ? 'tentativo' : 'tentativi'}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </fieldset>
+        )}
+
+        <fieldset class="tabs-field">
+          <legend>Difficoltà</legend>
+          {(
+            [
+              [1, 'Facile'],
+              [2, 'Media'],
+              [3, 'Difficile'],
+            ] as const
+          ).map(([v, l]) => (
+            <label key={v} class="pill">
+              <input
+                type="radio"
+                name="diff"
+                value={v}
+                checked={difficulty === v}
+                onChange={() => setDifficulty(v)}
+              />{' '}
+              {l}
+            </label>
+          ))}
+        </fieldset>
+        <label class="count-field">
+          Numero di esercizi{' '}
+          <input
+            type="number"
+            min={1}
+            max={10}
+            value={countText}
+            onInput={(e) => setCountText(e.currentTarget.value)}
+            onBlur={() => setCountText(String(clampCount()))}
+          />
+        </label>
+        {hasCustomFilters && (
+          <p class="toolbar">
+            <button type="button" class="btn small" onClick={resetFilters}>
+              Azzera filtri
+            </button>
+          </p>
+        )}
+      </details>
       {error && (
         <p class="field-error" role="alert">
           {error}
@@ -320,8 +368,8 @@ function SessionView() {
         window.scrollTo(0, 0);
       }
     };
-    window.addEventListener('mz:nav', onNav);
-    return () => window.removeEventListener('mz:nav', onNav);
+    window.addEventListener('app:nav', onNav);
+    return () => window.removeEventListener('app:nav', onNav);
   }, [session]);
   if (!session)
     return (

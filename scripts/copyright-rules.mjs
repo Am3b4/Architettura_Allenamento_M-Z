@@ -18,8 +18,12 @@ export const FORBIDDEN_EXTS = [
   '.epub',
 ];
 
-/** Asset esplicitamente ammessi (es. future icone PWA). */
-export const ALLOWED_ASSETS = [];
+/** Asset esplicitamente ammessi (icone PWA). */
+export const ALLOWED_ASSETS = [
+  'public/icon-192.png',
+  'public/icon-512.png',
+  'public/apple-touch-icon.png',
+];
 
 /** File HTML ammessi: solo l'entry point di Vite (niente pagine TWiki salvate). */
 export const ALLOWED_HTML = ['index.html'];

@@ -6,10 +6,11 @@ export const ROUTES = [
   { id: 'allenamento', path: '/allenamento', label: 'Allenamento' },
   { id: 'simulazione', path: '/simulazione', label: 'Simulazione' },
   { id: 'ripasso', path: '/ripasso', label: 'Ripasso' },
-  { id: 'statistiche', path: '/statistiche', label: 'Statistiche' },
-  { id: 'guide', path: '/guide', label: 'Guide' },
   { id: 'teoria', path: '/teoria', label: 'Teoria' },
+  { id: 'guide', path: '/guide', label: 'Guide' },
   { id: 'laboratorio', path: '/laboratorio', label: 'Laboratorio' },
+  { id: 'statistiche', path: '/statistiche', label: 'Statistiche' },
+  { id: 'preferiti', path: '/preferiti', label: 'Preferiti' },
 ] as const;
 
 export type RouteId = (typeof ROUTES)[number]['id'];

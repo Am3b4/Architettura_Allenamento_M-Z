@@ -5,7 +5,7 @@ import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
 import { usePwaStatus } from './pwa';
 import { useTheme, type ThemePref } from './theme';
-import { ToastHost } from './toast';
+import { showToast, ToastHost } from './toast';
 
 class ErrorBoundary extends Component<
   { routeKey: string; children: ComponentChildren },
@@ -94,10 +94,11 @@ const PAGES: Record<RouteId, PageComp> = {
   allenamento: lazyPage(() => import('./pages/Training').then((m) => m.Training)),
   simulazione: lazyPage(() => import('./pages/Exam').then((m) => m.Exam)),
   ripasso: lazyPage(() => import('./pages/Review').then((m) => m.Review)),
-  statistiche: lazyPage(() => import('./pages/Stats').then((m) => m.Stats)),
-  guide: lazyPage(() => import('./pages/Guides').then((m) => m.Guides)),
   teoria: lazyPage(() => import('./pages/Theory').then((m) => m.Theory)),
+  guide: lazyPage(() => import('./pages/Guides').then((m) => m.Guides)),
   laboratorio: lazyPage(() => import('./pages/Lab').then((m) => m.Lab)),
+  statistiche: lazyPage(() => import('./pages/Stats').then((m) => m.Stats)),
+  preferiti: lazyPage(() => import('./pages/Bookmarks').then((m) => m.Bookmarks)),
 };
 
 const THEME_NEXT: Record<ThemePref, ThemePref> = {
@@ -151,7 +152,11 @@ export function App() {
         cachedA11y = m.A11yDialog;
         if (alive) setA11yDialogComp(() => m.A11yDialog);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!alive) return;
+        setA11yOpen(false);
+        showToast('Impossibile aprire il pannello. Controlla la connessione e riprova.');
+      });
     return () => {
       alive = false;
     };
@@ -165,7 +170,11 @@ export function App() {
         cachedFormula = m.FormulaDialog;
         if (alive) setFormulaComp(() => m.FormulaDialog);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!alive) return;
+        setFormulaOpen(false);
+        showToast('Impossibile aprire il pannello. Controlla la connessione e riprova.');
+      });
     return () => {
       alive = false;
     };
@@ -179,7 +188,11 @@ export function App() {
         cachedShortcuts = m.ShortcutsDialog;
         if (alive) setShortcutsComp(() => m.ShortcutsDialog);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!alive) return;
+        setShortcutsOpen(false);
+        showToast('Impossibile aprire il pannello. Controlla la connessione e riprova.');
+      });
     return () => {
       alive = false;
     };
@@ -188,14 +201,16 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !inExamSession) {
+        if (document.querySelector('dialog[open]')) return;
         e.preventDefault();
-        window.dispatchEvent(new CustomEvent('mz:correct'));
+        window.dispatchEvent(new CustomEvent('app:correct'));
         return;
       }
       if (e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+        if (document.querySelector('dialog[open]')) return;
         e.preventDefault();
         window.dispatchEvent(
-          new CustomEvent('mz:nav', { detail: e.key === 'ArrowRight' ? 1 : -1 }),
+          new CustomEvent('app:nav', { detail: e.key === 'ArrowRight' ? 1 : -1 }),
         );
         return;
       }

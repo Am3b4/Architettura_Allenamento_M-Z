@@ -17,14 +17,14 @@ Applicazione web statica (SPA / PWA offline) per prepararsi alla prova scritta d
 - **Tutte le tipologie d'esame (`E1`–`E6`, `E6-bis`)** più gli argomenti del programma esteso **P2** etichettati come *fuori esame* (`COD` codici/Hamming, `ARIT` sommatori/comparatori a $n$ bit, `REG` registri a scorrimento/universali, `CNT` contatori sincroni/asincroni, `BUS` interconnessione).
 - **Correzione automatica approfondita**: non si limita a «giusto/sbagliato», ma riconosce gli **errori tipici** (bias errato, troncamento invece di RNE, inversione MSB/LSB, equazioni caratteristiche sbagliate su `E3`, passaggi intermedi `stepChain` su `E6`) e gestisce l'**errore propagato** su `E1`, registri e contatori senza penalizzare due volte errori coerenti nei passi successivi.
 - **Diff visivo cella per cella** dopo la correzione per tavole di verità, tabelle triangolari e sequenze, più **tastierino booleano rapido** per inserire `'`, `+`, `·`, `^`, `NAND(,)`, `NOR(,)`.
-- **Aiuti progressivi a 3 livelli** (metodo, avvio e controllo formato) prima di svelare la soluzione, **cronometro discreto opzionale**, **Preferiti** locali, pulsante **Rifai con nuovi dati** per generare subito una nuova variante, pulsante **Svuota risposte**, **Copia link** e **Stampa**.
+- **Aiuti progressivi a 3 livelli** (metodo, avvio e controllo formato) prima di svelare la soluzione, **filtri richiudibili** su mobile con **Azzera filtri**, **cronometro discreto opzionale**, **Preferiti** locali con pagina dedicata (`#/preferiti`), pulsante **Rifai con nuovi dati**, **Svuota risposte**, **Copia link** e **Stampa**.
 - **Sprint lampo (5 domande)**: sessione rapida focalizzata automaticamente sugli argomenti con punteggio medio più basso.
 - **Trova l'errore (`#/allenamento/trova-errore`)**: svolgimenti già pronti contenenti esattamente un errore tipico reale (IEEE 754, Ca2, Boole, mappe K, FF/automi, registri/contatori) per allenare il colpo d'occhio da correzione d'esame.
 
 ### 2. Simulazione d'esame cronometrata
 - Compone una prova completa da **30 punti** (`E1…E6`) con le distribuzioni reali osservate, evitando gli esercizi della banca già visti nelle simulazioni recenti.
 - **Modalità DSA** (primi 3 o 4 esercizi, voto riscalato su 30) e timer configurabile (default 2 h 30 m) che continua a scorrere anche ricaricando la pagina.
-- **Autosalvataggio continuo** di risposte, esercizio attivo e **foglio di brutta** per ciascun quesito.
+- **Autosalvataggio continuo** di risposte, esercizio attivo e **foglio di brutta** per ciascun quesito, più pulsante **Abbandona** (con conferma) per annullare la prova in corso.
 - **Condivisione deterministica via seed** (`#/simulazione/condivisa/<seed>`) per svolgere la stessa identica prova in gruppo.
 - **Stampa fascicolo PDF (`@media print`)** pulito su carta (con opzione per includere le soluzioni solo dopo la consegna).
 
@@ -44,8 +44,8 @@ Sette strumenti visivi collegati direttamente ai motori di calcolo:
 7. **Circuiti live su schemi SVG**: commutazione diretta degli ingressi `0/1` e del clock (`CLK`) con propagazione e colorazione in tempo reale dei fili (attivo anche nelle soluzioni degli esercizi).
 
 ### 5. Ripasso spaziato, Statistiche, Piano studio e PWA Offline
-- **Ripasso (Leitner a 4 box)**: gli errori commessi tornano in coda con cadenza progressiva (`1 → 3 → 7 → 14` giorni).
-- **Statistiche & Piano di studio locale**: prontezza d'esame, andamento dei voti, medie `E1–E6` e `P2`, filtri e paginazione sullo storico, **countdown alla data dell'appello**, **heatmap delle ultime 8 settimane** e backup completo export/import in JSON.
+- **Ripasso (Leitner a 4 box)**: gli errori commessi tornano in coda con cadenza progressiva (`1 → 3 → 7 → 14` giorni), con possibilità di rimuovere singole voci dalla coda.
+- **Statistiche & Piano di studio locale**: prontezza d'esame, andamento dei voti, medie `E1–E6` e `P2`, eliminazione singola simulazione, filtri e paginazione sullo storico, **countdown alla data dell'appello** (visibile anche in Home), **heatmap delle ultime 8 settimane**, backup JSON con anteprima di conferma all'import e **reset selettivo** (statistiche, ripasso o tutto).
 - **Laboratorio con copia rapida & Toast accessibili**: ogni calcolatore nel `#/laboratorio` include **Copia risultato** negli appunti con notifica `role="status"`.
 - **PWA Offline & Accessibilità avanzata**: Service Worker generato al build per l'uso 100% offline su `/Architettura_Allenamento_M-Z/`, tema **Sistema / Chiaro / Scuro**, pannello **Accessibilità** (scala testo `100% / 112% / 125%`, modalità **Alto contrasto WCAG AAA ≥ 7:1**, **Lettura facilitata DSA**, supporto `prefers-contrast: more`, `forced-colors` e `prefers-reduced-motion`), navigazione 2D a frecce nelle griglie (tavole di verità, tabelle triangolari e mappe K), menu mobile responsive e scorciatoie da tastiera (`?`, `Ctrl+Invio`, `Alt+←/→`).
 

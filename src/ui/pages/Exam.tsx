@@ -27,6 +27,7 @@ import {
 } from '../exam';
 import { href } from '../router';
 import { getStore, newId } from '../store';
+import { showToast } from '../toast';
 
 const STATUS: Record<ExamSession['status'], string> = {
   running: 'in corso',
@@ -221,7 +222,7 @@ function invalidCount(ex: Exercise, a: Answers): number {
 function Session(props: { id: string }) {
   const [session, setSession] = useState<ExamSession | null | undefined>(undefined);
   const [current, setCurrent] = useState(0);
-  const [confirm, setConfirm] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'submit' | 'abandon' | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [printSolutions, setPrintSolutions] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -323,7 +324,7 @@ function Session(props: { id: string }) {
     if (submittingRef.current || session.status !== 'running') return;
     submittingRef.current = true;
     setSubmitting(true);
-    setConfirm(false);
+    setConfirmAction(null);
     try {
       if (timer.current) {
         clearTimeout(timer.current);
@@ -396,10 +397,11 @@ function Session(props: { id: string }) {
   const vote = examVote(session.items, session.scores ?? []);
   const ex = exs[current]!;
   const answeredList = exs.map((e, i) => (running ? answered(e, session.answers[i] ?? {}) : false));
-  const invalid = confirm
-    ? exs.reduce((n, e, i) => n + invalidCount(e, session.answers[i] ?? {}), 0)
-    : 0;
-  const unanswered = confirm ? answeredList.filter((a) => !a).length : 0;
+  const invalid =
+    confirmAction === 'submit'
+      ? exs.reduce((n, e, i) => n + invalidCount(e, session.answers[i] ?? {}), 0)
+      : 0;
+  const unanswered = confirmAction === 'submit' ? answeredList.filter((a) => !a).length : 0;
 
   const onSaved = (i: number) => (a: Attempt) =>
     setSession((s) => {
@@ -435,8 +437,8 @@ function Session(props: { id: string }) {
       const next = current + dir;
       if (next >= 0 && next < exs.length) go(next);
     };
-    window.addEventListener('mz:nav', onNav);
-    return () => window.removeEventListener('mz:nav', onNav);
+    window.addEventListener('app:nav', onNav);
+    return () => window.removeEventListener('app:nav', onNav);
   }, [current, exs.length]);
 
   return (
@@ -463,8 +465,16 @@ function Session(props: { id: string }) {
               )}
               <button
                 type="button"
+                class="btn"
+                onClick={() => setConfirmAction('abandon')}
+                disabled={submitting}
+              >
+                Abbandona
+              </button>
+              <button
+                type="button"
                 class="btn primary"
-                onClick={() => setConfirm(true)}
+                onClick={() => setConfirmAction('submit')}
                 disabled={submitting}
               >
                 Consegna
@@ -495,7 +505,7 @@ function Session(props: { id: string }) {
             </>
           )}
         </div>
-        {confirm && (
+        {confirmAction === 'submit' && (
           <div class="confirm" role="alertdialog" aria-labelledby="submit-q">
             <p id="submit-q">
               Consegnare la prova? Dopo la consegna non potrai più modificare le risposte.
@@ -514,7 +524,46 @@ function Session(props: { id: string }) {
             <button
               type="button"
               class="btn"
-              onClick={() => setConfirm(false)}
+              onClick={() => setConfirmAction(null)}
+              disabled={submitting}
+            >
+              Continua la prova
+            </button>
+          </div>
+        )}
+        {confirmAction === 'abandon' && (
+          <div class="confirm" role="alertdialog" aria-labelledby="abandon-q">
+            <p id="abandon-q">
+              <strong>Abbandonare la simulazione in corso?</strong> I dati di questa prova verranno
+              eliminati e non entreranno nelle statistiche.
+            </p>
+            <button
+              type="button"
+              class="btn danger"
+              disabled={submitting}
+              onClick={() => {
+                setSubmitting(true);
+                if (timer.current) clearTimeout(timer.current);
+                timer.current = null;
+                latest.current = null;
+                void getStore()
+                  .then((st) => st.deleteExam(session.id))
+                  .then(() => {
+                    showToast('Simulazione abbandonata');
+                    window.location.hash = href('simulazione');
+                  })
+                  .catch(() => {
+                    setSubmitting(false);
+                    setError('Non è stato possibile abbandonare la simulazione.');
+                  });
+              }}
+            >
+              Sì, abbandona
+            </button>{' '}
+            <button
+              type="button"
+              class="btn"
+              onClick={() => setConfirmAction(null)}
               disabled={submitting}
             >
               Continua la prova

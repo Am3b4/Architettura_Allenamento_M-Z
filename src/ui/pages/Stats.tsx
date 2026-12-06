@@ -8,6 +8,7 @@ import {
   dailyActivity,
   examReadiness,
   examTypeStats,
+  migrateExport,
   p2TypeStats,
   studyPlan,
   timeByType,
@@ -17,8 +18,10 @@ import {
   weakTopics,
   type Attempt,
   type ExamSession,
+  type ExportFile,
 } from '../../storage';
 import { rubricItem } from '../attempt';
+import { clearBookmarks } from '../bookmarks';
 import { trainingTopics } from '../catalog';
 import { fmtPts } from '../components/rubric';
 import { VoteChart } from '../components/VoteChart';
@@ -78,7 +81,9 @@ export function Stats() {
   const [examDate, setExamDate] = useState('');
   const [persistent, setPersistent] = useState(true);
   const [message, setMessage] = useState('');
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmReset, setConfirmReset] = useState<'stats' | 'review' | 'all' | null>(null);
+  const [confirmExamId, setConfirmExamId] = useState<string | null>(null);
+  const [pendingImport, setPendingImport] = useState<ExportFile | null>(null);
   const [modeFilter, setModeFilter] = useState<'all' | Attempt['mode']>('all');
   const [scopeFilter, setScopeFilter] = useState<'all' | 'exam' | 'p2'>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -117,6 +122,7 @@ export function Stats() {
 
   const onImport = async (file: File | undefined) => {
     if (!file) return;
+    setPendingImport(null);
     if (file.size > 5 * 1024 * 1024) {
       setMessage('Il file supera il limite di 5 MB: nessun dato modificato.');
       return;
@@ -128,19 +134,45 @@ export function Stats() {
       setMessage('Il file non è un JSON valido: nessun dato modificato.');
       return;
     }
-    const r = await (await getStore()).importData(data);
+    const migrated = migrateExport(data);
+    if ('error' in migrated) {
+      setMessage(`${migrated.error} Nessun dato modificato.`);
+      return;
+    }
+    setPendingImport(migrated);
+  };
+
+  const confirmImportData = async () => {
+    if (!pendingImport) return;
+    const r = await (await getStore()).importData(pendingImport);
+    setPendingImport(null);
     setMessage(
       r.ok
         ? `Importati ${r.attempts} tentativi (i dati precedenti sono stati sostituiti).`
         : `${r.error} Nessun dato modificato.`,
     );
+    if (r.ok) showToast('Backup importato');
     await reload();
   };
 
   const onReset = async () => {
-    await (await getStore()).clearAll();
-    setConfirmReset(false);
-    setMessage('Tutti i dati locali sono stati cancellati.');
+    if (!confirmReset) return;
+    const s = await getStore();
+    if (confirmReset === 'stats') {
+      await s.clearStats();
+      setMessage('Statistiche e storico delle simulazioni azzerati.');
+      showToast('Statistiche e storico azzerati');
+    } else if (confirmReset === 'review') {
+      await s.clearReview();
+      setMessage('Coda di ripasso svuotata.');
+      showToast('Coda di ripasso svuotata');
+    } else {
+      await s.clearAll();
+      await clearBookmarks();
+      setMessage('Tutti i progressi locali sono stati cancellati.');
+      showToast('Tutti i progressi azzerati');
+    }
+    setConfirmReset(null);
     await reload();
   };
 
@@ -305,34 +337,82 @@ export function Stats() {
       </section>
       <section>
         <h2>Simulazioni d’esame</h2>
-        {votes.length === 0 ? (
+        {exams.length === 0 ? (
           <p>
-            Nessuna simulazione corretta. <a href={href('simulazione')}>Fanne una</a>.
+            Nessuna simulazione salvata. <a href={href('simulazione')}>Fanne una</a>.
           </p>
         ) : (
           <div class="stats-split">
-            <VoteChart points={votes} />
-            <table class="history">
-              <thead>
-                <tr>
-                  <th scope="col">Data</th>
-                  <th scope="col">Voto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...votes].reverse().map((v) => (
-                  <tr key={v.id}>
-                    <td>
-                      <a href={href('simulazione', v.id)}>
-                        {new Date(v.date).toLocaleDateString('it-IT')}
-                      </a>
-                      {v.dsa && ' (DSA)'}
-                    </td>
-                    <td>{fmtPts(v.vote)}/30</td>
+            {votes.length > 0 && <VoteChart points={votes} />}
+            <div class="scroll-x">
+              <table class="history">
+                <thead>
+                  <tr>
+                    <th scope="col">Data</th>
+                    <th scope="col">Voto</th>
+                    <th scope="col">Azioni</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {exams.map((ex) => (
+                    <tr key={ex.id}>
+                      <td>
+                        {new Date(ex.createdAt).toLocaleDateString('it-IT')}
+                        {ex.config.dsa && ' (DSA)'}
+                      </td>
+                      <td>
+                        {ex.status === 'graded' && typeof ex.vote === 'number'
+                          ? `${fmtPts(ex.vote)}/30`
+                          : ex.status === 'running'
+                            ? 'in corso'
+                            : 'da correggere'}
+                      </td>
+                      <td>
+                        {confirmExamId === ex.id ? (
+                          <span class="toolbar">
+                            <button
+                              type="button"
+                              class="btn small danger"
+                              onClick={() => {
+                                void getStore()
+                                  .then((s) => s.deleteExam(ex.id))
+                                  .then(() => {
+                                    setConfirmExamId(null);
+                                    showToast('Simulazione eliminata');
+                                    return reload();
+                                  });
+                              }}
+                            >
+                              Conferma
+                            </button>
+                            <button
+                              type="button"
+                              class="btn small"
+                              onClick={() => setConfirmExamId(null)}
+                            >
+                              Annulla
+                            </button>
+                          </span>
+                        ) : (
+                          <span class="toolbar">
+                            <a href={href('simulazione', ex.id)}>
+                              {ex.status === 'running' ? 'Riprendi' : 'Rivedi'}
+                            </a>
+                            <button
+                              type="button"
+                              class="btn small danger"
+                              onClick={() => setConfirmExamId(ex.id)}
+                            >
+                              Elimina
+                            </button>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
@@ -555,7 +635,7 @@ export function Stats() {
         )}
       </section>
       <section>
-        <h2>Dati</h2>
+        <h2>Dati e backup</h2>
         <p class="toolbar">
           <button type="button" class="btn" onClick={() => void onExport()}>
             Esporta (JSON)
@@ -573,21 +653,56 @@ export function Stats() {
               }}
             />
           </label>
-          <button type="button" class="btn danger" onClick={() => setConfirmReset(true)}>
-            Azzera dati
+        </p>
+        <p class="hint">L’importazione sostituisce i dati attuali dopo tua conferma.</p>
+        {pendingImport && (
+          <div class="confirm" role="group" aria-label="Conferma importazione backup">
+            <p>
+              Backup del{' '}
+              {pendingImport.exportedAt
+                ? new Date(pendingImport.exportedAt).toLocaleString('it-IT')
+                : 'data sconosciuta'}
+              : {pendingImport.attempts.length} tentativi, {pendingImport.review.length} voci di
+              ripasso, {pendingImport.exams.length} simulazioni.{' '}
+              <strong>I dati attuali verranno sostituiti.</strong>
+            </p>
+            <p class="toolbar">
+              <button type="button" class="btn primary" onClick={() => void confirmImportData()}>
+                Sostituisci i dati
+              </button>
+              <button type="button" class="btn" onClick={() => setPendingImport(null)}>
+                Annulla
+              </button>
+            </p>
+          </div>
+        )}
+        <h3>Azzera progressi</h3>
+        <p class="hint">Tema e preferenze di accessibilità restano sempre invariati.</p>
+        <p class="toolbar">
+          <button type="button" class="btn" onClick={() => setConfirmReset('stats')}>
+            Azzera statistiche e storico
+          </button>
+          <button type="button" class="btn" onClick={() => setConfirmReset('review')}>
+            Svuota coda di ripasso
+          </button>
+          <button type="button" class="btn danger" onClick={() => setConfirmReset('all')}>
+            Azzera tutti i progressi
           </button>
         </p>
-        <p class="hint">L’importazione sostituisce tutti i dati attuali con quelli del file.</p>
         {confirmReset && (
           <div class="confirm" role="alertdialog" aria-labelledby="reset-q">
             <p id="reset-q">
-              Cancellare <strong>tutti</strong> i dati locali (storico, statistiche, ripasso)?
-              L’operazione non si può annullare.
+              {confirmReset === 'stats' &&
+                'Cancellare tentativi e storico delle simulazioni? La coda di ripasso e i preferiti resteranno invariati.'}
+              {confirmReset === 'review' &&
+                'Svuotare tutte le voci della coda di ripasso? Statistiche e preferiti resteranno invariati.'}
+              {confirmReset === 'all' &&
+                'Cancellare tutti i progressi locali (storico, statistiche, ripasso, preferiti)? L’operazione non si può annullare.'}
             </p>
             <button type="button" class="btn danger" onClick={() => void onReset()}>
-              Sì, cancella tutto
+              Sì, conferma
             </button>{' '}
-            <button type="button" class="btn" onClick={() => setConfirmReset(false)}>
+            <button type="button" class="btn" onClick={() => setConfirmReset(null)}>
               Annulla
             </button>
           </div>

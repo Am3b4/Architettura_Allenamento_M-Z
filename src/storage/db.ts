@@ -21,6 +21,7 @@ export interface Store {
   putReview(items: ReviewItem[]): Promise<void>;
   putExam(e: ExamSession): Promise<void>;
   getExam(id: string): Promise<ExamSession | undefined>;
+  deleteExam(id: string): Promise<void>;
   /** Most recent first. */
   listExams(): Promise<ExamSession[]>;
   /** Small local settings (e.g. 'lastExportAt'); not exported. */
@@ -29,6 +30,8 @@ export interface Store {
   exportData(): Promise<ExportFile>;
   /** Validates, migrates and replaces ALL data; on error nothing changes. */
   importData(data: unknown): Promise<ImportResult>;
+  clearStats(): Promise<void>;
+  clearReview(): Promise<void>;
   clearAll(): Promise<void>;
 }
 
@@ -88,6 +91,9 @@ export function memoryStore(): Store {
       const e = exams.get(id);
       return e ? clone(e) : undefined;
     },
+    async deleteExam(id) {
+      exams.delete(id);
+    },
     async listExams() {
       return examsByRecent([...exams.values()]).map(clone);
     },
@@ -107,6 +113,13 @@ export function memoryStore(): Store {
       review = clone(m.review);
       exams = new Map(m.exams.map((e) => [e.id, clone(e)]));
       return { ok: true, attempts: m.attempts.length };
+    },
+    async clearStats() {
+      attempts = new Map();
+      exams = new Map();
+    },
+    async clearReview() {
+      review = [];
     },
     async clearAll() {
       attempts = new Map();
@@ -199,6 +212,11 @@ function idbStore(db: IDBDatabase): Store {
       const r = await req(db.transaction('exams').objectStore('exams').get(id));
       return r as ExamSession | undefined;
     },
+    async deleteExam(id) {
+      const tx = db.transaction('exams', 'readwrite');
+      tx.objectStore('exams').delete(id);
+      await done(tx);
+    },
     async listExams() {
       return examsByRecent(await readAll<ExamSession>('exams'));
     },
@@ -248,6 +266,17 @@ function idbStore(db: IDBDatabase): Store {
         };
       }
       return { ok: true, attempts: m.attempts.length };
+    },
+    async clearStats() {
+      const tx = db.transaction(['attempts', 'exams'], 'readwrite');
+      tx.objectStore('attempts').clear();
+      tx.objectStore('exams').clear();
+      await done(tx);
+    },
+    async clearReview() {
+      const tx = db.transaction('review', 'readwrite');
+      tx.objectStore('review').clear();
+      await done(tx);
     },
     async clearAll() {
       const tx = db.transaction(['attempts', 'review', 'meta', 'exams'], 'readwrite');

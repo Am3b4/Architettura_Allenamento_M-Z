@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { backupDue, dueItems, sourceKey, type ExamSession } from '../../storage';
+import { backupDue, dueItems, sourceKey, studyPlan, type ExamSession } from '../../storage';
 import { BOOKMARKS_EVENT, listBookmarks, removeBookmark, type Bookmark } from '../bookmarks';
 import { href, type RouteId } from '../router';
 import { getStore } from '../store';
@@ -13,17 +13,22 @@ const CARDS: { route: RouteId; title: string; text: string }[] = [
   },
   { route: 'simulazione', title: 'Simulazione', text: 'Uno scritto completo a tempo, con voto.' },
   { route: 'ripasso', title: 'Ripasso', text: 'Rifai gli esercizi in cui hai sbagliato.' },
-  { route: 'statistiche', title: 'Statistiche', text: 'Dove perdi punti e come stai migliorando.' },
+  { route: 'teoria', title: 'Teoria', text: 'Schede di riferimento, formule ed esempi svolti.' },
   {
     route: 'guide',
     title: 'Guide da zero',
     text: 'Impara passo dopo passo a svolgere tutti gli esercizi E1–E6.',
   },
-  { route: 'teoria', title: 'Teoria', text: 'Schede di riferimento, formule ed esempi svolti.' },
   {
     route: 'laboratorio',
     title: 'Laboratorio',
     text: 'IEEE 754, K-map, Boole, numeri/Ca2, waveform, circuiti e automi.',
+  },
+  { route: 'statistiche', title: 'Statistiche', text: 'Dove perdi punti e come stai migliorando.' },
+  {
+    route: 'preferiti',
+    title: 'Preferiti',
+    text: 'Gli esercizi salvati con ☆ da rivedere prima dell’appello.',
   },
 ];
 
@@ -41,6 +46,7 @@ function Status() {
   const [due, setDue] = useState(0);
   const [open, setOpen] = useState<ExamSession | null>(null);
   const [backup, setBackup] = useState(false);
+  const [examDate, setExamDate] = useState<string>('');
   useEffect(() => {
     void getStore()
       .then(async (s) => {
@@ -50,12 +56,37 @@ function Status() {
           s.persistent &&
             backupDue((await s.listAttempts()).length, await s.getMeta('lastExportAt')),
         );
+        const d = await s.getMeta('examDate');
+        if (typeof d === 'string') setExamDate(d);
       })
       .catch(() => undefined);
   }, []);
-  if (!due && !open && !backup) return null;
+  const plan = examDate ? studyPlan([], examDate) : null;
+  const countdownText = plan
+    ? plan.daysLeft < 0
+      ? 'L’appello impostato è già passato'
+      : plan.daysLeft === 0
+        ? 'L’appello è oggi: in bocca al lupo!'
+        : plan.daysLeft === 1
+          ? 'Manca 1 giorno all’appello'
+          : `Mancano ${plan.daysLeft} giorni all’appello`
+    : null;
+
   return (
     <div class="home-status">
+      {countdownText ? (
+        <p class="countdown">
+          <strong>{countdownText}</strong>{' '}
+          <span class="muted small">
+            ({new Date(`${examDate}T12:00:00`).toLocaleDateString('it-IT', { dateStyle: 'long' })})
+          </span>
+        </p>
+      ) : (
+        <p class="countdown muted small">
+          Imposta la data dell’appello in <a href={href('statistiche')}>Statistiche</a> per vedere
+          il conto alla rovescia.
+        </p>
+      )}
       {due > 0 && (
         <p class="notice">
           <a href={href('ripasso')}>
