@@ -157,6 +157,9 @@ function BookmarksSection() {
 export function Home() {
   return (
     <>
+      <p class="hub-back">
+        <a href="https://am3b4.github.io/AllenamentoInformatica/">← Tutte le materie</a>
+      </p>
       <h1>Preparati allo scritto di Architettura degli Elaboratori 1</h1>
       <p class="lead">
         Canale M-Z. Esercizi sulle tipologie degli esami recenti: numeri e IEEE 754, algebra di
