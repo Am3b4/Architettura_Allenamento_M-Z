@@ -446,64 +446,76 @@ function Session(props: { id: string }) {
       <div class="exam-live">
         {running && <h1 class="visually-hidden">Simulazione d’esame</h1>}
         <div class="exam-bar">
-          <strong>Simulazione</strong>
-          {running ? (
-            <>
+          <div class="exam-bar-meta">
+            <strong>Simulazione</strong>
+            {running ? (
               <Clock session={session} onExpire={() => void submit()} />
-              {session.config.allowPause && (
-                <button type="button" class="btn" onClick={togglePause} disabled={submitting}>
-                  {paused ? 'Riprendi' : 'Pausa'}
-                </button>
-              )}
-              <button type="button" class="btn share-btn" onClick={() => window.print()}>
-                Stampa traccia
-              </button>
-              {session.seed !== undefined && (
-                <button type="button" class="btn share-btn" onClick={copyExamLink}>
-                  {copiedLink ? 'Link copiato ✓' : 'Copia link appello'}
-                </button>
-              )}
-              <button
-                type="button"
-                class="btn"
-                onClick={() => setConfirmAction('abandon')}
-                disabled={submitting}
-              >
-                Abbandona
-              </button>
-              <button
-                type="button"
-                class="btn primary"
-                onClick={() => setConfirmAction('submit')}
-                disabled={submitting}
-              >
-                Consegna
-              </button>
-            </>
-          ) : (
-            <>
+            ) : (
               <span>
                 Voto stimato: <strong>{fmtPts(vote.vote)}</strong>/30 —{' '}
                 {vote.passed ? 'sufficiente' : 'insufficiente'}
               </span>
-              <label class="choice-opt share-btn">
-                <input
-                  type="checkbox"
-                  checked={printSolutions}
-                  onChange={(e) => setPrintSolutions(e.currentTarget.checked)}
-                />{' '}
-                Includi soluzioni
-              </label>
-              <button type="button" class="btn share-btn" onClick={() => window.print()}>
-                Stampa PDF
-              </button>
-              {session.seed !== undefined && (
-                <button type="button" class="btn share-btn" onClick={copyExamLink}>
-                  {copiedLink ? 'Link copiato ✓' : 'Copia link appello'}
+            )}
+          </div>
+          <div class="exam-bar-actions">
+            {running ? (
+              <>
+                {session.config.allowPause && (
+                  <button
+                    type="button"
+                    class="btn small"
+                    onClick={togglePause}
+                    disabled={submitting}
+                  >
+                    {paused ? 'Riprendi' : 'Pausa'}
+                  </button>
+                )}
+                <button type="button" class="btn small share-btn" onClick={() => window.print()}>
+                  Stampa traccia
                 </button>
-              )}
-            </>
-          )}
+                {session.seed !== undefined && (
+                  <button type="button" class="btn small share-btn" onClick={copyExamLink}>
+                    {copiedLink ? 'Link copiato ✓' : 'Copia link appello'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  class="btn small danger"
+                  onClick={() => setConfirmAction('abandon')}
+                  disabled={submitting}
+                >
+                  Abbandona
+                </button>
+                <button
+                  type="button"
+                  class="btn small primary"
+                  onClick={() => setConfirmAction('submit')}
+                  disabled={submitting}
+                >
+                  Consegna
+                </button>
+              </>
+            ) : (
+              <>
+                <label class="choice-opt share-btn">
+                  <input
+                    type="checkbox"
+                    checked={printSolutions}
+                    onChange={(e) => setPrintSolutions(e.currentTarget.checked)}
+                  />{' '}
+                  Includi soluzioni
+                </label>
+                <button type="button" class="btn small share-btn" onClick={() => window.print()}>
+                  Stampa PDF
+                </button>
+                {session.seed !== undefined && (
+                  <button type="button" class="btn small share-btn" onClick={copyExamLink}>
+                    {copiedLink ? 'Link copiato ✓' : 'Copia link appello'}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
         {confirmAction === 'submit' && (
           <div class="confirm" role="alertdialog" aria-labelledby="submit-q">

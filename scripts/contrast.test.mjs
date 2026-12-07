@@ -34,8 +34,12 @@ function extractVars(block) {
 describe('contrasto WCAG 2.1 AA (NF4)', () => {
   const stylesCss = readFileSync('src/ui/styles.css', 'utf8');
   const rootMatch = /:root\s*\{([\s\S]*?)\}/.exec(stylesCss);
+  const sepiaMatch = /:root\[data-theme='sepia'\]\s*\{([\s\S]*?)\}/.exec(stylesCss);
   const darkMatch = /:root\[data-theme='dark'\]\s*\{([\s\S]*?)\}/.exec(stylesCss);
   const hcLightMatch = /:root\[data-contrast='high'\]\s*\{([\s\S]*?)\}/.exec(stylesCss);
+  const hcSepiaMatch = /:root\[data-theme='sepia'\]\[data-contrast='high'\]\s*\{([\s\S]*?)\}/.exec(
+    stylesCss,
+  );
   const hcDarkMatch = /:root\[data-theme='dark'\]\[data-contrast='high'\]\s*\{([\s\S]*?)\}/.exec(
     stylesCss,
   );
@@ -43,6 +47,7 @@ describe('contrasto WCAG 2.1 AA (NF4)', () => {
   const pairs = [
     ['--text', '--bg'],
     ['--text', '--surface'],
+    ['--text', '--surface-2'],
     ['--muted', '--surface'],
     ['--accent', '--surface'],
     ['--accent-text', '--accent'],
@@ -57,6 +62,15 @@ describe('contrasto WCAG 2.1 AA (NF4)', () => {
     for (const [fg, bg] of pairs) {
       const ratio = contrastRatio(vars[fg], vars[bg]);
       expect(ratio, `chiaro ${fg} su ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('tema carta (sepia) raggiunge >= 4.5:1 su tutte le coppie testo/sfondo', () => {
+    expect(sepiaMatch).not.toBeNull();
+    const vars = extractVars(sepiaMatch[1]);
+    for (const [fg, bg] of pairs) {
+      const ratio = contrastRatio(vars[fg], vars[bg]);
+      expect(ratio, `carta ${fg} su ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -78,6 +92,15 @@ describe('contrasto WCAG 2.1 AA (NF4)', () => {
     }
   });
 
+  it('alto contrasto carta (sepia) raggiunge WCAG AAA >= 7.0:1 su tutte le coppie', () => {
+    expect(hcSepiaMatch).not.toBeNull();
+    const vars = extractVars(hcSepiaMatch[1]);
+    for (const [fg, bg] of pairs) {
+      const ratio = contrastRatio(vars[fg], vars[bg]);
+      expect(ratio, `alto contrasto carta ${fg} su ${bg}`).toBeGreaterThanOrEqual(7.0);
+    }
+  });
+
   it('alto contrasto scuro raggiunge WCAG AAA >= 7.0:1 su tutte le coppie', () => {
     expect(hcDarkMatch).not.toBeNull();
     const vars = extractVars(hcDarkMatch[1]);
@@ -93,7 +116,9 @@ describe('contrasto WCAG 2.1 AA (NF4)', () => {
     expect(printIdx).toBeGreaterThan(-1);
     const printBlock = componentsCss.slice(printIdx);
     expect(printBlock).toContain('--text: #000000 !important;');
+    expect(printBlock).toContain('--partial-bg: #ffffff !important;');
     expect(printBlock).toContain('color: #000000 !important;');
     expect(printBlock).toContain(":root[data-theme='dark']");
+    expect(printBlock).toContain(":root[data-theme='sepia']");
   });
 });

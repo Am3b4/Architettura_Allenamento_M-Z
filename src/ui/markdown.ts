@@ -57,6 +57,7 @@ export function figureHtml(kind: 'netlist' | 'fsm', json: string): string {
 }
 
 const SAFE_HTML_TAG = /^<\/?(?:sup|sub|kbd|br)\s*\/?>$/i;
+const SAFE_CODE_TAG = /&lt;(\/?)(sup|sub)&gt;/gi;
 const SAFE_HREF = /^(?:#\/|\/|https:\/\/)/i;
 const SAFE_IMG_SRC = /^(?:\.\/|\/|assets\/|[^:]+$)/i;
 
@@ -70,7 +71,7 @@ marked.use({
     codespan(token: Tokens.Codespan) {
       const text = unesc(token.text);
       if (text.startsWith('b:')) return boolHtml(text.slice(2));
-      return `<code>${esc(text)}</code>`;
+      return `<code>${esc(text).replace(SAFE_CODE_TAG, '<$1$2>')}</code>`;
     },
     html(token: Tokens.HTML | Tokens.Tag) {
       return SAFE_HTML_TAG.test(token.raw.trim()) ? token.raw : esc(token.raw);
