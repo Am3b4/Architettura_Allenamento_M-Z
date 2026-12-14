@@ -273,16 +273,17 @@ table.history tbody tr:hover {
 }
 
 /* Espressioni booleane con soprassegno: bordo superiore, così i livelli annidati restano visibili. */
+/* Stesso font del testo circostante: il monospace in mezzo alla prosa stonava (spazi larghi, glifi diversi). */
 .bool {
-  font-family: var(--mono);
+  font-family: inherit;
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
 .ov {
   display: inline-block;
-  border-top: 1px solid currentColor;
-  padding-top: 1px;
-  line-height: 1.15;
+  border-top: max(1px, 0.06em) solid currentColor;
+  padding-top: 0.12em;
+  line-height: 1.05;
 }
 
 /* Campi di risposta */
