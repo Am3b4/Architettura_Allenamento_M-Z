@@ -279,10 +279,13 @@ table.history tbody tr:hover {
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
+/* Margine orizzontale: due negazioni adiacenti (a'b') restano due linee separate, non una (ab)';
+   il soprassegno esterno sporge oltre quelli interni, così l'annidamento si legge anche in larghezza. */
 .ov {
   display: inline-block;
-  border-top: max(1px, 0.06em) solid currentColor;
-  padding-top: 0.12em;
+  border-top: max(1px, 0.07em) solid currentColor;
+  padding-top: max(3px, 0.18em);
+  margin-inline: max(1.5px, 0.09em);
   line-height: 1.05;
 }
 
