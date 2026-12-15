@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 20–21); appelli recenti, tipologie E1 (sintesi di un riconoscitore con flip-flop imposti) ed E3 (analisi di un circuito sequenziale dato in figura).
 
-Sintesi: una rete sequenziale ha memoria (i flip-flop) e il suo comportamento si descrive con un automa. **Analisi (E3)**: dal circuito si ricavano le equazioni di eccitazione, si passa allo stato futuro con l'equazione caratteristica dei FF, si compila la tabella degli stati futuri, si disegna l'automa (Mealy o Moore) e si risponde a una domanda finale (stato dopo reset/set, sequenza di ingresso più breve). **Sintesi (E1)**: da una specifica a parole si disegna l'automa, si codificano gli stati, si compila la tabella degli stati futuri e quella delle eccitazioni del FF imposto, si minimizza con le mappe e si disegna il circuito (a porte o con ROM). Le due procedure sono una l'inverso dell'altra.
+> **In breve.** Una rete sequenziale ha memoria (i flip-flop) e il suo comportamento si descrive con un automa. **Analisi (E3)**: dal circuito si ricavano le equazioni di eccitazione, si passa allo stato futuro con l'equazione caratteristica dei FF, si compila la tabella degli stati futuri, si disegna l'automa (Mealy o Moore) e si risponde a una domanda finale (stato dopo reset/set, sequenza di ingresso più breve). **Sintesi (E1)**: da una specifica a parole si disegna l'automa, si codificano gli stati, si compila la tabella degli stati futuri e quella delle eccitazioni del FF imposto, si minimizza con le mappe e si disegna il circuito (a porte o con ROM). Le due procedure sono una l'inverso dell'altra.
 
 ## Analisi di una rete sequenziale {#analisi}
 
@@ -168,6 +168,29 @@ Procedura (i passi valutati in E1):
     { "kind": "ff", "id": "FF0", "type": "T", "inputs": { "T": "t0" }, "q": "q0" }
   ]
 }
+```
+
+## Prova tu {#prova-tu}
+
+```prova
+Nella rete dell'esempio di analisi (stato iniziale 01), qual è la sequenza d'ingresso più breve per arrivare allo stato **10**?
+---
+- Dalla tabella: da 01 con A = 0 si va direttamente in **10**.
+- Risposta: **A = 0** (lunghezza 1).
+```
+
+```prova
+Un automa ha **5 stati**. Quanti flip-flop servono e quante combinazioni di stato restano libere? Che cosa ci scrivi nelle mappe?
+---
+- ⌈log<sub>2</sub> 5⌉ = **3 FF**, con 2<sup>3</sup> = 8 codici.
+- Restano **3 codici** non usati: nelle tabelle e nelle mappe le loro righe sono **don't care**.
+```
+
+```prova
+Riprendi il riconoscitore di due 1 consecutivi (Mealy, con sovrapposizione, uno stato per "ultimo bit 1"): lo stato futuro vale Y = x. Che equazione serve se usi un FF **T** al posto del D?
+---
+- Il FF deve commutare quando lo stato attuale y è diverso da quello futuro: T = `b:y^Y`.
+- Con Y = x: **T = `b:y^x`** (z resta `b:yx`).
 ```
 
 ## Errori tipici {#errori-tipici}

@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 7). Argomento fuori dalle tipologie d'esame principali: sul sito è allenamento facoltativo (area P2).
 
-Sintesi: un codice associa a ogni informazione una parola di bit. Aggiungendo bit di ridondanza si ottiene un codice che **rileva** (parità) o addirittura **corregge** (Hamming) gli errori di trasmissione. La capacità di un codice dipende dalla sua distanza minima.
+> **In breve.** Un codice associa a ogni informazione una parola di bit. Aggiungendo bit di ridondanza si ottiene un codice che **rileva** (parità) o addirittura **corregge** (Hamming) gli errori di trasmissione. La capacità di un codice dipende dalla sua distanza minima.
 
 ## BCD e codice 2-su-5 {#bcd}
 
@@ -65,6 +65,32 @@ Un codice con distanza minima `d`:
 - **corregge** fino a `⌊(d − 1)/2⌋` errori.
 
 Esempio: il codice `{00101, 01110, 10011}`. Le distanze tra le coppie (1-2, 1-3, 2-3) sono 3, 3, 4 (per esempio `00101` e `01110` differiscono in 3 posizioni), quindi `d = 3`: rileva 2 errori e ne corregge 1. Il codice di Hamming ha distanza minima 3, per questo corregge un errore singolo.
+
+## Prova tu {#prova-tu}
+
+```prova
+Il carattere `C` ha codice ASCII `1000011`. Scrivi la parola con il bit di parità in coda, prima pari e poi dispari.
+---
+- `1000011` contiene 3 uno.
+- Parità pari: bit 1 → **`10000111`**.
+- Parità dispari: bit 0 → **`10000110`**.
+```
+
+```prova
+Codifica con Hamming il messaggio `1011` (controlli nelle posizioni 1, 2, 4).
+---
+1. Dati nelle posizioni 3, 5, 6, 7: parola parziale `XX1X011`.
+2. c1 su 3, 5, 7 = 1 0 1 → c1 = 0; c2 su 3, 6, 7 = 1 1 1 → c2 = 1; c4 su 5, 6, 7 = 0 1 1 → c4 = 0.
+3. Parola: **`0110011`**.
+```
+
+```prova
+Si riceve la parola di Hamming `1110011`. Trova la sindrome, correggi e estrai il messaggio.
+---
+- c1 (posizioni 1, 3, 5, 7: `1 1 0 1`) ha tre 1: **fallisce**; c2 (`1 1 1 1`) e c4 (`0 0 1 1`) sono rispettati.
+- Sindrome **1**: l'errore è nel bit di controllo in posizione 1.
+- Parola corretta **`0110011`**, messaggio **`1011`** (l'errore non toccava i dati).
+```
 
 ## Errori tipici {#errori-tipici}
 

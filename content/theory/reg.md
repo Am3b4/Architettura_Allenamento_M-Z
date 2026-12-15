@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 23–25); argomento fuori dal perimetro d'esame degli scritti recenti, trattato qui come allenamento (rubriche REG, CNT, BUS).
 
-Sintesi: un **registro** è un gruppo di FF D con clock comune; aggiungendo logica davanti ai FF si ottengono scorrimenti, rotazioni e il registro universale. Un **contatore** è una rete sequenziale il cui stato percorre una sequenza ciclica: sincrono (tutti i FF sullo stesso clock, si sintetizza come ogni rete sequenziale) o asincrono (il clock di un FF è l'uscita del precedente). L'**interconnessione** dice come più registri si scambiano dati: MUX per scegliere la sorgente, decoder per scegliere la destinazione, mesh e bus per i casi generali.
+> **In breve.** Un **registro** è un gruppo di FF D con clock comune; aggiungendo logica davanti ai FF si ottengono scorrimenti, rotazioni e il registro universale. Un **contatore** è una rete sequenziale il cui stato percorre una sequenza ciclica: sincrono (tutti i FF sullo stesso clock, si sintetizza come ogni rete sequenziale) o asincrono (il clock di un FF è l'uscita del precedente). L'**interconnessione** dice come più registri si scambiano dati: MUX per scegliere la sorgente, decoder per scegliere la destinazione, mesh e bus per i casi generali.
 
 Convenzione di scrittura usata in tutta la scheda: un registro è una stringa di bit; il primo carattere a sinistra è il FF1 (il bit più significativo). "Destra" significa che il contenuto del FF i passa al FF i+1; "sinistra" che passa al FF i−1.
 
@@ -163,6 +163,31 @@ Registri R0, R1, R2, R3 con contenuti iniziali `0011`, `1100`, `0101`, `1111`.
 **Decoder** con sorgente fissa R0 e trasferimento R0 → R2: ingresso del decoder `10`, `write = 1`.
 
 **Bus** con R1 → R2 e R1 → R3 nello stesso ciclo: `da_R1 = 1` (gli altri `da` a 0), `in_R2 = in_R3 = 1`. Con un bus lo scambio di due registri non si fa in un ciclo (una sola sorgente per ciclo): servono almeno tre cicli e un registro d'appoggio.
+
+## Prova tu {#prova-tu}
+
+```prova
+Un registro a 4 bit contiene `1011`. Che cosa contiene dopo uno scorrimento a destra con ingresso 0? E, sempre partendo da `1011`, dopo uno scorrimento a sinistra con ingresso 1 e dopo una rotazione a destra?
+---
+- Destra con ingresso 0: **`0101`** (esce l'1 di destra).
+- Sinistra con ingresso 1: **`0111`** (esce l'1 di sinistra).
+- Rotazione a destra: **`1101`** (l'1 uscente rientra a sinistra).
+```
+
+```prova
+Progetta la logica di reset di un contatore asincrono **mod 10** in avanti con 4 FF.
+---
+- Lo stato da intercettare è 10 = `1010`: i bit a 1 sono y3 e y1.
+- Logica di reset: **y3 AND y1**, collegata al CLEAR di tutti e quattro i FF.
+- Lo stato `1010` è solo transitorio: la sequenza stabile è 0, 1, …, 9.
+```
+
+```prova
+Quattro registri R0 … R3 condividono un **bus**. Quali segnali attivi per eseguire nello stesso ciclo R2 → R0 e R2 → R3? Si può anche fare R1 → R2 nello stesso ciclo?
+---
+- **da_R2 = 1** (unica sorgente), **in_R0 = in_R3 = 1**; tutti gli altri segnali a 0.
+- R1 → R2 nello stesso ciclo **non si può**: richiederebbe una seconda sorgente sul bus (da_R1 e da_R2 attivi insieme).
+```
 
 ## Errori tipici {#errori-tipici}
 

@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 12–13); appelli recenti, tipologie E2 (sintesi da specifica testuale) ed E4 (analisi di un circuito).
 
-Sintesi: una rete combinatoria non ha memoria, l'uscita dipende solo dagli ingressi del momento. Gli esercizi sono di due tipi opposti. **Analisi (E4)**: dato il circuito, ricavare l'espressione, la tavola di verità e una forma minima. **Sintesi (E2)**: data una specifica a parole, fissare la codifica degli ingressi, costruire la tavola (con i don't care), minimizzare in SOP e POS e, se richiesto, realizzare con porte specifiche. Moduli come sommatori e comparatori sono esempi ricorrenti di sintesi.
+> **In breve.** Una rete combinatoria non ha memoria, l'uscita dipende solo dagli ingressi del momento. Gli esercizi sono di due tipi opposti. **Analisi (E4)**: dato il circuito, ricavare l'espressione, la tavola di verità e una forma minima. **Sintesi (E2)**: data una specifica a parole, fissare la codifica degli ingressi, costruire la tavola (con i don't care), minimizzare in SOP e POS e, se richiesto, realizzare con porte specifiche. Moduli come sommatori e comparatori sono esempi ricorrenti di sintesi.
 
 ## Analisi di una rete {#analisi}
 
@@ -122,6 +122,29 @@ A 3 bit: `b:a2 b2' + XNOR(a2,b2) a1 b1' + XNOR(a2,b2) XNOR(a1,b1) a0 b0'`.
 Esempio: `A = 101`, `B = 100`. Posizione 2: bit uguali (`e2 = 1`); posizione 1: uguali (`e1 = 1`); posizione 0: `a0 = 1`, `b0 = 0`, quindi il terzo termine vale 1 e `G = 1`, `E = 0`.
 
 Lo stesso schema si realizza anche **in cascata**: un blocco per ogni bit (o gruppo di bit) riceve dal blocco più significativo l'informazione "finora uguali / già maggiore / già minore" e la aggiorna. Un errore frequente è ripartire dai bit meno significativi: un bit basso conta solo se tutti quelli più alti sono uguali.
+
+## Prova tu {#prova-tu}
+
+```prova
+Analizza la rete `b:NAND(NAND(a,b),NAND(a',c))` e scrivila in SOP.
+---
+- De Morgan sul NAND finale: `b:(ab)'' + (a'c)''`, cioè **`b:ab + a'c`**.
+- È la funzione di un MUX 2-a-1 con selettore a: passa b se a = 1, passa c se a = 0.
+```
+
+```prova
+Progetta la funzione di **maggioranza** di tre ingressi a, b, c (vale 1 se almeno due ingressi valgono 1).
+---
+- Righe con almeno due 1: 011, 101, 110, 111 → **Σm(3,5,6,7)**.
+- SOP minima: **`b:ab + ac + bc`** (3 termini, 6 letterali): è anche il riporto del full adder.
+```
+
+```prova
+Con un sommatore ripple carry a 4 bit calcola `1011` + `0110` con c0 = 0. Indica riporti uscenti, somma e overflow in Ca2.
+---
+- Riporti uscenti c4 c3 c2 c1 = **`1110`**; somma **S = `0001`**.
+- In Ca2: −5 + 6 = +1. Il riporto uscente c4 = 1 ma **non c'è overflow**, perché c4 ⊕ c3 = 1 ⊕ 1 = 0.
+```
 
 ## Errori tipici {#errori-tipici}
 

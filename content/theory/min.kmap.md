@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 11); appelli recenti, tipologie E2 (SOP e POS minime con eventuali don't care) ed E4 (forma minima del circuito analizzato).
 
-Sintesi: la mappa di Karnaugh è la tavola di verità disposta in modo che celle vicine differiscano per **una sola variabile**. Raggruppando celle adiacenti (a potenze di 2) si eliminano le variabili che cambiano. Raggruppando gli **1** si ottiene la SOP minima; raggruppando gli **0** si ottiene la POS minima, ma ogni gruppo si legge al contrario: la variabile che vale 1 va **complementata**. I don't care (`-` o `X`) si usano come 0 o come 1, a convenienza, ma non vanno mai coperti da soli. Il costo si misura prima in termini, poi in letterali.
+> **In breve.** La mappa di Karnaugh è la tavola di verità disposta in modo che celle vicine differiscano per **una sola variabile**. Raggruppando celle adiacenti (a potenze di 2) si eliminano le variabili che cambiano. Raggruppando gli **1** si ottiene la SOP minima; raggruppando gli **0** si ottiene la POS minima, ma ogni gruppo si legge al contrario: la variabile che vale 1 va **complementata**. I don't care (`-` o `X`) si usano come 0 o come 1, a convenienza, ma non vanno mai coperti da soli. Il costo si misura prima in termini, poi in letterali.
 
 ## Le mappe {#mappe}
 
@@ -90,6 +90,31 @@ Si noti che la funzione è `b:b` XNOR `d`: la forma XNOR non è però né SOP n�
 | 1 | 1 | 1 | - | - |
 
 SOP: `b:x + yz` (2 termini, 3 letterali): il gruppo `x = 1` usa i due don't care, `yz` usa il don't care della cella 7. POS: ci sono **due** coperture minime equivalenti sulle righe non don't care, `b:(x + y)(y' + z)` e `b:(x + y)(x + z)`, entrambe di 2 termini e 4 letterali. In esame è valida qualsiasi copertura minima.
+
+## Prova tu {#prova-tu}
+
+```prova
+Trova la SOP minima di g(a,b,c,d) = Σm(1,3,5,7,9,11).
+---
+- Celle 1, 3, 5, 7 (a = 0, d = 1) → `b:a'd`.
+- Celle 1, 3, 9, 11 (b = 0, d = 1) → `b:b'd`.
+- SOP minima: **`b:a'd + b'd`** (2 termini, 4 letterali).
+```
+
+```prova
+Trova la POS minima della stessa funzione g = Σm(1,3,5,7,9,11).
+---
+- Tutte le celle con d = 0 sono zeri: gruppo da 8 → `b:d`.
+- Le celle 13 e 15 (a = 1, b = 1, d = 1) sono zeri: con 12 e 14 formano il gruppo `b:a' + b'`.
+- POS minima: **`b:d(a' + b')`** (2 termini, 3 letterali): qui la POS costa meno della SOP.
+```
+
+```prova
+Minimizza h(x,y,z) = Σm(0,4,5) + d(1,7).
+---
+- Usando il don't care 1, le celle 0, 1, 4, 5 formano la riga y = 0 della mappa: un gruppo da 4 → `b:y'`.
+- Il don't care 7 resta a 0 (non serve). SOP minima **`b:y'`**, che è anche la POS minima.
+```
 
 ## Errori tipici {#errori-tipici}
 

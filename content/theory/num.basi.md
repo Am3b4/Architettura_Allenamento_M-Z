@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 2, 3 e 5); appelli recenti, tipologie E5 (frazioni binarie) e E6 (conversioni iniziali).
 
-Sintesi: un numero in base *b* è una somma di cifre per potenze di *b*. Per lo scritto servono quattro abilità: passare da una base qualsiasi al decimale (somma dei pesi), dal decimale a una base qualsiasi (divisioni successive per la parte intera, moltiplicazioni successive per la parte frazionaria), tra binario, ottale ed esadecimale con il raggruppamento di bit, e le operazioni in colonna sui naturali. La parte frazionaria è il punto in cui si perdono più punti, perché è la base della codifica [IEEE 754](#/teoria/num.ieee754/codifica).
+> **In breve.** Un numero in base *b* è una somma di cifre per potenze di *b*. Per lo scritto servono quattro abilità: passare da una base qualsiasi al decimale (somma dei pesi), dal decimale a una base qualsiasi (divisioni successive per la parte intera, moltiplicazioni successive per la parte frazionaria), tra binario, ottale ed esadecimale con il raggruppamento di bit, e le operazioni in colonna sui naturali. La parte frazionaria è il punto in cui si perdono più punti, perché è la base della codifica [IEEE 754](#/teoria/num.ieee754/codifica).
 
 ## Basi e notazione posizionale {#basi}
 
@@ -110,6 +110,32 @@ La sottrazione A − B si può fare con i prestiti in colonna, oppure come A + (
 - Il valore esatto è 291, oltre 255: si legge 35 = 291 − 256. Il riporto segnala l'overflow senza segno.
 
 **b)** 00101100 − 01010001 (cioè 44 − 81). Poiché 44 < 81 la differenza non è un naturale. Calcolando 44 + ~81 + 1 su 8 bit si ottiene **11011011** (219 = 256 − 37), con riporto uscente 0: prestito, quindi risultato negativo non rappresentabile senza segno. Per i numeri con segno vedi [Ca2](#/teoria/num.interi/ca2).
+
+## Prova tu {#prova-tu}
+
+```prova
+Converti **2024** (decimale) in binario, in esadecimale e in ottale.
+---
+- Divisioni successive per 2, resti letti dal basso: **11111101000**.
+- Gruppi da 4 bit da destra: 0111 | 1110 | 1000 → **7E8**.
+- Gruppi da 3 bit da destra: 011 | 111 | 101 | 000 → **3750**.
+- Controllo: 7 · 256 + 14 · 16 + 8 = 2024.
+```
+
+```prova
+Converti in binario la parte frazionaria **0,40625** (esatta) e **0,2** troncata a 6 bit. Quanto vale davvero il secondo risultato?
+---
+- 0,40625: 0,8125 → 0; 1,625 → 1; 1,25 → 1; 0,5 → 0; 1 → 1. Risultato **0,01101** (esatto: 1/4 + 1/8 + 1/32).
+- 0,2: 0,4 → 0; 0,8 → 0; 1,6 → 1; 1,2 → 1; 0,4 → 0; 0,8 → 0. Troncato: **0,001100**, che vale **0,1875** (lo sviluppo è periodico, si perde precisione).
+```
+
+```prova
+Somma senza segno su 8 bit: `11001011` + `01011100`. Il risultato è valido?
+---
+- Valori: 203 + 92 = 295.
+- Somma in colonna: **`00100111`** con riporto uscente 1.
+- Il riporto uscente segnala l'**overflow senza segno**: 295 non sta in 8 bit e si legge 39 = 295 − 256.
+```
 
 ## Errori tipici {#errori-tipici}
 

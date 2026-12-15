@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 14); appelli recenti, tipologie E2 (realizzazione con MUX) ed E4 (analisi di un circuito con MUX o PLA).
 
-Sintesi: i moduli MSI sono blocchi combinatori già pronti, che si usano al posto delle singole porte. Il **decoder** attiva una sola uscita in base al codice in ingresso; il **multiplexer** sceglie uno fra più ingressi dati; il **demultiplexer** fa l'operazione inversa; la **ROM** è una tavola di verità memorizzata; la **PLA** è una coppia di piani (AND e OR) programmabili. Allo scritto servono due abilità: **realizzare** una funzione con un MUX (con il minor numero possibile di moduli) e **leggere** l'espressione di un circuito che contiene MUX o PLA.
+> **In breve.** I moduli MSI sono blocchi combinatori già pronti, che si usano al posto delle singole porte. Il **decoder** attiva una sola uscita in base al codice in ingresso; il **multiplexer** sceglie uno fra più ingressi dati; il **demultiplexer** fa l'operazione inversa; la **ROM** è una tavola di verità memorizzata; la **PLA** è una coppia di piani (AND e OR) programmabili. Allo scritto servono due abilità: **realizzare** una funzione con un MUX (con il minor numero possibile di moduli) e **leggere** l'espressione di un circuito che contiene MUX o PLA.
 
 ## Decoder e codificatore {#decoder}
 
@@ -185,6 +185,35 @@ Espressioni: `f` = `b:xz' + z`, `g` = `b:x'y + z + xy'`. Semplificando `f` con i
 | 1 | 0 | 1 | 1 | 1 |
 | 1 | 1 | 0 | 1 | 0 |
 | 1 | 1 | 1 | 1 | 1 |
+
+## Prova tu {#prova-tu}
+
+```prova
+Con un decoder 3-a-8 (ingressi a, b, c; uscite y0 … y7) e una porta OR realizza f = Σm(1,4,6).
+---
+- Ogni uscita y<sub>i</sub> del decoder è il mintermine m<sub>i</sub>.
+- f = **y1 + y4 + y6**: una OR a tre ingressi collegata a quelle uscite.
+```
+
+```prova
+Realizza f(a,b,c) = Σm(0,3,5,6) con un MUX 4-a-1 con S1 = a, S0 = b.
+---
+| a b | f per c = 0, 1 | Dato |
+|---|---|---|
+| 0 0 | 1, 0 | d0 = `b:c'` |
+| 0 1 | 0, 1 | d1 = c |
+| 1 0 | 0, 1 | d2 = c |
+| 1 1 | 1, 0 | d3 = `b:c'` |
+
+È lo XNOR di tre variabili: serve un solo NOT su c.
+```
+
+```prova
+Una ROM calcola il quadrato di un numero di 2 bit x1 x0. Quante parole e quanti bit servono, e che cosa contiene?
+---
+- Il quadrato massimo è 9 = `1001`: servono 4 bit di uscita, quindi una ROM **4 × 4** (16 bit).
+- Contenuto, indirizzo per indirizzo: 0 → `0000`, 1 → `0001`, 2 → `0100`, 3 → `1001`.
+```
 
 ## Errori tipici {#errori-tipici}
 

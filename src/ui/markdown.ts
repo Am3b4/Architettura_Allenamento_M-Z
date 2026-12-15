@@ -1,6 +1,8 @@
 // Markdown of statements and theory cards (docs/CONTENUTI.md): GFM + extensions:
 // `b:expr` inline code → Boolean expression with overlines; `## Title {#anchor}` → id;
-// fenced blocks ```netlist / ```fsm with JSON data → SVG figure drawn by src/figures.
+// fenced blocks ```netlist / ```fsm with JSON data → SVG figure drawn by src/figures;
+// fenced block ```prova (question, a line `---`, solution) → self-check with hidden solution;
+// blockquote opened by **Attenzione** / **Ricorda** / **Trucco** / **Nota** → callout box.
 // Content is our own (repo files and generators), never user input.
 
 import { Marked, type Tokens } from 'marked';
@@ -56,6 +58,31 @@ export function figureHtml(kind: 'netlist' | 'fsm', json: string): string {
   return `<figure class="figure"><div class="figure-frame fit"><div class="figure-inner"${style}>${svg}</div></div></figure>\n`;
 }
 
+/** Callout kinds, chosen by the bold word that opens a blockquote. */
+export const CALLOUTS: Record<string, { kind: 'warn' | 'info' | 'tip'; label: string }> = {
+  attenzione: { kind: 'warn', label: 'Attenzione' },
+  ricorda: { kind: 'info', label: 'Ricorda' },
+  nota: { kind: 'info', label: 'Nota' },
+  'in breve': { kind: 'info', label: 'In breve' },
+  trucco: { kind: 'tip', label: 'Trucco' },
+  suggerimento: { kind: 'tip', label: 'Suggerimento' },
+};
+
+export function calloutOf(text: string): (typeof CALLOUTS)[string] | null {
+  const m = /^\s*\*\*([^*]+?)[.:]?\*\*/.exec(text);
+  return (m && CALLOUTS[m[1]!.trim().toLowerCase()]) || null;
+}
+
+/** HTML of a ```prova block: question, then the solution behind a disclosure. */
+export function tryHtml(src: string): string {
+  const [question = '', ...rest] = src.split(/^---[ \t]*$/m);
+  const solution = rest.join('\n').trim();
+  const sol = solution
+    ? `<details class="try-sol"><summary>Mostra la soluzione</summary><div class="try-sol-body">${mdToHtml(solution)}</div></details>`
+    : '';
+  return `<section class="try" aria-label="Prova tu"><p class="try-label">Prova tu</p><div class="try-q">${mdToHtml(question.trim())}</div>${sol}</section>\n`;
+}
+
 const SAFE_HTML_TAG = /^<\/?(?:sup|sub|kbd|br)\s*\/?>$/i;
 const SAFE_CODE_TAG = /&lt;(\/?)(sup|sub)&gt;/gi;
 const SAFE_HREF = /^(?:#\/|\/|https:\/\/)/i;
@@ -66,7 +93,16 @@ marked.use({
     code(token: Tokens.Code) {
       if (token.lang === 'netlist' || token.lang === 'fsm')
         return figureHtml(token.lang, token.text);
+      if (token.lang === 'prova') return tryHtml(token.text);
       return false;
+    },
+    blockquote(token: Tokens.Blockquote) {
+      const body = this.parser.parse(token.tokens);
+      if (/^\s*Fonti:/.test(token.text))
+        return `<blockquote class="sources">\n${body}</blockquote>\n`;
+      const c = calloutOf(token.text);
+      if (!c) return `<blockquote>\n${body}</blockquote>\n`;
+      return `<div class="callout callout-${c.kind}" role="note">\n${body}</div>\n`;
     },
     codespan(token: Tokens.Codespan) {
       const text = unesc(token.text);
