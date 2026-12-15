@@ -2,7 +2,7 @@
 
 > Fonti: specifica IEEE 754 (formato binary16); appelli recenti, tipologia E5.
 
-Sintesi: il formato half usa 16 bit (1 di segno, 5 di esponente con bias 15, 10 di mantissa con bit nascosto). All'esame si chiede quasi sempre la stessa sequenza: codificare un decimale (con eventuale arrotondamento), decodificare un esadecimale, sommare o sottrarre due valori nel formato e riconvertire. Il lavoro si fa sulla forma "1,mantissa × 2<sup>E</sup>": gli errori costosi nascono da bias, bit nascosto, allineamento e normalizzazione. Per le frazioni binarie vedi [virgola fissa](#/teoria/num.basi/virgola-fissa).
+> **In breve.** Il formato half usa 16 bit (1 di segno, 5 di esponente con bias 15, 10 di mantissa con bit nascosto). All'esame si chiede quasi sempre la stessa sequenza: codificare un decimale (con eventuale arrotondamento), decodificare un esadecimale, sommare o sottrarre due valori nel formato e riconvertire. Il lavoro si fa sulla forma "1,mantissa × 2<sup>E</sup>": gli errori costosi nascono da bias, bit nascosto, allineamento e normalizzazione. Per le frazioni binarie vedi [virgola fissa](#/teoria/num.basi/virgola-fissa).
 
 ## Formato {#formato}
 
@@ -130,6 +130,32 @@ La mantissa ha solo 10 bit dopo la virgola. Il bit subito dopo (**guardia**) e l
 - **Underflow**: un risultato troppo piccolo anche per i denormalizzati si arrotonda a 0.
 
 Se l'esponente calcolato esce da 1 … 30, dillo esplicitamente (overflow, oppure risultato denormalizzato o zero): la rubrica lo penalizza se manca.
+
+## Prova tu {#prova-tu}
+
+```prova
+Codifica **0,1875** in IEEE 754 half.
+---
+1. 0,1875 = 0,0011<sub>2</sub> = 1,1 × 2<sup>−3</sup>.
+2. Esponente memorizzato −3 + 15 = 12 = `01100`; mantissa `1000000000`.
+3. `0 01100 1000000000` → `0011 0010 0000 0000` → **`0x3200`**.
+```
+
+```prova
+Decodifica **`0x5555`**.
+---
+1. `0101 0101 0101 0101` → `0 | 10101 | 0101010101`.
+2. E = 21 − 15 = 6; mantissa con bit nascosto 1,0101010101.
+3. 1,0101010101 × 2<sup>6</sup> = 1010101,0101<sub>2</sub> = 85 + 0,25 + 0,0625 = **85,3125**.
+```
+
+```prova
+Codifica **2049** con arrotondamento RNE. Che valore viene memorizzato?
+---
+1. 2049 = 100000000001<sub>2</sub> = 1,00000000001 × 2<sup>11</sup>; esponente 26 = `11010`.
+2. Mantissa `0000000000`, guardia 1, sticky 0: esattamente a metà.
+3. L'ultimo bit della mantissa è 0 (pari): **si tronca**. Risultato **`0x6800`**, che vale **2048**.
+```
 
 ## Errori tipici {#errori-tipici}
 

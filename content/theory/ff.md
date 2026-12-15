@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 16); appelli recenti, tipologie E1 (sintesi sequenziale, tabella di eccitazione) ed E3 (analisi sequenziale, equazioni caratteristiche, stato di reset).
 
-Sintesi: i flip-flop (FF) sono gli elementi di memoria delle reti sequenziali. Per lo scritto servono tre cose: (1) le **equazioni caratteristiche** dei quattro tipi D, T, JK, SR, che si usano nell'analisi per calcolare lo stato futuro; (2) le **tabelle di eccitazione**, che si usano nella sintesi per sapere quali valori mettere sugli ingressi del FF per ottenere una certa transizione, con i don't care da sfruttare in minimizzazione; (3) la lettura dello **stato di reset** dalla scritta "FF con reset" / "FF con set". Il latch SR a porte NOR è la cellula di base da cui nascono tutti gli altri.
+> **In breve.** I flip-flop (FF) sono gli elementi di memoria delle reti sequenziali. Per lo scritto servono tre cose: (1) le **equazioni caratteristiche** dei quattro tipi D, T, JK, SR, che si usano nell'analisi per calcolare lo stato futuro; (2) le **tabelle di eccitazione**, che si usano nella sintesi per sapere quali valori mettere sugli ingressi del FF per ottenere una certa transizione, con i don't care da sfruttare in minimizzazione; (3) la lettura dello **stato di reset** dalla scritta "FF con reset" / "FF con set". Il latch SR a porte NOR è la cellula di base da cui nascono tutti gli altri.
 
 ## Latch SR {#latch}
 
@@ -166,6 +166,31 @@ Un FF JK deve percorrere la sequenza di stati `Q`: 0, 1, 1, 0, 1, 0, 0 (sei tran
 
 3. Controllo con l'equazione caratteristica `b:JQ' + K'Q`: al passo 2 (`Q = 1`, `K = 0`) si ottiene `Q⁺ = J·0 + 1·1 = 1` qualunque sia `J`, quindi il don't care su `J` è corretto. Al passo 6 (`Q = 0`, `J = 0`) si ottiene `Q⁺ = 0`, qualunque sia `K`.
 4. Se la stessa sequenza fosse da realizzare con un FF SR, i passi 3 e 5 (1→0) darebbero `S = 0, R = 1`, i passi 1 e 4 (0→1) darebbero `S = 1, R = 0`, il passo 2 `S = -, R = 0` e il passo 6 `S = 0, R = -`.
+
+## Prova tu {#prova-tu}
+
+```prova
+Un FF JK parte da Q = 0 e riceve, a ogni clock, le coppie (J, K) = 10, 11, 00, 01, 11. Scrivi i valori di Q dopo ciascun clock.
+---
+- 10 → porta a 1: **1**; 11 → commuta: **0**; 00 → mantiene: **0**; 01 → azzera: **0**; 11 → commuta: **1**.
+- Sequenza: **1, 0, 0, 0, 1**.
+```
+
+```prova
+Quali valori servono sui pin di un FF **T** e di un FF **JK** per le transizioni 0 → 1, 1 → 1 e 1 → 0?
+---
+| Transizione | T | J K |
+|---|---|---|
+| 0 → 1 | 1 | 1 – |
+| 1 → 1 | 0 | – 0 |
+| 1 → 0 | 1 | – 1 |
+```
+
+```prova
+Hai un FF **D** e vuoi che si comporti come un JK. Che cosa colleghi all'ingresso D?
+---
+Basta calcolare con le porte l'equazione caratteristica del JK: **D = `b:JQ' + K'Q`**.
+```
 
 ## Errori tipici {#errori-tipici}
 

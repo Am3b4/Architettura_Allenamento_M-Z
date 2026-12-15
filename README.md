@@ -29,8 +29,9 @@ Applicazione web statica (SPA / PWA offline) per prepararsi alla prova scritta d
 - **Stampa fascicolo PDF (`@media print`)** pulito su carta (con opzione per includere le soluzioni solo dopo la consegna).
 
 ### 3. Teoria, Guide passo-passo E1–E6 e Formulario rapido
-- **7 Guide approfondite passo-passo (`E1`–`E6` e `E6-bis`)**: per ogni tipologia d'esame spiegano la distribuzione dei punti, la procedura passo per passo collegata alla teoria completa, un esempio svolto verificato, gli errori tipici e la checklist pre-consegna.
-- **14 schede di teoria** con esempi numerici verificati da test automatici, **ricerca full-text istantanea** e apertura in `<dialog>` laterale (`TheoryDrawer`) direttamente dall'esercizio senza perdere le risposte.
+- **7 Guide approfondite passo-passo (`E1`–`E6` e `E6-bis`)**: per ogni tipologia d'esame spiegano la distribuzione dei punti (allineata alle parti della correzione automatica), la procedura passo per passo collegata alla teoria completa, un esempio svolto verificato, gli errori tipici con la penalità stimata e la checklist pre-consegna.
+- **14 schede di teoria** con riquadro «In breve», esempi numerici verificati da test automatici, **ricerca full-text istantanea** e apertura in `<dialog>` laterale (`TheoryDrawer`) direttamente dall'esercizio senza perdere le risposte.
+- **Pagine di studio**: indice «In questa pagina» con evidenziazione della sezione corrente, tempo di lettura, esercizi **«Prova tu»** con soluzione a scomparsa (anche questi ricalcolati dal motore nei test), pannello «Mettiti alla prova» con allenamento mirato e Laboratorio, e segno «studiata» con avanzamento nell'elenco.
 - **Formulario rapido («Bigino»)** apribile dall'header (nascosto automaticamente durante una simulazione d'esame in corso).
 
 ### 4. Laboratorio interattivo (`#/laboratorio`)

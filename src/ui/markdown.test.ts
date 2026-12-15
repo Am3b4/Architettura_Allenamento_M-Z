@@ -51,4 +51,28 @@ describe('markdown', () => {
     expect(html).not.toContain('javascript:');
     expect(html).toContain('href="#/teoria/ff"');
   });
+
+  it('renders ```prova blocks as a self-check with the solution behind a disclosure', () => {
+    const html = mdToHtml(
+      ['```prova', 'Semplifica `b:a + ab`.', '---', 'Assorbimento: **`b:a`**.', '```', ''].join(
+        '\n',
+      ),
+    );
+    expect(html).toContain('<section class="try" aria-label="Prova tu">');
+    expect(html).toContain('<div class="try-q"><p>Semplifica <span class="bool"');
+    expect(html).toContain('<details class="try-sol"><summary>Mostra la soluzione</summary>');
+    expect(html).toContain('<strong><span class="bool"');
+    // Without a solution there is no disclosure.
+    expect(mdToHtml('```prova\nSolo domanda.\n```\n')).not.toContain('<details');
+  });
+
+  it('turns blockquotes opened by a keyword into callouts and marks the sources', () => {
+    expect(mdToHtml('> **Attenzione:** il riporto non decide l’overflow.')).toContain(
+      '<div class="callout callout-warn" role="note">',
+    );
+    expect(mdToHtml('> **Trucco.** Copia fino al primo 1.')).toContain('callout-tip');
+    expect(mdToHtml('> **Ricorda** il bias 15.')).toContain('callout-info');
+    expect(mdToHtml('> Fonti: Slide del corso.')).toContain('<blockquote class="sources">');
+    expect(mdToHtml('> Citazione qualsiasi.')).toContain('<blockquote>');
+  });
 });

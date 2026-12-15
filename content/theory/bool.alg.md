@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 8–9); appelli recenti, tipologia E6 (e passaggi algebrici in E4).
 
-Sintesi: negli esercizi E6 si chiede di semplificare un'espressione **usando assiomi e teoremi**, non la mappa di Karnaugh: ogni passaggio deve avere un teorema che lo giustifica, e l'ultimo deve essere la forma minima. Servono quindi pochi teoremi imparati bene (assorbimento, combinazione, De Morgan, consenso) e un metodo ordinato. Ogni identità ha una forma **duale**, ottenuta scambiando AND con OR e 0 con 1: conoscerne una significa conoscere anche l'altra.
+> **In breve.** Negli esercizi E6 si chiede di semplificare un'espressione **usando assiomi e teoremi**, non la mappa di Karnaugh: ogni passaggio deve avere un teorema che lo giustifica, e l'ultimo deve essere la forma minima. Servono quindi pochi teoremi imparati bene (assorbimento, combinazione, De Morgan, consenso) e un metodo ordinato. Ogni identità ha una forma **duale**, ottenuta scambiando AND con OR e 0 con 1: conoscerne una significa conoscere anche l'altra.
 
 ## Assiomi e teoremi {#teoremi}
 
@@ -88,6 +88,30 @@ Portare `b:((a + b')c')'` in SOP.
 | 2 | `b:a'b + c` | De Morgan sulla somma, poi involuzione `b'' = b` |
 
 Un errore tipico è fermarsi a `b:(a + b')' + c'`, dimenticando di complementare la variabile `c'`: il complemento di `c'` è `c`.
+
+## Prova tu {#prova-tu}
+
+```prova
+Semplifica `b:ab + ab' + a'b` indicando i teoremi.
+---
+1. `b:ab + ab'` = `b:a` (combinazione), quindi l'espressione diventa `b:a + a'b`.
+2. `b:a + a'b` = **`b:a + b`** (assorbimento del complemento).
+```
+
+```prova
+Scrivi il **duale** e il **complemento** di `b:a + b'c`.
+---
+- Duale (scambio + e ·, letterali invariati): **`b:a(b' + c)`**.
+- Complemento (De Morgan, letterali complementati): **`b:a'(b + c')`**.
+- Il duale non è il complemento: per a = 1, b = 0, c = 0 il duale vale 1 e il complemento vale 0.
+```
+
+```prova
+Semplifica `b:a'b + bc + ac` fino alla forma minima.
+---
+- `b:a'b` e `b:ac` contengono a e `b:a'`: il loro consenso è `b:bc`.
+- Per il teorema del consenso `b:bc` è ridondante: **`b:a'b + ac`** (2 termini, 4 letterali).
+```
 
 ## Errori tipici {#errori-tipici}
 

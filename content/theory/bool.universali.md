@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 9); appelli recenti, tipologia E6 (forme all-NAND e all-NOR) ed E2 (realizzazione con sole NAND).
 
-Sintesi: NAND e NOR sono **universali**: con una sola delle due si realizzano NOT, AND e OR, quindi qualunque funzione. Negli esercizi si parte da una forma minima (SOP per il NAND, POS per il NOR) e si applicano doppia negazione e De Morgan fino ad avere solo porte dello stesso tipo (anche a più ingressi nella sintesi a due livelli, salvo che il testo imponga porte a 2 ingressi), **compresi i NOT**, che vanno realizzati come porte a ingressi collegati insieme. Lo XOR è utile per riconoscere parità, somme e confronti.
+> **In breve.** NAND e NOR sono **universali**: con una sola delle due si realizzano NOT, AND e OR, quindi qualunque funzione. Negli esercizi si parte da una forma minima (SOP per il NAND, POS per il NOR) e si applicano doppia negazione e De Morgan fino ad avere solo porte dello stesso tipo (anche a più ingressi nella sintesi a due livelli, salvo che il testo imponga porte a 2 ingressi), **compresi i NOT**, che vanno realizzati come porte a ingressi collegati insieme. Lo XOR è utile per riconoscere parità, somme e confronti.
 
 ## Forma all-NAND {#nand}
 
@@ -76,6 +76,31 @@ La POS ha 3 termini e 6 letterali ed è minima.
 - Lo XOR a più variabili vale 1 quando il numero di ingressi a 1 è **dispari**: ad esempio `b:a^b^c` è `Σm(1,2,4,7)`; è la funzione "parità" e la somma di un full adder (vedi [sommatori](#/teoria/comb/sommatori)).
 - La sua forma minima SOP e POS ha 4 termini da 3 letterali: le mappe non permettono raggruppamenti (nessun mintermine adiacente a un altro).
 - Con soli NAND, lo XOR a due ingressi si realizza con 4 porte (costruzione classica, presente anche nelle Slide Lez. 9): `b:NAND(NAND(a,NAND(a,b)),NAND(b,NAND(a,b)))`.
+
+## Prova tu {#prova-tu}
+
+```prova
+Realizza `b:ab' + c` con sole porte NAND.
+---
+1. Doppia negazione e De Morgan: `b:ab' + c` = `b:((ab')'c')'`.
+2. `b:(ab')'` = `b:NAND(a,NAND(b,b))`; `b:c'` = `b:NAND(c,c)`.
+3. Risultato **`b:NAND(NAND(a,NAND(b,b)),NAND(c,c))`**, 4 porte NAND.
+```
+
+```prova
+Realizza la POS `b:(a + b)(a' + c)` con sole porte NOR.
+---
+1. f = `b:((a + b)' + (a' + c)')'`: un NOR finale che riceve i complementi delle due somme.
+2. `b:(a + b)'` = `b:NOR(a,b)`; `b:(a' + c)'` = `b:NOR(NOR(a,a),c)`.
+3. Risultato **`b:NOR(NOR(a,b),NOR(NOR(a,a),c))`**, 4 porte NOR.
+```
+
+```prova
+Semplifica `b:(a^b)'` in SOP e `b:a^a'^b`.
+---
+- `b:(a^b)'` è lo XNOR: **`b:a'b' + ab`** (vale 1 quando a e b sono uguali).
+- `b:a^a'` = 1, quindi `b:a^a'^b` = `b:1^b` = **`b:b'`**.
+```
 
 ## Errori tipici {#errori-tipici}
 

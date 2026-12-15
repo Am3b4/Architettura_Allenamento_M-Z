@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 4); appelli recenti, tipologia E6 (variante complemento a 2).
 
-Sintesi: con *n* bit si hanno 2<sup>n</sup> configurazioni, che si possono leggere senza segno oppure con una delle tre codifiche dei numeri relativi. All'esame la codifica che conta è il **complemento a 2 (Ca2)**: si chiede di interpretare una stringa sia come naturale sia come Ca2, di rappresentare un numero su *n* bit (segnalando se non entra), di calcolare X+Y e X−Y e di dire se c'è overflow. L'overflow si decide **dai segni**, mai dal riporto uscente.
+> **In breve.** Con *n* bit si hanno 2<sup>n</sup> configurazioni, che si possono leggere senza segno oppure con una delle tre codifiche dei numeri relativi. All'esame la codifica che conta è il **complemento a 2 (Ca2)**: si chiede di interpretare una stringa sia come naturale sia come Ca2, di rappresentare un numero su *n* bit (segnalando se non entra), di calcolare X+Y e X−Y e di dire se c'è overflow. L'overflow si decide **dai segni**, mai dal riporto uscente.
 
 ## Modulo e segno {#modulo-e-segno}
 
@@ -91,6 +91,33 @@ Su 6 bit l'intervallo è −32 … +31.
 **c)** 101001 (−23) + 100100 (−28). Risultato **001101**, riporto uscente 1. Due negativi danno un risultato positivo: **overflow** (il valore vero è −51 < −32).
 
 **d)** 010110 (+22) − 101111 (−17). Opposto di 101111: 010000 + 1 = **010001** (+17). Somma 010110 + 010001 = **100111**, riporto 0. Segno di X positivo, segno del sottraendo negativo → addendi effettivi entrambi positivi, risultato negativo: **overflow** (+39 non entra in 6 bit).
+
+## Prova tu {#prova-tu}
+
+```prova
+Rappresenta **−100** su 8 bit in modulo e segno, in Ca1 e in Ca2.
+---
+Modulo: 100 = `01100100`.
+
+- Modulo e segno: **`11100100`**.
+- Ca1 (inversione): **`10011011`**.
+- Ca2 (Ca1 + 1): **`10011100`** (controllo: −128 + 16 + 8 + 4 = −100).
+```
+
+```prova
+Interpreta `11100101` in Ca2 su 8 bit e poi estendila a 12 bit senza cambiarne il valore.
+---
+- −128 + 64 + 32 + 4 + 1 = **−27**.
+- Estensione del segno: si ripete il bit 1 a sinistra, **`111111100101`**.
+```
+
+```prova
+Su 6 bit calcola `011010` + `001100`. C'è overflow? Che cosa dice il riporto uscente?
+---
+- Addendi: +26 e +12 (entrambi positivi).
+- Somma: **`100110`**, riporto uscente 0.
+- Due positivi danno un risultato con bit di segno 1: **overflow** (+38 supera +31). Il riporto uscente 0 non lo segnala: l'overflow si decide dai segni.
+```
 
 ## Errori tipici {#errori-tipici}
 

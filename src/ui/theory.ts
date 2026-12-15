@@ -18,6 +18,37 @@ export function cardMarkdown(id: string): string | undefined {
   return MD.get(id);
 }
 
+// ---------------------------------------------------------------- page outline
+
+export interface Heading {
+  anchor: string;
+  /** Inline Markdown of the title (may contain `b:` code). */
+  title: string;
+}
+
+/** Level-2 sections of a card, in order: the "In questa pagina" outline. */
+export function cardHeadings(md: string): Heading[] {
+  return [...md.matchAll(/^## (.*?)\s*\{#([a-z0-9-]+)\}\s*$/gm)].map((m) => ({
+    anchor: m[2]!,
+    title: m[1]!,
+  }));
+}
+
+/** Splits the `# Title` line from the rest of the card. */
+export function splitTitle(md: string): { title: string | null; body: string } {
+  const m = /^# (.+)\n/.exec(md);
+  return m ? { title: m[1]!.trim(), body: md.slice(m[0].length) } : { title: null, body: md };
+}
+
+/** Reading time in minutes (technical prose: ~170 words a minute, figures excluded). */
+export function readingMinutes(md: string): number {
+  const words = md
+    .replace(/```(?:netlist|fsm)[\s\S]*?```/g, ' ')
+    .split(/\s+/)
+    .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  return Math.max(1, Math.round(words / 170));
+}
+
 // ---------------------------------------------------------------- search
 
 export interface Section {
@@ -47,6 +78,7 @@ function sections() {
     };
     for (const line of md
       .replace(/```(?:netlist|fsm)[\s\S]*?```/g, '')
+      .replace(/^(?:`{3,}\w*|---)[ \t]*$/gm, '')
       .replace(/\(#\/teoria\/[^)]+\)/g, '')
       .split('\n')) {
       const h = /^#{2,4} (.*?)(?:\s*\{#([a-z0-9-]+)\})?\s*$/.exec(line);

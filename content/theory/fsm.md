@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 17–19); appelli recenti, tipologie E1 (disegnare l'automa di un riconoscitore di sequenza) ed E3 (ricavare l'automa da un circuito).
 
-Sintesi: un automa a stati finiti descrive il comportamento di una rete sequenziale con un numero finito di **stati**. In un automa di **Mealy** l'uscita dipende dallo stato e dall'ingresso corrente (si scrive sulle **transizioni**); in uno di **Moore** dipende solo dallo stato (si scrive sugli **stati**). Per lo scritto bisogna saper: costruire il diagramma e la tabella degli stati di un riconoscitore di sequenza (gestendo le sovrapposizioni), passare da un modello all'altro, e ridurre al minimo il numero di stati. Il numero di stati determina il numero di FF (`⌈log₂ n⌉`), quindi un automa non minimo costa punti e circuito.
+> **In breve.** Un automa a stati finiti descrive il comportamento di una rete sequenziale con un numero finito di **stati**. In un automa di **Mealy** l'uscita dipende dallo stato e dall'ingresso corrente (si scrive sulle **transizioni**); in uno di **Moore** dipende solo dallo stato (si scrive sugli **stati**). Per lo scritto bisogna saper: costruire il diagramma e la tabella degli stati di un riconoscitore di sequenza (gestendo le sovrapposizioni), passare da un modello all'altro, e ridurre al minimo il numero di stati. Il numero di stati determina il numero di FF (`⌈log₂ n⌉`), quindi un automa non minimo costa punti e circuito.
 
 ## Automi di Mealy {#mealy}
 
@@ -116,6 +116,36 @@ Alfabeto di ingresso `0, 1`, uscita `z`, stato iniziale `A`. Cella = `stato futu
 | D | BF / 0 | AE / 0 |
 
 6. Controllo: sulla sequenza di ingresso `0 1 1 0 1` l'automa originale (da `A`) e quello ridotto (da `AE`) producono entrambi l'uscita `0 1 0 0 1`; inoltre le sei coppie di stati ridotti sono tutte distinguibili (per esempio `C` dà uscita 1 già con il primo `0`, gli altri no).
+
+## Prova tu {#prova-tu}
+
+```prova
+Disegna il riconoscitore di **Mealy** della sequenza **01** con sovrapposizione. Che uscita produce sull'ingresso 0101?
+---
+- Due stati: **A** ("nulla" o ultimo bit 1) e **B** (ultimo bit 0).
+- A: 0 → B / 0, 1 → A / 0. B: 0 → B / 0, 1 → A / **1**.
+- Sull'ingresso 0101 l'uscita è **0101**.
+```
+
+```prova
+Trasforma il riconoscitore dell'esercizio precedente in un automa di **Moore**. Quanti stati servono?
+---
+Lo stato A riceve archi con uscita 0 e con uscita 1: va sdoppiato in A0 e A1. Servono **3 stati**.
+
+| Stato (uscita) | 0 | 1 |
+|---|---|---|
+| A0 (0) | B | A0 |
+| B (0) | B | A1 |
+| A1 (1) | B | A0 |
+```
+
+```prova
+Riduci l'automa di Mealy con stati P, Q, R: P: 0 → Q / 0, 1 → R / 0; Q: 0 → P / 1, 1 → Q / 0; R: 0 → P / 1, 1 → R / 0.
+---
+- Q e R hanno le stesse uscite (1 con ingresso 0, 0 con ingresso 1) e stati futuri {P, P} e {Q, R}: la coppia (Q, R) dipende solo da sé stessa, quindi **Q ≡ R**.
+- P ha uscita diversa con ingresso 0: resta distinto.
+- Automa ridotto con **2 stati**: P e Q (con R sostituito da Q).
+```
 
 ## Errori tipici {#errori-tipici}
 

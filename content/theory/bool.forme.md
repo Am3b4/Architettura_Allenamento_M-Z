@@ -2,7 +2,7 @@
 
 > Fonti: Slide del corso (Lez. 8 e 10); appelli recenti, tipologie E6 (forma canonica SOP/POS) ed E4 (espressione dal circuito).
 
-Sintesi: una funzione si scrive in **forma normale** quando è una somma di prodotti (SOP) o un prodotto di somme (POS). Si dice **canonica** quando ogni termine contiene tutte le variabili: i prodotti sono i **mintermini**, le somme i **maxtermini**. La forma canonica è unica e si legge direttamente dalla tavola di verità: la SOP canonica elenca gli 1, la POS canonica elenca gli 0. In esame la lista `Σm(...)` o `ΠM(...)` va sempre accompagnata dall'ordine delle variabili.
+> **In breve.** Una funzione si scrive in **forma normale** quando è una somma di prodotti (SOP) o un prodotto di somme (POS). Si dice **canonica** quando ogni termine contiene tutte le variabili: i prodotti sono i **mintermini**, le somme i **maxtermini**. La forma canonica è unica e si legge direttamente dalla tavola di verità: la SOP canonica elenca gli 1, la POS canonica elenca gli 0. In esame la lista `Σm(...)` o `ΠM(...)` va sempre accompagnata dall'ordine delle variabili.
 
 ## Forme normali SOP e POS {#forme-normali}
 
@@ -77,6 +77,28 @@ Con variabili ordinate (es. `a` più significativa, poi `b`, `c`), la combinazio
 
 Righe con `f = 1`: 0, 3, 4, 5, quindi `Σm(0,3,4,5)`, cioè `b:a'b'c' + a'bc + ab'c' + ab'c`.
 Righe con `f = 0`: 1, 2, 6, 7, quindi `ΠM(1,2,6,7)`, cioè `b:(a + b + c')(a + b' + c)(a' + b' + c)(a' + b' + c')`.
+
+## Prova tu {#prova-tu}
+
+```prova
+Scrivi Σm e ΠM di `b:a'b' + bc'` (variabili a, b, c).
+---
+- `b:a'b'` vale 1 nelle righe 000 e 001 (0 e 1); `b:bc'` nelle righe 010 e 110 (2 e 6).
+- **Σm(0,1,2,6)**; gli indici rimasti danno **ΠM(3,4,5,7)**.
+```
+
+```prova
+Su a, b, c scrivi il mintermine m<sub>6</sub> e il maxtermine M<sub>5</sub>.
+---
+- 6 = 110: nel mintermine 1 → variabile vera, 0 → negata: **`b:abc'`**.
+- 5 = 101: nel maxtermine la regola è opposta: **`b:a' + b + c'`** (vale 0 solo nella riga 101).
+```
+
+```prova
+Una funzione di a, b, c vale Σm(1,3,5,6). Scrivi la POS canonica.
+---
+Gli zeri sono le righe 0, 2, 4, 7: **ΠM(0,2,4,7)**, cioè `b:(a + b + c)(a + b' + c)(a' + b + c)(a' + b' + c')`.
+```
 
 ## Errori tipici {#errori-tipici}
 

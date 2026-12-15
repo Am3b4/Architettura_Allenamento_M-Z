@@ -1332,6 +1332,331 @@ table.triangle tfoot th {
   margin-top: 10px;
 }
 
+/* Pagine di teoria e guide: percorso, indice di pagina, riquadri, «Prova tu», pratica. */
+.crumbs {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.crumbs a {
+  font-weight: 500;
+  text-decoration: none;
+}
+.crumbs a:hover {
+  text-decoration: underline;
+}
+.card-title h1 {
+  margin-bottom: 6px;
+}
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.card-body .md h2,
+.card-body .md h3 {
+  scroll-margin-top: 132px;
+}
+.card-body .md h2 {
+  padding-top: 0.6em;
+  border-top: 1px solid var(--border);
+}
+.card-body .md > h2:first-child {
+  border-top: 0;
+}
+/* Righe con soprassegni: più interlinea, così la barra non sembra sottolineare la riga sopra. */
+.card-body .md :is(p, li):has(.ov) {
+  line-height: 1.85;
+}
+
+.card-toc {
+  margin: 0 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.card-toc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.card-toc-toggle::after {
+  content: '';
+  margin-left: auto;
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.card-toc-toggle[aria-expanded='true']::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+.card-toc-title {
+  display: none;
+}
+.card-toc ol {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 10px;
+}
+.card-toc ol.open {
+  display: block;
+}
+.card-toc li {
+  margin: 0;
+}
+.card-toc a {
+  display: block;
+  padding: 6px 8px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.card-toc a:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.card-toc a[aria-current='location'] {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+@media (min-width: 1180px) {
+  main:has(.card-view.with-outline) {
+    max-width: 1240px;
+  }
+  .card-view.with-outline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 40px;
+  }
+  .card-view.with-outline > .card-title,
+  .card-view.with-outline > .card-meta,
+  .card-view.with-outline > .card-body {
+    grid-column: 1;
+  }
+  .card-view.with-outline > .card-toc {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: start;
+    position: sticky;
+    top: 132px;
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+    margin: 6px 0 0;
+    padding: 12px 6px 8px;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+  }
+  .card-toc-toggle {
+    display: none;
+  }
+  .card-toc-title {
+    display: block;
+    margin: 0 0 6px;
+    padding: 0 8px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .card-toc ol {
+    display: block;
+    padding: 0;
+  }
+  /* Con l'indice a lato la pagina e la sua barra di pratica restano allineate al testo. */
+  main:has(.card-view.with-outline) .practice-panel,
+  main:has(.card-view.with-outline) .card-pager,
+  main:has(.card-view.with-outline) .guide-end {
+    max-width: calc(100% - 290px);
+  }
+}
+
+.md blockquote.sources {
+  border-left-color: var(--border-strong);
+  background: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 4px 12px;
+}
+.md blockquote.sources a {
+  color: inherit;
+}
+
+.callout {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  max-width: calc(70ch + 32px);
+}
+.callout > :first-child {
+  margin-top: 0;
+}
+.callout > :last-child {
+  margin-bottom: 0;
+}
+.callout-warn {
+  border-left-color: var(--notice-text);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+.callout-warn a,
+.callout-warn code {
+  color: inherit;
+}
+.callout-info {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+.callout-tip {
+  border-left-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.card-body .md {
+  counter-reset: try;
+}
+.try {
+  counter-increment: try;
+  margin: 14px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  max-width: calc(70ch + 34px);
+}
+.try-label {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.card-body .try-label::after {
+  content: ' · ' counter(try);
+}
+.try-q > :first-child {
+  margin-top: 0;
+}
+.try-q > :last-child {
+  margin-bottom: 6px;
+}
+.try-sol {
+  border-top: 1px dashed var(--border);
+  padding-top: 6px;
+}
+.try-sol > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.try-sol[open] > summary {
+  margin-bottom: 4px;
+}
+.try-sol-body {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.try-sol-body > :first-child {
+  margin-top: 0;
+}
+.try-sol-body > :last-child {
+  margin-bottom: 0;
+}
+
+.practice-panel {
+  margin: 32px 0 8px;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.practice-panel h2 {
+  margin-top: 0;
+}
+.practice-panel > p {
+  margin: 6px 0;
+  max-width: 70ch;
+}
+a.prereq-chip {
+  text-decoration: none;
+}
+a.prereq-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.practice-guides {
+  margin-top: 12px;
+}
+.guide-end {
+  margin: 28px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.study-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 12px 0;
+}
+.study-progress progress {
+  flex: 1;
+  min-width: 140px;
+  max-width: 320px;
+  height: 10px;
+  accent-color: var(--ok);
+}
+.studied-mark {
+  color: var(--ok);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.studied-toggle {
+  gap: 0.4em;
+}
+.studied-toggle.is-done {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
 /* Accessibilità, toast, preferiti, Trova l'errore */
 .a11y-panel fieldset {
   border: 1px solid var(--border);
@@ -1547,7 +1872,22 @@ table.triangle tfoot th {
   .share-btn,
   .guide-actions,
   .toast-host,
-  .drawer {
+  .drawer,
+  .crumbs,
+  .card-toc,
+  .practice-panel,
+  .card-pager {
+    display: none !important;
+  }
+  .card-view.with-outline {
+    display: block !important;
+  }
+  .try,
+  .callout {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+  .try-sol > summary {
     display: none !important;
   }
   .print-sheet {

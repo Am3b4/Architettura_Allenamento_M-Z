@@ -1,115 +1,14 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Attempt } from '../../storage';
 import { CardView } from '../components/CardView';
+import { StudiedToggle } from '../components/StudiedToggle';
+import { EXAM_GUIDES, type GuideMeta } from '../guides';
+import { cardMarkdown, readingMinutes } from '../theory';
 import { href } from '../router';
 import { getStore } from '../store';
+import { listStudied, THEORY_READ_EVENT } from '../theory-progress';
 
-export interface GuideMeta {
-  slug: string;
-  badge: string;
-  title: string;
-  card: string;
-  rubricId: string;
-  level: 'Base' | 'Intermedio' | 'Avanzato';
-  pointsHint: string;
-  summary: string;
-  prereqs: string[];
-  labTab: 'num' | 'ieee' | 'bool' | 'circuit' | 'kmap' | 'wave' | 'fsm';
-}
-
-export const EXAM_GUIDES: GuideMeta[] = [
-  {
-    slug: 'e6-ca2',
-    badge: 'E6-bis',
-    title: 'Complemento a 2 e operazioni binarie',
-    card: 'guida.ca2',
-    rubricId: 'E6-ca2',
-    level: 'Base',
-    pointsHint: '3–4 pt',
-    summary:
-      'Conversioni rapide, numeri negativi su n bit, somme/sottrazioni in colonna e controllo dell’overflow.',
-    prereqs: ['Binario base'],
-    labTab: 'num',
-  },
-  {
-    slug: 'e5',
-    badge: 'E5',
-    title: 'IEEE 754 half-precision',
-    card: 'guida.e5',
-    rubricId: 'E5',
-    level: 'Base',
-    pointsHint: '5–6 pt',
-    summary:
-      'Formato 1+5+10 con bias 15, bit nascosto, arrotondamento RNE (G/R/S) e somma con allineamento.',
-    prereqs: ['Binario & esadecimale', 'Virgola fissa'],
-    labTab: 'ieee',
-  },
-  {
-    slug: 'e6',
-    badge: 'E6',
-    title: 'Algebra di Boole: canoniche, semplificazione e NAND/NOR',
-    card: 'guida.e6',
-    rubricId: 'E6',
-    level: 'Base',
-    pointsHint: '3–4 pt',
-    summary:
-      'De Morgan, assorbimento, consenso, mintermini Σm / maxtermini ΠM e conversioni all-NAND / all-NOR.',
-    prereqs: ['Tavole di verità', 'Assiomi di Boole'],
-    labTab: 'bool',
-  },
-  {
-    slug: 'e4',
-    badge: 'E4',
-    title: 'Analisi di circuiti combinatori da figura',
-    card: 'guida.e4',
-    rubricId: 'E4',
-    level: 'Intermedio',
-    pointsHint: '4–5 pt',
-    summary:
-      'Leggere porte logiche, MUX 4-a-1 / 2-a-1 e PLA dallo schema, ricavare la tavola e minimizzare f.',
-    prereqs: ['Porte logiche', 'Tavole di verità', 'Mappe di Karnaugh'],
-    labTab: 'circuit',
-  },
-  {
-    slug: 'e2',
-    badge: 'E2',
-    title: 'Sintesi combinatoria e moduli MSI',
-    card: 'guida.e2',
-    rubricId: 'E2',
-    level: 'Intermedio',
-    pointsHint: '5–6 pt',
-    summary:
-      'Dalla specifica a parole alla tavola (con don’t care), SOP/POS minime con K-map e realizzazione con MUX/ROM/PLA.',
-    prereqs: ['Tavole di verità', 'Mappe di Karnaugh'],
-    labTab: 'kmap',
-  },
-  {
-    slug: 'e3',
-    badge: 'E3',
-    title: 'Analisi di circuiti sequenziali',
-    card: 'guida.e3',
-    rubricId: 'E3',
-    level: 'Avanzato',
-    pointsHint: '5–6 pt',
-    summary:
-      'Equazioni caratteristiche dei flip-flop D/T/JK, tabella degli stati futuri, automa Mealy/Moore e BFS.',
-    prereqs: ['Porte logiche', 'Flip-Flop D/T/JK', 'Automi Mealy/Moore'],
-    labTab: 'wave',
-  },
-  {
-    slug: 'e1',
-    badge: 'E1',
-    title: 'Sintesi completa di reti sequenziali',
-    card: 'guida.e1',
-    rubricId: 'E1',
-    level: 'Avanzato',
-    pointsHint: '7–8 pt',
-    summary:
-      'Progettazione completa da zero: automa riconoscitore, codifica stati, eccitazioni FF, K-map e circuito.',
-    prereqs: ['Automi Mealy/Moore', 'Eccitazione Flip-Flop', 'Mappe di Karnaugh'],
-    labTab: 'fsm',
-  },
-];
+export { EXAM_GUIDES, type GuideMeta } from '../guides';
 
 function launchPractice(rubricId: string, difficulty: 1 | 2) {
   void import('./Training').then(({ startTraining }) =>
@@ -124,6 +23,20 @@ function Index() {
       .then((s) => s.listAttempts())
       .then(setAttempts)
       .catch(() => setAttempts([]));
+  }, []);
+  const [studied, setStudiedList] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      void listStudied().then((l) => {
+        if (alive) setStudiedList(l);
+      });
+    load();
+    window.addEventListener(THEORY_READ_EVENT, load);
+    return () => {
+      alive = false;
+      window.removeEventListener(THEORY_READ_EVENT, load);
+    };
   }, []);
 
   const statsByRubric = useMemo(() => {
@@ -143,8 +56,21 @@ function Index() {
       <h1>Guide passo-passo agli esercizi d’esame</h1>
       <p class="lead">
         Impara a risolvere da zero tutte le tipologie dello scritto seguendo un percorso ordinato:
-        dalle basi binarie e booleane fino alla sintesi sequenziale completa (E1).
+        dalle basi binarie e booleane fino alla sintesi sequenziale completa (E1). Ogni guida ha un
+        esempio guidato, un esempio a livello d’esame ed esercizi «Prova tu» con soluzione.
       </p>
+      <div class="study-progress">
+        <span>
+          Guide studiate:{' '}
+          <strong>{EXAM_GUIDES.filter((g) => studied.includes(g.card)).length}</strong> su{' '}
+          {EXAM_GUIDES.length}
+        </span>
+        <progress
+          max={EXAM_GUIDES.length}
+          value={EXAM_GUIDES.filter((g) => studied.includes(g.card)).length}
+          aria-label="Guide studiate"
+        />
+      </div>
       <ol class="guides-grid">
         {EXAM_GUIDES.map((g, idx) => {
           const st = statsByRubric.get(g.rubricId);
@@ -156,8 +82,10 @@ function Index() {
                   {idx + 1}. {g.title}
                 </strong>
                 <span class="muted small">
-                  {g.level} · {g.pointsHint}
+                  {g.level} · {g.pointsHint} all’esame · lettura{' '}
+                  {readingMinutes(cardMarkdown(g.card) ?? '')} min
                 </span>
+                {studied.includes(g.card) && <span class="studied-mark">✓ studiata</span>}
                 <span class="spacer" />
                 {st ? (
                   <span class="small">
@@ -236,7 +164,17 @@ function Detail(props: { guide: GuideMeta; index: number }) {
           </span>
         ))}
       </div>
-      <CardView key={guide.card} id={guide.card} />
+      <CardView key={guide.card} id={guide.card} outline />
+      <div class="guide-actions guide-end">
+        <StudiedToggle card={guide.card} label="Segna la guida come studiata" />
+        <button
+          type="button"
+          class="btn primary small"
+          onClick={() => launchPractice(guide.rubricId, 1)}
+        >
+          Ora allenati: 3 esercizi facili
+        </button>
+      </div>
       <nav class="toolbar exam-nav" aria-label="Altre guide">
         {prev ? (
           <a class="btn small" href={href('guide', prev.slug)}>
